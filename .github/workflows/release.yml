@@ -70,12 +70,4 @@ jobs:
           git add -A
           git commit -m "Release $version"
           git push
-          gh release create "v$version" "CurseForge/Joby-$version.zip" --title "Joby $version" --generate-notes
-
-      # Skips itself until the author adds the CurseForge token and project id.
-      - if: steps.changes.outputs.found
-        name: Publish to CurseForge
-        env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
-        run: python tools/publish_curseforge.py
+          gh release create "v$version" "dist/Joby-$version.zip" --title "Joby $version" --generate-notes

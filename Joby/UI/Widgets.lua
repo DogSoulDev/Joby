@@ -3,7 +3,7 @@ local _, ns = ...
 local Widgets = {}
 ns.Widgets = Widgets
 
-Widgets.ICON = "Interface\\Icons\\INV_Misc_Book_09"
+Widgets.ICON = "Interface\\AddOns\\Joby\\Art\\Icon.tga"
 -- Relative to the game folder, so it works wherever the player installed World of Warcraft.
 Widgets.COVER = "Interface\\AddOns\\Joby\\Art\\Cover.tga"
 Widgets.STANDARD = "Interface\\AddOns\\Joby\\Art\\Standard.tga"

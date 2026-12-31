@@ -5,7 +5,7 @@
 ## Notes-esMX: Asistente de profesiones para World of Warcraft: Forever.
 ## Author: Sentsumoto Inspotify
 ## Version: 0.7.21
-## IconTexture: Interface\Icons\INV_Misc_Book_09
+## IconTexture: Interface\AddOns\Joby\Art\Icon.tga
 ## SavedVariables: JobyDB
 ## SavedVariablesPerCharacter: JobyCharDB
 ## OptionalDeps: Auctionator

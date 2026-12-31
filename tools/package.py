@@ -1,5 +1,5 @@
-"""Builds CurseForge/Joby-<version>.zip with a single Joby/ folder, ready to upload or to extract
-into AddOns. Older ZIPs are removed, so the one there is always the one to upload.
+"""Builds dist/Joby-<version>.zip with a single Joby/ folder, ready to extract into AddOns.
+Older ZIPs are removed.
 """
 import re
 import sys
@@ -20,7 +20,7 @@ def main() -> int:
         print(f"Files listed in the TOC are missing: {missing}")
         return 1
 
-    target = ROOT / "CurseForge" / f"Joby-{version}.zip"
+    target = ROOT / "dist" / f"Joby-{version}.zip"
     target.parent.mkdir(exist_ok=True)
     for old in target.parent.glob("Joby-*.zip"):
         old.unlink()

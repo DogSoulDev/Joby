@@ -47,9 +47,8 @@ function Icon.create(app)
 
     local icon = button:CreateTexture(nil, "ARTWORK")
     icon:SetTexture(Widgets.ICON)
-    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    icon:SetSize(18, 18)
-    icon:SetPoint("TOPLEFT", 7, -6)
+    icon:SetSize(21, 21)
+    icon:SetPoint("TOPLEFT", 6, -5)
 
     local mask = button:CreateMaskTexture()
     mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")

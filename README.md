@@ -135,9 +135,8 @@ navegador, así que Joby muestra el enlace para copiarlo con Ctrl+C.
   juego es más reciente que los datos, avisa al entrar.
 - Los datos pueden estar incompletos o tener errores.
 
-La imagen de portada se convierte desde `assets\cover.png` y el estandarte desde
-`assets\tabard.png` con `tools\build_art.ps1`. Las capturas, el emblema y los demás elementos del
-juego pertenecen a Blizzard Entertainment. Joby es gratuito y no está afiliado a Blizzard.
+Las capturas, el emblema y los demás elementos del juego pertenecen a Blizzard Entertainment. Joby
+es gratuito y no está afiliado a Blizzard.
 
 ## Game data
 
@@ -187,35 +186,16 @@ written to `.tools/data/build_report.txt`.
 - **Releasing by hand:** `python tools\build_data.py`, `python tools\bump_version.py`,
   `python tests\run.py`, `python tools\package.py`.
 
-### Reaching players without any action on their side
-
-An addon cannot update itself, and GitHub releases do not reach installed copies. Players who
-install Joby with the CurseForge app get new versions automatically; a manual ZIP install does not.
-The workflow uploads each release to CurseForge once the author has done this a single time:
-
-1. Create the Joby project on [CurseForge](https://authors.curseforge.com) and upload the first
-   ZIP by hand so it can be approved. The project texts are in [CurseForge/pagina.md](CurseForge/pagina.md).
-2. Create an [API token](https://authors.curseforge.com/#/settings/api-tokens) and save it in the
-   GitHub repository as the secret `CF_API_TOKEN`.
-3. Save the numeric project id as the repository variable `CF_PROJECT_ID`.
-
-If an upload fails, run the workflow by hand with `force` enabled.
+An addon cannot update itself: to get a new version, install the latest release again.
 
 ## Install
 
-1. Extract the release ZIP into `<World of Warcraft>\_forever_\Interface\AddOns\`.
+1. Extract the ZIP of the [latest release](https://github.com/DogSoulDev/Joby/releases/latest) into `<World of Warcraft>\_forever_\Interface\AddOns\`.
    The result must be `...\AddOns\Joby\Joby.toc`. The game can be installed on any drive.
 2. Restart the game and enable Joby in the AddOns list of the character screen.
 
 The X closes the window and leaves Joby's round button on the minimap, or inside a minimap button
 collector such as OneForAll. If you hide that button, recover Joby from `Esc > Options > AddOns > Joby`.
-
-## GitHub and CurseForge
-
-| Where | What goes there |
-|---|---|
-| CurseForge | Only what is in [CurseForge/](CurseForge/LEEME.md): the addon ZIP (built from `Joby/`), the avatar and the page texts. |
-| GitHub | The whole repository: `Joby/` (the addon), `tools/`, `tests/`, `.github/`, `assets/` (art sources) and the documentation. The ZIP is not committed; releases carry it. |
 
 ## Architecture
 
