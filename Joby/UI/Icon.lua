@@ -98,7 +98,11 @@ function Icon.create(app)
         self:SetScript("OnUpdate", nil)
     end)
 
-    Widgets.tooltip(button, L.ADDON_NAME, L.ICON_HELP_CLICK, L.ICON_HELP_RIGHT, function()
+    Widgets.tooltip(button, L.ADDON_NAME, L.ICON_HELP_ABOUT, L.ICON_HELP_CLICK, L.ICON_HELP_RIGHT, function()
+        -- Inside a button collector it cannot be dragged around the minimap.
+        if button:GetParent() ~= Minimap then
+            return nil
+        end
         return app.settings.locked and L.ICON_HELP_LOCKED or L.ICON_HELP_DRAG
     end)
 

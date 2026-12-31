@@ -18,6 +18,7 @@ local L = {
     OPEN = "Abrir Joby",
     RESIZE_HELP = "Arrastra para cambiar el tamaño.",
 
+    ICON_HELP_ABOUT = "Te ayuda con tus profesiones: dónde conseguir materiales y recetas, y cuánto puedes ganar.",
     ICON_HELP_CLICK = "Clic: abrir o cerrar",
     ICON_HELP_RIGHT = "Clic derecho: menú",
     ICON_HELP_DRAG = "Arrastrar: mover el icono alrededor del minimapa",
