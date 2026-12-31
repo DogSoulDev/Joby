@@ -7,7 +7,7 @@ ns.DungeonPage = DungeonPage
 
 local DUNGEON_ICON = "Interface\\LFGFrame\\LFGIcon-Dungeon"
 local RAID_ICON = "Interface\\LFGFrame\\LFGIcon-Raid"
-local ENTRANCE_ICON = "Interface\\Minimap\\Dungeon"
+local ENTRANCE_ICON = Format.ENTRANCE_ICON
 local BOSS_ICON = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 local GREEN, GREY, BLUE = "ff20ff20", "ff9d9d9d", "ff00ccff"
 
@@ -202,7 +202,9 @@ function DungeonPage.create(parent, app, catalog)
         catalog:loot(skins, own, app.character.known, true, found)
         local kept = {}
         for _, entry in ipairs(found) do
-            if catalog:item(entry.id) and wanted(entry) then
+            local item = catalog:item(entry.id)
+            -- Class books drop too, but belong to no profession.
+            if item and (item.c ~= 9 or #entry.professions > 0) and wanted(entry) then
                 kept[#kept + 1] = entry
             end
         end
@@ -248,16 +250,21 @@ function DungeonPage.create(parent, app, catalog)
             mark = Format.color(GREY, L.KNOWN)
         elseif found.mine then
             mark = Format.color(GREEN, recipe and L.NOT_LEARNED or L.YOURS)
+        elseif #found.professions > 0 then
+            mark = Format.color(GREY, L.FOR_PROFESSION:format(#found.professions > 2 and L.SEVERAL_PROFESSIONS
+                or skillNames(found.professions)))
         end
+        local dungeonId = selected
         return {
             text = Format.quality(item),
             sub = sub,
             right = mark,
             highlight = found.mine and not found.known,
+            dim = not found.mine,
             icon = ns.Game.itemIcon(found.id),
             tooltip = { item.n, sub, L.CLICK_FOR_MAP },
             onClick = function()
-                app:showOnMap({ item = found.id })
+                app:showOnMap({ item = found.id, dungeon = dungeonId })
             end,
             share = function()
                 Browser.shareItem(found.id, item.n)

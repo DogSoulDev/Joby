@@ -17,6 +17,8 @@ Format.VERDICTS = {
     nodata = { icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", color = "ff9d9d9d", text = "VERDICT_NODATA" },
 }
 
+Format.ENTRANCE_ICON = "Interface\\Minimap\\Dungeon"
+
 Format.SOURCE_ICONS = {
     trainer = "Interface\\GossipFrame\\TrainerGossipIcon",
     vendor = "Interface\\GossipFrame\\VendorGossipIcon",
@@ -115,7 +117,8 @@ function Format.source(catalog, source)
     local location = entity and catalog:location(entity) or source.map and { map = source.map }
     if entity and entity.dg then
         detail[#detail + 1] = L.DUNGEON:format(entity.dg)
-    elseif location and location.x and location.zone then
+    end
+    if location and location.x and location.zone then
         detail[#detail + 1] = location.zone .. " (" .. Format.coords(location) .. ")"
     end
     if source.skill and source.skill > 0 then
@@ -134,5 +137,23 @@ function Format.source(catalog, source)
         reliability = source.level and L["RELIABILITY_" .. source.level],
         location = location,
         key = source.key,
+        -- What a map pin of this source is called.
+        title = entity and (entity.dg or entity.n),
+    }
+end
+
+-- The way into a dungeon, as one more source line.
+function Format.entrance(catalog, dungeon)
+    local spots = catalog:entrances(dungeon)
+    local first = spots[1]
+    local location = first and { map = first[1], zone = catalog:mapName(first[1]), x = first[2] / 10,
+        y = first[3] / 10 }
+    return {
+        icon = Format.ENTRANCE_ICON,
+        text = Format.color("ffffd100", L.SOURCE_DUNGEON .. ": ") .. dungeon.n,
+        sub = location and (location.zone or "") .. " (" .. Format.coords(location) .. ")" or L.NO_ENTRANCE,
+        location = location,
+        spots = spots,
+        title = dungeon.n,
     }
 end

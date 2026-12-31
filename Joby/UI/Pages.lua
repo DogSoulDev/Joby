@@ -139,10 +139,12 @@ local function gryphonPair(page)
     return pair
 end
 
+local DEVELOPER_URL = "https://github.com/DogSoulDev"
+
 local function createThanks(parent, app)
     local wrapped = {}
     local body, gryphons
-    local page, content = createScrollPage(parent, 500, function(width)
+    local page, content = createScrollPage(parent, 540, function(width)
         local bodyWidth = math.max(240, math.min(440, width - 16))
         body:SetWidth(bodyWidth)
         for _, label in ipairs(wrapped) do
@@ -158,7 +160,7 @@ local function createThanks(parent, app)
     gryphons = gryphonPair(page)
 
     body = CreateFrame("Frame", nil, content)
-    body:SetSize(440, 484)
+    body:SetSize(440, 524)
     body:SetPoint("TOP", 0, -8)
     local border = CreateFrame("Frame", nil, body, "DialogBorderDarkTemplate")
     border:SetAllPoints()
@@ -215,7 +217,25 @@ local function createThanks(parent, app)
     status = add("GameFontHighlightSmall", L.REFRESH_HINT, 8)
     wrapped[#wrapped + 1] = status
 
+    local ask, link
+    local developer = Widgets.button(body, L.DEVELOPER, 74, function()
+        link = link or Widgets.link(page, L.DEVELOPER, DEVELOPER_URL)
+        ask = ask or Widgets.confirm(page, L.DEVELOPER_CONFIRM, function()
+            link:Show()
+        end, L.YES, L.NO)
+        link:Hide()
+        ask:Show()
+    end)
+    developer:SetHeight(18)
+    developer:SetNormalFontObject("GameFontNormalSmall")
+    developer:SetHighlightFontObject("GameFontHighlightSmall")
+    developer:SetPoint("BOTTOM", 0, 14)
+
     local function dismiss()
+        if ask then
+            ask:Hide()
+            link:Hide()
+        end
         if confirm and confirm:IsShown() and not InCombatLockdown() then
             confirm:Hide()
         end

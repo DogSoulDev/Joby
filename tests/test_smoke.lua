@@ -178,7 +178,8 @@ Widget.__index = function(_, key)
     end
     -- Purely visual setters do nothing; unknown fields stay nil.
     if key:match("^Set") or key:match("^Add") or key:match("^Register") or key:match("^Enable")
-        or key:match("^Clear") or key:match("^Start") or key:match("^Stop") or key == "Raise" then
+        or key:match("^Clear") or key:match("^Start") or key:match("^Stop") or key:match("^Highlight")
+        or key == "Raise" then
         return function() end
     end
 end
@@ -743,6 +744,16 @@ boss:Fire("OnClick")
 assert(portraits > 0, "bosses show their faces")
 find(function(frame) return frame.entry and frame.entry.share end, "dungeon item"):Fire("OnClick")
 assert(JobyDB.tab == "map", "a dungeon item opens the map")
+runTimers()
+local way = find(function(frame) return frame.entry and frame.entry.spots end, "way into the dungeon").entry
+assert(way.location.x and way.location.y, "the entrance has coordinates")
+find(function(frame) return frame.title end, "entrance pin")
+-- Everything that says it is inside a dungeon has a way in.
+for _, section in ipairs({ "npcs", "objects" }) do
+    for _, entity in pairs(ns.Data.get(section)) do
+        assert(not entity.dg or catalog:dungeonNamed(entity.dg), entity.dg)
+    end
+end
 openTab(3)
 press(L.BACK)
 search("")

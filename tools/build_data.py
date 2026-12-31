@@ -144,7 +144,9 @@ class Builder:
         for spawn in array(self.db.row("spw", key)):
             instance = self.instances.get(spawn[1])
             if instance is not None:
-                return self.db.name("map", spawn[1], instance.n)
+                # Same name as the dungeon's entry, which is how the addon finds its entrance.
+                return (self.official.map_names.get(spawn[1])
+                        or self.db.name("map", spawn[1], instance.n))
         return None
 
     def npc(self, npc_id, limit=MAX_POINTS):

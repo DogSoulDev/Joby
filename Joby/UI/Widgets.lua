@@ -71,7 +71,7 @@ function Widgets.popup(parent, width, height, title)
     return popup
 end
 
-local function dialog(parent, message)
+local function dialog(parent, message, cancelText)
     local popup = Widgets.popup(parent, 276, 160, ns.L.ADDON_NAME)
     popup:SetFrameLevel(popup:GetFrameLevel() + 20)
 
@@ -79,20 +79,55 @@ local function dialog(parent, message)
     label:SetPoint("TOP", 0, -48)
     label:SetWidth(232)
 
-    local cancel = Widgets.button(popup, ns.L.CANCEL, 110, function()
+    local cancel = Widgets.button(popup, cancelText or ns.L.CANCEL, 110, function()
         popup:Hide()
     end)
     cancel:SetPoint("BOTTOMLEFT", popup, "BOTTOM", 6, 20)
     return popup
 end
 
-function Widgets.confirm(parent, message, onAccept)
-    local popup = dialog(parent, message)
-    local accept = Widgets.button(popup, ns.L.ACCEPT, 110, function()
+function Widgets.confirm(parent, message, onAccept, acceptText, cancelText)
+    local popup = dialog(parent, message, cancelText)
+    local accept = Widgets.button(popup, acceptText or ns.L.ACCEPT, 110, function()
         popup:Hide()
         onAccept()
     end)
     accept:SetPoint("BOTTOMRIGHT", popup, "BOTTOM", -6, 20)
+    return popup
+end
+
+-- Addons cannot open a web browser, so the address is offered ready to be copied.
+function Widgets.link(parent, title, url)
+    local popup = Widgets.popup(parent, 330, 150, title)
+    popup:SetFrameLevel(popup:GetFrameLevel() + 20)
+
+    local label = Widgets.text(popup, "GameFontHighlight", ns.L.COPY_LINK)
+    label:SetPoint("TOP", 0, -42)
+    label:SetWidth(290)
+
+    local box = CreateFrame("EditBox", nil, popup, "InputBoxTemplate")
+    box:SetSize(280, 20)
+    box:SetPoint("TOP", label, "BOTTOM", 0, -10)
+    box:SetAutoFocus(false)
+    local function select()
+        box:SetText(url)
+        box:SetFocus()
+        box:HighlightText()
+    end
+    box:SetScript("OnTextChanged", function(_, typed)
+        if typed then
+            select()
+        end
+    end)
+    box:SetScript("OnEscapePressed", function()
+        popup:Hide()
+    end)
+
+    local close = Widgets.button(popup, ns.L.CLOSE, 110, function()
+        popup:Hide()
+    end)
+    close:SetPoint("BOTTOM", 0, 16)
+    popup:SetScript("OnShow", select)
     return popup
 end
 

@@ -10,7 +10,9 @@ local SKINNING = 393
 local WORLD_DROP_SOURCES = 5
 local WORLD_DROP_CHANCE = 3
 local WORLD_DROP_EXAMPLES = 3
-local WEAPON, ARMOR = 2, 4
+local WEAPON, ARMOR, RECIPE_CLASS = 2, 4, 9
+-- Subclass of a recipe item -> profession, for recipes nothing is known about yet.
+local BOOK_SKILL = { 165, 197, 202, 164, 185, 171, 129, 333, 356 }
 
 function Catalog.new(data)
     return setmetatable({ data = data, cache = {} }, Catalog)
@@ -51,9 +53,39 @@ function Catalog:entity(key)
     return self:item(id)
 end
 
+-- Entrances of a dungeon, in the shape of creature positions: {uiMap, x*10, y*10}.
+function Catalog:entrances(dungeon)
+    local spots, points = {}, dungeon and dungeon.x or {}
+    for index = 1, #points, 3 do
+        spots[#spots + 1] = { points[index], points[index + 1], points[index + 2] }
+    end
+    return spots
+end
+
+function Catalog:dungeonNamed(name)
+    local index = self:derived().dungeonNames
+    if not index then
+        index = {}
+        for _, dungeon in pairs(self:section("dungeons")) do
+            index[dungeon.n] = dungeon
+        end
+        self.cache.dungeonNames = index
+    end
+    return index[name]
+end
+
+-- Where to travel to reach a source: what is inside a dungeon is reached through its entrance.
+function Catalog:positions(entity)
+    if not entity then
+        return {}
+    end
+    local spots = entity.dg and self:entrances(self:dungeonNamed(entity.dg))
+    return spots and spots[1] and spots or entity.p or {}
+end
+
 -- First known position: zone name, uiMap and percentage coordinates.
 function Catalog:location(entity)
-    local spawn = entity and entity.p and entity.p[1]
+    local spawn = self:positions(entity)[1]
     if not spawn then
         return nil
     end
@@ -299,9 +331,27 @@ function Catalog:loot(drops, own, known, skinned, into)
         local recipeId = self:teaches(itemId)
         local recipe = recipeId and self:recipe(recipeId)
         local skills = self:usedBy(itemId)
-        local mine = (recipe and own[recipe.s] or skinned and own[SKINNING]) and true or false
-        for _, skill in ipairs(skills) do
-            mine = mine or own[skill] == true
+        -- Who the item is for: the recipe's profession, else whoever consumes it.
+        local professions = {}
+        if recipe then
+            professions[1] = recipe.s
+        else
+            for index2, skill in ipairs(skills) do
+                professions[index2] = skill
+            end
+            local item = self:item(itemId)
+            if #professions == 0 and item and item.c == RECIPE_CLASS then
+                professions[1] = BOOK_SKILL[item.sc]
+            end
+        end
+        if skinned then
+            professions[#professions + 1] = SKINNING
+        end
+        local mine = false
+        for _, list2 in ipairs({ professions, skills }) do
+            for _, skill in ipairs(list2) do
+                mine = mine or own[skill] == true
+            end
         end
         local learned = recipeId and known[recipeId] and true or false
         local rank
@@ -311,7 +361,8 @@ function Catalog:loot(drops, own, known, skinned, into)
             rank = recipe and 4 or 5
         end
         list[#list + 1] = { id = itemId, chance = chance, recipeId = recipeId, recipe = recipe,
-            skills = skills, mine = mine, known = learned, skinned = skinned, rank = rank }
+            skills = skills, professions = professions, mine = mine, known = learned, skinned = skinned,
+            rank = rank }
     end
     return list
 end

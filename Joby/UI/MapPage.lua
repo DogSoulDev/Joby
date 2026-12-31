@@ -9,27 +9,31 @@ local PANEL_WIDTH = 236
 local MAX_PINS = 150
 
 local function pinsFor(catalog, sources)
-    local byMap, order = {}, {}
+    local byMap, order, seen = {}, {}, {}
     for _, source in ipairs(sources) do
         local entity = source.key and catalog:entity(source.key)
         if source.location and not source.location.x and not byMap[source.location.map] then
             byMap[source.location.map] = {}
             order[#order + 1] = source.location.map
         end
-        for _, spawn in ipairs(entity and entity.p or {}) do
+        -- Many sources share one dungeon entrance, which gets a single pin.
+        local icon = entity and entity.dg and Format.ENTRANCE_ICON or source.icon
+        for _, spawn in ipairs(source.spots or catalog:positions(entity)) do
             local uiMap = spawn[1]
             if not byMap[uiMap] then
                 byMap[uiMap] = {}
                 order[#order + 1] = uiMap
             end
             for index = 2, #spawn - 1, 2 do
-                if #byMap[uiMap] < MAX_PINS then
-                    local x, y = spawn[index] / 10, spawn[index + 1] / 10
+                local x, y = spawn[index] / 10, spawn[index + 1] / 10
+                local spot = table.concat({ uiMap, x, y, source.title }, ":")
+                if #byMap[uiMap] < MAX_PINS and not seen[spot] then
+                    seen[spot] = true
                     table.insert(byMap[uiMap], {
                         x = x,
                         y = y,
-                        icon = source.icon,
-                        title = entity.n,
+                        icon = icon,
+                        title = source.title,
                         detail = Format.coords({ x = x, y = y }),
                     })
                 end
@@ -142,20 +146,31 @@ function MapPage.create(parent, app, catalog)
             sources = { { kind = target.kind, key = target.key, quest = target.quest } }
         end
         local lines = {}
-        for index, source in ipairs(sources) do
-            lines[index] = Format.source(catalog, source)
+        -- An item picked in a dungeon leads with the way in, whatever else drops it.
+        local dungeon = target.dungeon and catalog:section("dungeons")[target.dungeon]
+        if dungeon then
+            lines[1] = Format.entrance(catalog, dungeon)
+        end
+        for _, source in ipairs(sources) do
+            lines[#lines + 1] = Format.source(catalog, source)
         end
         return lines
     end
 
     local function open(new)
         target, focus = new, nil
-        byMap, order = pinsFor(catalog, sourcesOf())
+        local lines = sourcesOf()
+        byMap, order = pinsFor(catalog, lines)
         local here = C_Map.GetBestMapForUnit("player")
         shownMap = byMap[here] and here or order[1] or shownMap
         if target.key then
             local location = catalog:location(catalog:entity(target.key))
             shownMap = location and location.map or shownMap
+        end
+        local entrance = target.dungeon and lines[1].location
+        if entrance then
+            shownMap = entrance.map
+            focus = { map = shownMap, title = lines[1].title, detail = Format.coords(entrance) }
         end
     end
 
@@ -218,8 +233,8 @@ function MapPage.create(parent, app, catalog)
                 line.tooltip = { line.text, line.sub, line.reliability }
                 line.onClick = line.location and function()
                     shownMap = line.location.map
-                    local entity = line.key and catalog:entity(line.key)
-                    focus = entity and { map = shownMap, title = entity.n, detail = Format.coords(line.location) }
+                    focus = line.title and line.location.x
+                        and { map = shownMap, title = line.title, detail = Format.coords(line.location) }
                     render()
                 end
                 entries[#entries + 1] = line

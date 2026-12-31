@@ -168,6 +168,18 @@ assert(ids(fresh:loot(drops, { [197] = true }, { [10] = true })) == "1,4,99")
 assert(ids(fresh:loot(drops, {}, {})) == "4,99,1")
 assert(fresh:loot({ 99, 1 }, { [393] = true }, {}, true)[1].mine)
 assert(not fresh:loot({ 99, 1 }, { [393] = true }, {})[1].mine)
+assert(table.concat(fresh:loot({ 99, 1 }, {}, {}, true)[1].professions, ",") == "393")
+-- An unknown recipe item still says which profession it is for; a class book has none.
+data.items[500], data.items[501] = { n = "Formula", c = 9, sc = 8 }, { n = "Tome", c = 9, sc = 0 }
+local books = fresh:loot({ 500, 1, 501, 1 }, { [333] = true }, {})
+assert(books[1].mine and books[1].professions[1] == 333 and #books[2].professions == 0)
+
+-- What is inside a dungeon is reached through its entrance.
+local caves = { dungeons = { [1] = { n = "Cave", l = 1, x = { 1449, 480, 60 } } } }
+local inside = ns.Catalog.new({ get = function(section) return caves[section] or {} end })
+local spot = inside:location({ n = "Boss", dg = "Cave", p = { { 1, 10, 10 } } })
+assert(spot.map == 1449 and spot.x == 48 and spot.y == 6)
+assert(inside:location({ n = "Lost", dg = "Nowhere" }) == nil)
 local order = fresh:dungeons()
 assert(order[1].id == 2 and order[2].id == 3 and order[3].id == 1)
 

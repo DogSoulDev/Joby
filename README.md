@@ -64,7 +64,9 @@ Cada mazmorra y banda con su imagen, nivel y zona, sus jefes y **solo lo que int
 profesiones**.
 
 - «6 para ti» indica cuántas cosas pueden servir a tus profesiones.
-- En cada jefe aparece primero lo que puedes usar y aún no has aprendido.
+- En cada jefe aparece primero lo que puedes usar y aún no has aprendido. Lo de otras profesiones
+  sale atenuado, con la etiqueta «Para Herrería», «Para Alquimia», etc.
+- Al pulsar un objeto, el mapa muestra la entrada de la mazmorra con sus coordenadas.
 - También lo demás que hay dentro (otros enemigos, desuello, recolección, instructores y
   recompensas de misión) y la entrada en el mapa. El juego no incluye mapas interiores.
 
@@ -102,6 +104,9 @@ El creador, la hermandad y su estandarte. Si Joby da fallos, pulsa **«Actualiza
 **«Aceptar»**: los datos guardados empiezan de cero (tus favoritas se conservan), se recarga la
 interfaz y Joby dice si sus archivos de datos se han cargado. No repara archivos dañados; para eso,
 vuelve a instalarlo. No se puede usar en combate.
+
+El botón **«Developer»** ofrece la página del desarrollador. Los addons no pueden abrir el
+navegador, así que Joby muestra el enlace para copiarlo con Ctrl+C.
 
 ## Cómo funciona
 

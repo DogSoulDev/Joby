@@ -150,6 +150,11 @@ local function fill(row, entry, width, listWidth)
     row.sub:SetWidth(width)
     row.sub:SetText(entry.sub or "")
     row.sub:SetShown(twoLines)
+    -- Rows are reused, so dimming is always set both ways.
+    row.icon:SetDesaturated(entry.dim == true)
+    row.icon:SetAlpha(entry.dim and 0.5 or 1)
+    row.text:SetAlpha(entry.dim and 0.55 or 1)
+    row.sub:SetAlpha(entry.dim and 0.7 or 1)
     row:Show()
 end
 
