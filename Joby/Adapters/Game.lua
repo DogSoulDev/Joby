@@ -131,6 +131,12 @@ function Game.itemIcon(itemId)
     return C_Item.GetItemIconByID(itemId)
 end
 
+-- Version of the running game, like "1.60.1.71619".
+function Game.build()
+    local version, build = GetBuildInfo()
+    return version .. "." .. build
+end
+
 function Game.realmKey()
     return (GetRealmName() or "?") .. "-" .. (UnitFactionGroup("player") or "?")
 end

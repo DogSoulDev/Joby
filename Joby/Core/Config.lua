@@ -167,12 +167,15 @@ local function entryName(entry)
     return name and #name <= 100 and name or nil
 end
 
--- Recipes read from the game that the shipped data does not have yet.
-function Config.sanitizeDiscovered(raw)
-    local clean = { recipes = {}, items = {} }
-    if type(raw) ~= "table" or type(raw.recipes) ~= "table" or type(raw.items) ~= "table" then
+-- Recipes read from the game that the shipped data does not have yet. A game update
+-- may remove any of them, so those of another build are forgotten and read again.
+function Config.sanitizeDiscovered(raw, build)
+    local clean = { recipes = {}, items = {}, build = build }
+    if type(raw) ~= "table" or type(raw.recipes) ~= "table" or type(raw.items) ~= "table"
+        or build and raw.build ~= build then
         return clean
     end
+    clean.build = type(raw.build) == "string" and raw.build or nil
     for id, item in pairs(raw.items) do
         local name = entryName(item)
         if isId(id) and name then

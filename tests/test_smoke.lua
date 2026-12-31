@@ -372,6 +372,14 @@ function UnitFactionGroup()
     return "Alliance"
 end
 time, date = os.time, os.date
+local printed, realPrint = {}, print
+print = function(text, ...)
+    printed[#printed + 1] = text
+    realPrint(text, ...)
+end
+function GetBuildInfo()
+    return "9.9.9", "999999"
+end
 local portraits = 0
 function SetPortraitTextureFromCreatureDisplayID()
     portraits = portraits + 1
@@ -395,6 +403,15 @@ assert(JobyDB.view == "bogus", "other addons must be ignored")
 loader:Fire("OnEvent", "ADDON_LOADED", "Joby")
 loader:Fire("OnEvent", "PLAYER_LOGIN")
 assert(JobyDB.view == "expanded" and loader.events.SKILL_LINES_CHANGED)
+assert(printed[#printed]:find("9.9.9.999999", 1, true), "a game newer than the data is reported")
+print = realPrint
+-- Nothing in the data points to an item that is not in the game.
+for _, recipe in pairs(ns.Data.get("recipes")) do
+    assert(not recipe.m or ns.Data.get("items")[recipe.m], recipe.n)
+    for index = 1, #(recipe.re or {}), 2 do
+        assert(ns.Data.get("items")[recipe.re[index]], recipe.n)
+    end
+end
 
 local window = JobyWindow
 assert(not window:IsShown(), "Joby starts minimized")

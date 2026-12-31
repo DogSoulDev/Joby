@@ -286,9 +286,10 @@ class Builder:
         if entry is None:
             row = self.db.row("item", item_id)
             client = self.official.items.get(item_id)
+            # What the current client does not describe is no longer (or not yet) in the game.
+            if client is None or not client["n"]:
+                return None
             if row is None:
-                if client is None or not client["n"]:
-                    return None
                 # Too new for the community database: the client alone describes it.
                 entry = {"n": client["n"], "q": client["q"], "l": client["l"], "c": 0, "sc": 0}
                 if client["sell"]:
@@ -301,12 +302,11 @@ class Builder:
                 price = self.db.row("iprice", item_id)
                 if price is not None and price[2]:
                     entry["sell"] = price[2]
-            if client is not None:
-                for field in ("n", "q", "l", "sell"):
-                    value = client[field]
-                    if (value or field == "q") and value != entry.get(field):
-                        self.stats["item %s corrected by the client" % field] += 1
-                        entry[field] = value
+            for field in ("n", "q", "l", "sell"):
+                value = client[field]
+                if (value or field == "q") and value != entry.get(field):
+                    self.stats["item %s corrected by the client" % field] += 1
+                    entry[field] = value
             self.items[item_id] = entry
         if with_sources and not entry.get("_done"):
             entry["_done"] = True
@@ -414,17 +414,17 @@ class Builder:
             if row.k:
                 entry["k"] = row.k
             product = client.get("m") or row.m
-            if product and self.item(product):
-                entry["m"] = product
-                if client.get("c", 1) > 1:
-                    entry["c"] = client["c"]
             listed = dict(row.re.items()) if row.re is not None else {}
             wanted = client.get("re") or listed
             self.stats["recipe reagents corrected by the client"] += wanted != listed
-            reagents = []
-            for item_id, count in sorted(wanted.items()):
-                if self.item(item_id):
-                    reagents += [item_id, count]
+            if not all([self.item(item_id) for item_id in ([product] if product else []) + list(wanted)]):
+                self.stats["recipes with items not in the client, dropped"] += 1
+                continue
+            if product:
+                entry["m"] = product
+                if client.get("c", 1) > 1:
+                    entry["c"] = client["c"]
+            reagents = [value for pair in sorted(wanted.items()) for value in pair]
             if reagents:
                 entry["re"] = reagents
             trainers, levels = self.friendly_offers("trainers", spell, array(row.t), bool(row.k))
@@ -456,11 +456,11 @@ class Builder:
             name = self.official.spell_names.get(spell)
             reagents = [value for item_id, count in sorted(data["re"].items())
                         if self.item(item_id) for value in (item_id, count)]
-            if not name or len(reagents) != 2 * len(data["re"]):
+            if not name or len(reagents) != 2 * len(data["re"]) or data.get("m") and not self.item(data["m"]):
                 continue
             entry = {"n": name, "s": data["s"], "l": data["l"], "y": data["y"], "r": data["r"],
                      "g": (data["y"] + data["r"]) // 2, "re": reagents}
-            if data.get("m") and self.item(data["m"]):
+            if data.get("m"):
                 entry["m"] = data["m"]
                 if data["c"] > 1:
                     entry["c"] = data["c"]
@@ -675,7 +675,7 @@ class Builder:
             entry.pop("_done", None)
         return {"recipes": self.recipes, "items": self.items, "npcs": self.npcs, "objects": self.objects,
                 "quests": self.quests, "maps": self.maps, "deRules": dict(enumerate(rules, 1)), "deLoot": loot,
-                "dungeons": dungeons}
+                "dungeons": dungeons, "meta": {"build": self.official.build}}
 
 
 def lua_value(value):

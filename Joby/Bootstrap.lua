@@ -19,6 +19,18 @@ local function reportRepair()
     print("|cffffd100" .. message .. "|r")
 end
 
+local function buildNumber(version)
+    return tonumber((version or ""):match("%d+$")) or 0
+end
+
+-- An addon cannot download anything: all it can do is say that the game is newer.
+local function reportOutdated()
+    local data, game = ns.Data.get("meta").build, ns.Game.build()
+    if data and buildNumber(game) > buildNumber(data) then
+        print("|cffffd100" .. ns.L.DATA_OUTDATED:format(data, game) .. "|r")
+    end
+end
+
 local repaired
 
 frame:RegisterEvent("ADDON_LOADED")
@@ -30,7 +42,8 @@ frame:SetScript("OnEvent", function(self, event, arg1)
         self:UnregisterEvent("ADDON_LOADED")
         repaired = type(JobyDB) == "table" and JobyDB.repaired == true
         local prices = ns.Config.sanitizePrices(type(JobyDB) == "table" and JobyDB.prices)
-        local discovered = ns.Config.sanitizeDiscovered(type(JobyDB) == "table" and JobyDB.discovered)
+        local discovered = ns.Config.sanitizeDiscovered(type(JobyDB) == "table" and JobyDB.discovered,
+            ns.Game.build())
         JobyDB = ns.Config.sanitize(JobyDB)
         JobyDB.prices, JobyDB.discovered = prices, discovered
         learn(discovered)
@@ -45,6 +58,7 @@ frame:SetScript("OnEvent", function(self, event, arg1)
         if repaired then
             reportRepair()
         end
+        reportOutdated()
     elseif event == "SKILL_LINES_CHANGED" then
         app:onProfessionsChanged()
     elseif event == "SPELLS_CHANGED" or event == "NEW_RECIPE_LEARNED" then

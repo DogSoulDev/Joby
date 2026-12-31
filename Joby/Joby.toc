@@ -30,6 +30,7 @@ Data\Maps.lua
 Data\DeRules.lua
 Data\DeLoot.lua
 Data\Dungeons.lua
+Data\Meta.lua
 
 Adapters\Game.lua
 Adapters\Auction.lua

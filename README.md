@@ -69,12 +69,15 @@ written to `.tools/data/build_report.txt`.
 
 - **In game, no release needed:** opening a profession window teaches Joby every recipe the
   shipped data lacks (name, materials, product and amount). They are shown as "Nueva" and saved for
-  all characters. Where to get them arrives with the next data release, or sooner through the
-  game's own source text.
+  all characters until the game is updated, when they are read again. Where to get them arrives with
+  the next data release, or sooner through the game's own source text.
+- **Removed content:** every build starts from scratch. Items the current client does not describe
+  are left out, and so are recipes whose product or materials are among them.
+- **Stale data warning:** at login Joby says so when the game build is newer than its data.
 - **In the data build:** recipes and items the client tables gain after
   `tools/baseline_client_spells.json` was taken are added even before the community database lists
   them, and the TOC interface number follows the newest client build.
-- **Automatic releases:** `.github/workflows/release.yml` rebuilds the data every day on GitHub
+- **Automatic releases:** `.github/workflows/release.yml` rebuilds the data every 6 hours on GitHub
   and, only when something changed and the tests pass, publishes a new release.
 - **No pinned dependencies:** the addon bundles no libraries. The workflow uses only the tools of
   GitHub's runner (no third party actions) and installs the newest `lupa` before each run. The last

@@ -2,7 +2,7 @@ name: Update data and release
 
 on:
   schedule:
-    - cron: "17 5 * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
     inputs:
       force:

@@ -129,6 +129,11 @@ assert(next(settings.prices) == nil and next(settings.discovered.recipes) == nil
 assert(kept.favorites[7] and not kept.known[5])
 assert(not ns.Config.sanitize(settings).repaired, "reported only once")
 
+-- A game update forgets what was learnt, as any of it may have been removed.
+local learnt = { build = "1.0.0.1", recipes = { [9] = { n = "Receta", s = 197 } }, items = {} }
+assert(ns.Config.sanitizeDiscovered(learnt, "1.0.0.1").recipes[9])
+assert(not ns.Config.sanitizeDiscovered(learnt, "1.0.0.2").recipes[9])
+
 -- What an item is good for, and dungeons from easiest to hardest.
 data.recipes[10].i = { 4 }
 data.dungeons = { [1] = { n = "b", l = 30 }, [2] = { n = "a", l = 10 }, [3] = { n = "a", l = 30 } }

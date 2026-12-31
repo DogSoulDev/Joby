@@ -57,6 +57,7 @@ local L = {
     NOTHING_FOUND = "No hay resultados.",
     NO_SOURCES = "Todavía no hay datos sobre dónde conseguirlo.",
     SOURCE_UNAVAILABLE = "No disponible",
+    DATA_OUTDATED = "Joby: el juego se ha actualizado (datos %s, juego %s). Actualiza el addon.",
     NOT_OPEN_YET = "solo sale en %s, que aún no está abierto en WoW: Forever.",
     QUEST_REQUIREMENT = "Nivel %d · Habilidad %d",
 
