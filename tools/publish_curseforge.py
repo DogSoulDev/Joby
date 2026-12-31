@@ -79,7 +79,7 @@ def main() -> int:
     toc = (ROOT / "Joby" / "Joby.toc").read_text(encoding="utf-8")
     version = re.search(r"(?m)^## Version: ([\w.\-]+)$", toc).group(1)
     interface = int(re.search(r"(?m)^## Interface: (\d+)", toc).group(1))
-    package = ROOT / "dist" / f"Joby-{version}.zip"
+    package = ROOT / "CurseForge" / f"Joby-{version}.zip"
 
     info = metadata(version, client_version(interface), call(f"{API}/game/versions", token),
                     changelog())

@@ -70,7 +70,7 @@ jobs:
           git add -A
           git commit -m "Release $version"
           git push
-          gh release create "v$version" "dist/Joby-$version.zip" --title "Joby $version" --generate-notes
+          gh release create "v$version" "CurseForge/Joby-$version.zip" --title "Joby $version" --generate-notes
 
       # Skips itself until the author adds the CurseForge token and project id.
       - if: steps.changes.outputs.found

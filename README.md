@@ -92,7 +92,7 @@ install Joby with the CurseForge app get new versions automatically; a manual ZI
 The workflow uploads each release to CurseForge once the author has done this a single time:
 
 1. Create the Joby project on [CurseForge](https://authors.curseforge.com) and upload the first
-   ZIP by hand so it can be approved. The project texts are in [docs/curseforge.md](docs/curseforge.md).
+   ZIP by hand so it can be approved. The project texts are in [CurseForge/pagina.md](CurseForge/pagina.md).
 2. Create an [API token](https://authors.curseforge.com/#/settings/api-tokens) and save it in the
    GitHub repository as the secret `CF_API_TOKEN`.
 3. Save the numeric project id as the repository variable `CF_PROJECT_ID`.
@@ -107,6 +107,13 @@ If an upload fails, run the workflow by hand with `force` enabled.
 
 The X closes the window and leaves Joby's round button on the minimap, or inside a minimap button
 collector such as OneForAll. If you hide that button, recover Joby from `Esc > Options > AddOns > Joby`.
+
+## GitHub and CurseForge
+
+| Where | What goes there |
+|---|---|
+| CurseForge | Only what is in [CurseForge/](CurseForge/LEEME.md): the addon ZIP (built from `Joby/`), the avatar and the page texts. |
+| GitHub | The whole repository: `Joby/` (the addon), `tools/`, `tests/`, `.github/`, `assets/` (art sources) and the documentation. The ZIP is not committed; releases carry it. |
 
 ## Architecture
 

@@ -1,4 +1,6 @@
-"""Builds dist/Joby-<version>.zip with a single Joby/ folder, ready to extract into AddOns."""
+"""Builds CurseForge/Joby-<version>.zip with a single Joby/ folder, ready to upload or to extract
+into AddOns. Older ZIPs are removed, so the one there is always the one to upload.
+"""
 import re
 import sys
 import zipfile
@@ -18,8 +20,10 @@ def main() -> int:
         print(f"Files listed in the TOC are missing: {missing}")
         return 1
 
-    target = ROOT / "dist" / f"Joby-{version}.zip"
+    target = ROOT / "CurseForge" / f"Joby-{version}.zip"
     target.parent.mkdir(exist_ok=True)
+    for old in target.parent.glob("Joby-*.zip"):
+        old.unlink()
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
         # Only what the TOC loads and the textures are shipped, so development files can never leak in.
         for name in ["Joby.toc", *listed]:

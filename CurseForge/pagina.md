@@ -11,9 +11,9 @@ Everything to paste into [authors.curseforge.com](https://authors.curseforge.com
 | Summary | Mouse-only professions assistant for WoW: Forever (Alliance, Spanish interface). |
 | Main category | Professions |
 | License | GNU General Public License v3 |
-| Avatar | [curseforge-avatar.png](../assets/curseforge-avatar.png) (400x400) |
+| Avatar | [avatar.png](avatar.png) (400x400) |
 | Source | https://github.com/DogSoulDev/Joby |
-| File | ZIP from the latest GitHub release, release type Release, game version 1.60.1 |
+| File | The `Joby-<version>.zip` in this folder, release type Release, game version 1.60.1 |
 
 ## Description
 
@@ -43,8 +43,9 @@ recetas. Creado por Sentsumoto Inspotify, hermandad Haribo Boys.
 1. Create the project with the fields above.
 2. Add at least one screenshot taken in game to the project's Images tab; a project without it is
    likely to be rejected.
-3. Upload the ZIP from the [latest release](https://github.com/DogSoulDev/Joby/releases/latest) with
-   a short changelog in English, then submit for review.
+3. Upload the ZIP of this folder (the same as in the
+   [latest release](https://github.com/DogSoulDev/Joby/releases/latest)) with a short changelog in
+   English, then submit for review.
 4. Once approved, add the `CF_API_TOKEN` secret and the `CF_PROJECT_ID` variable as described in the
    [README](../README.md#reaching-players-without-any-action-on-their-side). Later releases upload
    themselves, with the commit subjects since the previous release as changelog.
