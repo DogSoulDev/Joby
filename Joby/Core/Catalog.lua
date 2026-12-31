@@ -259,6 +259,46 @@ function Catalog:usedBy(itemId)
     return list
 end
 
+-- Profession loot of one source, what matters most to the player first: recipes still
+-- missing, then materials, then known recipes, then other professions' things.
+-- `drops` is {itemId, chance, ...}; `skinned` marks loot that needs Skinning.
+function Catalog:loot(drops, own, known, skinned, into)
+    local list = into or {}
+    for index = 1, #(drops or {}), 2 do
+        local itemId, chance = drops[index], drops[index + 1]
+        local recipeId = self:teaches(itemId)
+        local recipe = recipeId and self:recipe(recipeId)
+        local skills = self:usedBy(itemId)
+        local mine = (recipe and own[recipe.s] or skinned and own[SKINNING]) and true or false
+        for _, skill in ipairs(skills) do
+            mine = mine or own[skill] == true
+        end
+        local learned = recipeId and known[recipeId] and true or false
+        local rank
+        if mine then
+            rank = learned and 3 or recipe and 1 or 2
+        else
+            rank = recipe and 4 or 5
+        end
+        list[#list + 1] = { id = itemId, chance = chance, recipeId = recipeId, recipe = recipe,
+            skills = skills, mine = mine, known = learned, skinned = skinned, rank = rank }
+    end
+    return list
+end
+
+function Catalog.sortLoot(list)
+    table.sort(list, function(a, b)
+        if a.rank ~= b.rank then
+            return a.rank < b.rank
+        end
+        if a.chance ~= b.chance then
+            return a.chance > b.chance
+        end
+        return a.id < b.id
+    end)
+    return list
+end
+
 local function add(list, kind, key, extra)
     extra = extra or {}
     extra.kind, extra.key = kind, key

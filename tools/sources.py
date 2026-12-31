@@ -20,11 +20,12 @@ TABLES = {
     "SpellName": ("ID", "Name_lang"),
     "ItemSparse": ("ID", "Display_lang", "SellPrice", "BuyPrice", "VendorStackCount",
                    "OverallQualityID", "ItemLevel"),
-    "Map": ("ID", "MapName_lang"),
+    "Map": ("ID", "MapName_lang", "LoadingScreenID"),
     "UiMap": ("ID", "Name_lang"),
+    "LoadingScreens": ("ID", "NarrowScreenFileDataID", "MainImageFileDataID"),
 }
 # Tables with fewer rows than the usual sanity limit.
-SMALL_TABLES = {"Map": 40, "UiMap": 40}
+SMALL_TABLES = {"Map": 40, "UiMap": 40, "LoadingScreens": 40}
 
 FOREVER_URLS = (
     "https://codeload.github.com/foreverfraddons/forever-db/zip/refs/heads/main",

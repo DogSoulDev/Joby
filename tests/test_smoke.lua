@@ -141,6 +141,9 @@ local methods = {
     CreateTexture = widget,
     CreateFontString = widget,
     CreateMaskTexture = widget,
+    GetDisplayInfo = function()
+        return 123
+    end,
     SetupMenu = function(self, generator)
         self.generator = generator
         self.scripts.OnClick = function()
@@ -369,6 +372,10 @@ function UnitFactionGroup()
     return "Alliance"
 end
 time, date = os.time, os.date
+local portraits = 0
+function SetPortraitTextureFromCreatureDisplayID()
+    portraits = portraits + 1
+end
 
 JobyDB = { view = "bogus", tab = "recipes" }
 
@@ -624,16 +631,29 @@ local box = ns.Controls.search(window, 100, function() end)
 box.text = "ópalo"
 assert(box.matches("Ópalo negro") and not box.matches("Perla"))
 
--- Every dungeon opens with its entrance, and its items lead to the map.
+-- Every dungeon opens with its bosses and loot, and its items lead to the map.
 openTab(3)
+local function press(text)
+    find(function(frame) return frame.text == text end, text):Fire("OnClick")
+    runTimers()
+end
+-- The page keeps the dungeon it was left on.
+pcall(press, L.BACK)
 for _, found in ipairs(catalog:dungeons()) do
     search(found.dungeon.n)
     row(found.dungeon.n):Fire("OnClick")
-    find(function(frame) return frame.text == L.BACK end, "back"):Fire("OnClick")
+    runTimers()
+    row(L.ALL_BOSSES)
+    press(L.MAP_BUTTON)
+    press(L.LOOT_BUTTON)
+    press(">")
+    press("<")
+    press(L.BACK)
 end
 search("Minas de la Muerte")
-row("Minas de la Muerte"):Fire("OnClick")
+row("Minas de la Muerte").button:Fire("OnClick")
 find(function(frame) return frame.title end, "entrance pin")
+press(L.LOOT_BUTTON)
 choose(L.FILTER_EVERYTHING, L.FILTER_RECIPES)
 local loot = find(function(frame) return frame.entry and frame.entry.share end, "dungeon item")
 chat = nil
@@ -642,9 +662,19 @@ menuButtons[L.SHARE_RECIPE]()
 assert(chat and #chat <= 255)
 choose(L.FILTER_RECIPES, L.FILTER_MINE)
 choose(L.FILTER_MINE, L.FILTER_EVERYTHING)
+local boss = find(function(frame)
+    return frame.entry and frame.entry.portrait and frame.entry.onClick
+end, "boss")
+boss:Fire("OnClick")
+assert(portraits > 0, "bosses show their faces")
 find(function(frame) return frame.entry and frame.entry.share end, "dungeon item"):Fire("OnClick")
 assert(JobyDB.tab == "map", "a dungeon item opens the map")
-
+openTab(3)
+press(L.BACK)
+search("")
+choose(L.FILTER_ANY_KIND, L.FILTER_RAIDS)
+choose(L.FILTER_ANY_LEVEL, L.LEVEL_BAND:format(55, 60))
+row("Guarida de Onyxia")
 window.CloseButton:Fire("OnClick")
 assert(not window:IsShown() and icon:IsShown() and loader.events.SKILL_LINES_CHANGED, "X keeps the button")
 loader:Fire("OnEvent", "UI_SCALE_CHANGED")

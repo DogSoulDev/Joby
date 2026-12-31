@@ -135,6 +135,21 @@ data.dungeons = { [1] = { n = "b", l = 30 }, [2] = { n = "a", l = 10 }, [3] = { 
 local fresh = ns.Catalog.new({ get = function(section) return data[section] or {} end })
 assert(fresh:teaches(4) == 10 and fresh:teaches(1) == nil)
 assert(fresh:usedBy(1)[1] == 197 and #fresh:usedBy(1) == 1 and #fresh:usedBy(99) == 0)
+
+-- Boss loot: the player's missing recipes, then materials, then known ones, then the rest.
+local drops = { 99, 90, 4, 5, 1, 50 }
+local function ids(list)
+    local result = {}
+    for index, entry in ipairs(fresh.sortLoot(list)) do
+        result[index] = entry.id
+    end
+    return table.concat(result, ",")
+end
+assert(ids(fresh:loot(drops, { [197] = true }, {})) == "4,1,99")
+assert(ids(fresh:loot(drops, { [197] = true }, { [10] = true })) == "1,4,99")
+assert(ids(fresh:loot(drops, {}, {})) == "4,99,1")
+assert(fresh:loot({ 99, 1 }, { [393] = true }, {}, true)[1].mine)
+assert(not fresh:loot({ 99, 1 }, { [393] = true }, {})[1].mine)
 local order = fresh:dungeons()
 assert(order[1].id == 2 and order[2].id == 3 and order[3].id == 1)
 

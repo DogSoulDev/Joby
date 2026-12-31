@@ -21,6 +21,9 @@ class Classic:
             self.trainers[spell] |= npcs
             if spell in teaches:
                 self.trainers[teaches[spell]] |= npcs
+        # Display ids, to draw portraits.
+        self.models = {row[0]: row[1] for row in self._table("creature_template", "Entry", "ModelId1")
+                       if row[1] > 0}
         references = self._loot("reference_loot_template")
         self.drops = self._droppers(templates, 3, self._loot("creature_loot_template"), references)
         self.skins = self._droppers(templates, 4, self._loot("skinning_loot_template"), references)

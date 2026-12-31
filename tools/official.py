@@ -33,7 +33,13 @@ class Official:
                 self.recipes[spell]["m"] = int(row["EffectItemType"])
                 self.recipes[spell]["c"] = max(1, int(float(row["EffectBasePointsF"])))
         self.spell_names = {int(row["ID"]): row["Name_lang"] for row in _rows(folder, "SpellName")}
-        self.map_names = {int(row["ID"]): row["MapName_lang"] for row in _rows(folder, "Map")}
+        screens = {row["ID"]: int(row["MainImageFileDataID"]) or int(row["NarrowScreenFileDataID"])
+                   for row in _rows(folder, "LoadingScreens")}
+        self.map_names, self.map_pictures = {}, {}
+        for row in _rows(folder, "Map"):
+            self.map_names[int(row["ID"])] = row["MapName_lang"]
+            if screens.get(row["LoadingScreenID"]):
+                self.map_pictures[int(row["ID"])] = screens[row["LoadingScreenID"]]
         self.zone_names = {int(row["ID"]): row["Name_lang"] for row in _rows(folder, "UiMap")}
         for row in _rows(folder, "ItemSparse"):
             stack = max(1, int(row["VendorStackCount"]))

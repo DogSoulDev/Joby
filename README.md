@@ -15,9 +15,11 @@ show their full text and the map panel follows the window width.
 - **Mapa**: materials, trainers and profession quests of each of your professions, drawn on the
   game's own maps with your position. Click a result to see every known spot; the zone name and
   coordinates are written over the map.
-- **Dungeon**: dungeons and raids with their entrance on the zone map and only what matters to
-  professions: recipes and materials from bosses and enemies, skinning, gathering, trainers and
-  quest rewards. The client ships no dungeon interior maps, so none are shown.
+- **Mazmorras y Bandas**: every dungeon and raid with its picture, level range and zone,
+  its bosses with their faces, and only what matters to professions, listing first what the
+  player's own professions can use and has not learnt yet. Also what else is inside (other
+  enemies, skinning, gathering, trainers and quest rewards) and the entrance on the zone map.
+  The client ships no dungeon interior maps, so none are shown.
 - **Info**: cost, sale price, profit and verdict of every recipe, "craft or buy", disenchant
   results, favourites and sorting by gold, savings or skill points. "Actualizar precios" reads
   the auction house once (it must be open; the server allows one full scan every 15 minutes).

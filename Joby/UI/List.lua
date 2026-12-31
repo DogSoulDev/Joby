@@ -3,7 +3,9 @@ local _, ns = ...
 local L, Widgets = ns.L, ns.Widgets
 
 -- Virtual list: only the visible rows exist, whatever the number of entries.
--- Entry fields: text, sub, right, icon, header, selected, onClick, tooltip (lines), share.
+-- Entry fields: text, sub, right, icon, header, selected, onClick, tooltip (lines), share,
+-- picture (wide thumbnail), portrait (draws a face, false when it cannot),
+-- highlight, button ({ text, onClick }).
 local List = {}
 List.__index = List
 ns.List = List
@@ -12,6 +14,27 @@ local ROW_HEIGHT = 30 -- minimum; rows grow so that no text is ever cut off
 local SCROLL_SPACE = 16
 local PADDING, LINE_GAP = 8, 2
 local SHARE_ICON = "Interface\\ChatFrame\\UI-ChatIcon-Chat-Up"
+local BUTTON_WIDTH = 56
+
+local function iconSize(entry)
+    if entry.picture then
+        return 64, 44
+    elseif entry.portrait then
+        return 36, 36
+    elseif entry.icon then
+        return 20, 20
+    end
+    return 0, 0
+end
+
+local function leftSpace(entry)
+    local width = iconSize(entry)
+    return width > 0 and width + 8 or 4
+end
+
+local function rightSpace(entry)
+    return (entry.share and 28 or 4) + (entry.button and BUTTON_WIDTH + 4 or 0)
+end
 
 local function createRow(list)
     local row = CreateFrame("Button", nil, list.frame)
@@ -38,6 +61,9 @@ local function createRow(list)
     row.share:SetNormalTexture(SHARE_ICON)
     row.share:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
     Widgets.tooltip(row.share, L.SHARE)
+
+    row.button = Widgets.button(row, "", BUTTON_WIDTH, nil)
+    row.button:SetPoint("RIGHT", -4, 0)
 
     row.right = Widgets.text(row, "GameFontHighlightSmall")
     row.text = Widgets.text(row, "GameFontHighlight")
@@ -78,21 +104,35 @@ end
 
 local function fill(row, entry, width)
     row.entry = entry
-    row.icon:SetShown(entry.icon ~= nil)
-    if entry.icon then
-        row.icon:SetTexture(entry.icon)
+    local iconWidth, iconHeight = iconSize(entry)
+    row.icon:SetShown(iconWidth > 0)
+    if iconWidth > 0 then
+        row.icon:SetSize(iconWidth, iconHeight)
+        row.icon:SetTexCoord(0, 1, 0, 1)
+        if not (entry.portrait and entry.portrait(row.icon)) then
+            row.icon:SetTexture(entry.picture or entry.icon)
+        end
     end
-    row.selection:SetShown(entry.selected == true)
+    row.selection:SetShown(entry.selected == true or entry.highlight == true)
+    if entry.selected then
+        row.selection:SetColorTexture(1, 0.82, 0, 0.16)
+    else
+        row.selection:SetColorTexture(0.1, 1, 0.1, 0.1)
+    end
     row.divider:SetShown(entry.header == true)
     row.share:SetShown(entry.share ~= nil)
     row.share:SetScript("OnClick", function(self)
         entry.share(self)
     end)
+    row.button:SetShown(entry.button ~= nil)
+    if entry.button then
+        row.button:SetText(entry.button.text)
+        row.button:SetScript("OnClick", entry.button.onClick)
+    end
 
-    local left = entry.icon and 28 or 4
-    local right = entry.share and -28 or -4
+    local left = leftSpace(entry)
     row.right:ClearAllPoints()
-    row.right:SetPoint("RIGHT", right, 0)
+    row.right:SetPoint("RIGHT", -rightSpace(entry), 0)
     row.right:SetText(entry.right or "")
 
     local twoLines = entry.sub ~= nil and entry.sub ~= ""
@@ -161,7 +201,7 @@ function List:textWidth(entry)
     if entry.right and entry.right ~= "" then
         right = self:textSize("GameFontHighlightSmall", entry.right)
     end
-    local used = SCROLL_SPACE + (entry.icon and 28 or 4) + (entry.share and 28 or 4) + right + 4
+    local used = SCROLL_SPACE + leftSpace(entry) + rightSpace(entry) + right + 4
     return math.max(40, (self.frame:GetWidth() or 0) - used)
 end
 
@@ -171,7 +211,8 @@ function List:rowHeight(entry)
     if entry.sub and entry.sub ~= "" then
         height = height + LINE_GAP + self:textSize("GameFontDisableSmall", entry.sub, width)
     end
-    return math.max(ROW_HEIGHT, math.ceil(height) + PADDING)
+    local _, iconHeight = iconSize(entry)
+    return math.max(ROW_HEIGHT, iconHeight + 4, math.ceil(height) + PADDING)
 end
 
 -- First offset from which everything left fits in the list.

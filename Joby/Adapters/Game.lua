@@ -220,6 +220,51 @@ function Game.readProfessions()
     return list
 end
 
+-- Display ids the shipped data lacks are asked to the client, once per session.
+local models = {}
+
+local function learnModel(npcId, onLearned)
+    models[npcId] = false
+    local model = CreateFrame("PlayerModel", nil, UIParent)
+    model:SetSize(1, 1)
+    -- Off screen: a hidden model never loads.
+    model:SetPoint("TOPRIGHT", UIParent, "TOPLEFT", -10, 0)
+    local tries = 0
+    local function check()
+        local id = model.GetDisplayInfo and model:GetDisplayInfo()
+        if id and id > 0 then
+            models[npcId] = id
+            model:Hide()
+            onLearned()
+        elseif tries < 5 then
+            tries = tries + 1
+            -- The first request may only make the client fetch the creature.
+            model:SetCreature(npcId)
+            C_Timer.After(1, check)
+        else
+            model:Hide()
+        end
+    end
+    model:SetCreature(npcId)
+    C_Timer.After(0.5, check)
+end
+
+-- Draws a boss face into the texture; false while there is none to draw.
+function Game.portrait(texture, boss, onLearned)
+    local id = boss.m or models[boss.c]
+    if not SetPortraitTextureFromCreatureDisplayID then
+        return false
+    end
+    if id then
+        SetPortraitTextureFromCreatureDisplayID(texture, id)
+        return true
+    end
+    if boss.c and models[boss.c] == nil then
+        pcall(learnModel, boss.c, onLearned)
+    end
+    return false
+end
+
 function Game.playSound(name)
     local sound = SOUNDKIT and SOUNDKIT[name]
     if sound then

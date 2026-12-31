@@ -5,9 +5,13 @@ local L, Widgets, Format, Controls, Browser = ns.L, ns.Widgets, ns.Format, ns.Co
 local DungeonPage = {}
 ns.DungeonPage = DungeonPage
 
-local DUNGEON_ICON = "Interface\\Minimap\\Dungeon"
-local RAID_ICON = "Interface\\Minimap\\Raid"
+local DUNGEON_ICON = "Interface\\LFGFrame\\LFGIcon-Dungeon"
+local RAID_ICON = "Interface\\LFGFrame\\LFGIcon-Raid"
 local ENTRANCE_ICON = "Interface\\Minimap\\Dungeon"
+local BOSS_ICON = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
+local GREEN, GREY, ORANGE = "ff20ff20", "ff9d9d9d", "ffff8000"
+
+local LEVEL_BANDS = { { 10, 24 }, { 25, 39 }, { 40, 54 }, { 55, 60 } }
 
 local function skillNames(skills)
     local names = {}
@@ -17,12 +21,21 @@ local function skillNames(skills)
     return table.concat(names, ", ")
 end
 
-local function subtitle(dungeon)
-    local parts = {}
-    if dungeon.l > 0 then
-        parts[#parts + 1] = L.LEVEL:format(dungeon.l)
+local function levelText(dungeon)
+    if dungeon.l <= 0 then
+        return nil
     end
-    parts[#parts + 1] = dungeon.raid and L.RAID or L.DUNGEON_KIND
+    return L.LEVEL:format(dungeon.lm and (dungeon.l .. "-" .. dungeon.lm) or dungeon.l)
+end
+
+local function join(...)
+    local parts = {}
+    for index = 1, select("#", ...) do
+        local part = select(index, ...)
+        if part then
+            parts[#parts + 1] = part
+        end
+    end
     return table.concat(parts, " · ")
 end
 
@@ -30,46 +43,122 @@ function DungeonPage.create(parent, app, catalog)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
 
-    local selected, entrance, lastShown, render = nil, 1, nil, nil
+    -- selected: dungeon id (nil for the list of all); pick: which part of it is shown.
+    local selected, pick, entrance, mapView, lastShown, render = nil, "all", 1, false, nil, nil
     local function refresh()
         if render then
             render()
         end
     end
 
-    local filter = Controls.choice(page, 180, {
+    local function box(owner)
+        local frame = CreateFrame("Frame", nil, owner)
+        frame:SetAllPoints()
+        return frame
+    end
+
+    local overviewBox, detailBox = box(page), box(page)
+    local lootBox, mapBox = box(detailBox), box(detailBox)
+
+    local function open(id, showMap)
+        selected, pick, entrance, mapView = id, "all", 1, showMap or false
+        refresh()
+    end
+
+    -- List of all dungeons.
+    local kind = Controls.choice(overviewBox, 150, {
+        { key = "all", text = L.FILTER_ANY_KIND },
+        { key = "dungeon", text = L.FILTER_DUNGEONS },
+        { key = "raid", text = L.FILTER_RAIDS },
+    }, refresh)
+    kind:SetPoint("TOPLEFT", 8, -8)
+
+    local levelOptions = { { key = 0, text = L.FILTER_ANY_LEVEL } }
+    for index, band in ipairs(LEVEL_BANDS) do
+        levelOptions[#levelOptions + 1] = { key = index, text = L.LEVEL_BAND:format(band[1], band[2]) }
+    end
+    local levels = Controls.choice(overviewBox, 160, levelOptions, refresh)
+    levels:SetPoint("LEFT", kind, "RIGHT", 8, 0)
+
+    local search = Controls.search(overviewBox, 160, refresh)
+    search:SetPoint("LEFT", levels, "RIGHT", 16, 0)
+
+    local all = ns.List.new(overviewBox)
+    all.frame:SetPoint("TOPLEFT", 6, -40)
+    all.frame:SetPoint("BOTTOMRIGHT", -6, 6)
+
+    -- One dungeon.
+    local back = Widgets.button(detailBox, L.BACK, 80, function()
+        selected = nil
+        refresh()
+    end)
+    back:SetPoint("TOPLEFT", 6, -7)
+
+    local function step(direction)
+        local order = catalog:dungeons()
+        for index, found in ipairs(order) do
+            if found.id == selected then
+                return open(order[(index - 1 + direction) % #order + 1].id, mapView)
+            end
+        end
+    end
+    local previous = Widgets.button(detailBox, "<", 28, function()
+        step(-1)
+    end)
+    previous:SetPoint("LEFT", back, "RIGHT", 4, 0)
+    local following = Widgets.button(detailBox, ">", 28, function()
+        step(1)
+    end)
+    following:SetPoint("LEFT", previous, "RIGHT", 2, 0)
+
+    local filter = Controls.choice(detailBox, 170, {
         { key = "all", text = L.FILTER_EVERYTHING },
         { key = "mine", text = L.FILTER_MINE },
         { key = "recipes", text = L.FILTER_RECIPES },
     }, refresh)
-    filter:SetPoint("TOPLEFT", 8, -8)
+    filter:SetPoint("LEFT", following, "RIGHT", 10, 0)
 
-    local search = Controls.search(page, 160, refresh)
-    search:SetPoint("LEFT", filter, "RIGHT", 16, 0)
-
-    local back = Widgets.button(page, L.BACK, 80, function()
-        selected = nil
-        search:SetText("")
+    local toggle = Widgets.button(detailBox, L.MAP_BUTTON, 80, function()
+        mapView = not mapView
         refresh()
     end)
-    back:SetPoint("TOPRIGHT", -6, -6)
+    toggle:SetPoint("TOPRIGHT", -6, -7)
 
-    local list = ns.List.new(page)
-    local canvas = ns.MapCanvas.new(page)
-    canvas.frame:SetPoint("TOPLEFT", 6, -40)
-    canvas.frame:SetPoint("BOTTOMRIGHT", list.frame, "BOTTOMLEFT", -6, 0)
+    local picture = detailBox:CreateTexture(nil, "ARTWORK")
+    picture:SetSize(68, 46)
+    picture:SetPoint("TOPLEFT", 8, -38)
+    local title = Widgets.text(detailBox, "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", picture, "TOPRIGHT", 10, -4)
+    title:SetPoint("TOPRIGHT", -8, -42)
+    title:SetJustifyH("LEFT")
+    title:SetWordWrap(false)
+    local info = Widgets.text(detailBox, "GameFontHighlight")
+    info:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
+    info:SetPoint("TOPRIGHT", title, "BOTTOMRIGHT", 0, -6)
+    info:SetJustifyH("LEFT")
+    info:SetWordWrap(false)
+
+    local bosses = ns.List.new(detailBox)
+    bosses.frame:SetPoint("TOPLEFT", 6, -92)
+    bosses.frame:SetPoint("BOTTOMLEFT", 6, 6)
+
+    local loot = ns.List.new(lootBox)
+    loot.frame:SetPoint("TOPLEFT", bosses.frame, "TOPRIGHT", 8, 0)
+    loot.frame:SetPoint("BOTTOMRIGHT", detailBox, "BOTTOMRIGHT", -6, 6)
+
+    local canvas = ns.MapCanvas.new(mapBox)
+    canvas.frame:SetPoint("TOPLEFT", bosses.frame, "TOPRIGHT", 8, 0)
+    canvas.frame:SetPoint("BOTTOMRIGHT", detailBox, "BOTTOMRIGHT", -6, 6)
 
     local function place(width)
-        list.frame:ClearAllPoints()
-        list.frame:SetPoint("TOPRIGHT", -6, -40)
-        list.frame:SetPoint("BOTTOMRIGHT", -6, 6)
-        -- The list carries the information here, so it gets more room than beside the zone map.
-        list.frame:SetWidth(math.max(ns.Layout.sidePanel(width), math.floor(width * 0.46)))
+        bosses.frame:SetWidth(math.max(220, math.min(340, math.floor(width * 0.36))))
     end
     place(page:GetWidth() or 0)
     page:SetScript("OnSizeChanged", function(_, width)
         place(width)
-        list:draw()
+        all:draw()
+        bosses:draw()
+        loot:draw()
     end)
 
     local function mine()
@@ -82,146 +171,243 @@ function DungeonPage.create(parent, app, catalog)
         return skills
     end
 
-    local function itemEntry(itemId, chance, extra)
-        local item = catalog:item(itemId)
-        if not item then
-            return nil
-        end
-        local recipeId = catalog:teaches(itemId)
-        local recipe = recipeId and catalog:recipe(recipeId)
-        local skills = catalog:usedBy(itemId)
+    local function wanted(found)
         local mode = filter.value()
-        if mode == "recipes" and not recipe then
-            return nil
+        if mode == "recipes" then
+            return found.recipe ~= nil
         end
-        if mode == "mine" then
-            local own = mine()
-            local wanted = recipe and own[recipe.s] or false
-            for _, skill in ipairs(skills) do
-                wanted = wanted or own[skill]
-            end
-            if not wanted then
-                return nil
+        return mode ~= "mine" or found.mine
+    end
+
+    -- Profession loot of a boss or of a plain item list, filtered and most useful first.
+    local function gather(own, drops, skins)
+        local found = catalog:loot(drops, own, app.character.known)
+        catalog:loot(skins, own, app.character.known, true, found)
+        local kept = {}
+        for _, entry in ipairs(found) do
+            if catalog:item(entry.id) and wanted(entry) then
+                kept[#kept + 1] = entry
             end
         end
+        return catalog.sortLoot(kept)
+    end
+
+    local function countMine(list)
+        local count = 0
+        for _, entry in ipairs(list) do
+            count = count + (entry.mine and not entry.known and 1 or 0)
+        end
+        return count
+    end
+
+    local function forYou(count)
+        return count > 0 and Format.color(GREEN, L.FOR_YOU:format(count)) or nil
+    end
+
+    local function itemEntry(found, extra)
+        local item = catalog:item(found.id)
+        local recipe = found.recipe
         local detail = {}
         if recipe then
             detail[#detail + 1] = L.RECIPE_OF:format(L["SKILL_" .. recipe.s])
             if recipe.l > 0 then
                 detail[#detail + 1] = L.SKILL_NEEDED:format(recipe.l)
             end
-        elseif #skills > 0 then
-            detail[#detail + 1] = L.MATERIAL_OF:format(skillNames(skills))
+        elseif #found.skills > 0 then
+            detail[#detail + 1] = L.MATERIAL_OF:format(skillNames(found.skills))
+        end
+        if found.skinned then
+            detail[#detail + 1] = L.SOURCE_SKIN
         end
         if extra then
             detail[#detail + 1] = extra
         end
-        if chance and chance > 0 then
-            detail[#detail + 1] = L.CHANCE:format(chance)
+        if found.chance and found.chance > 0 then
+            detail[#detail + 1] = L.CHANCE:format(found.chance)
         end
         local sub = table.concat(detail, " · ")
+        local mark = ""
+        if found.known then
+            mark = Format.color(GREY, L.KNOWN)
+        elseif found.mine then
+            mark = Format.color(GREEN, recipe and L.NOT_LEARNED or L.YOURS)
+        end
         return {
             text = Format.quality(item),
             sub = sub,
-            right = recipeId and app.character.known[recipeId] and Format.color("ff20ff20", L.KNOWN) or "",
-            icon = ns.Game.itemIcon(itemId),
+            right = mark,
+            highlight = found.mine and not found.known,
+            icon = ns.Game.itemIcon(found.id),
             tooltip = { item.n, sub, L.CLICK_FOR_MAP },
             onClick = function()
-                app:showOnMap({ item = itemId })
+                app:showOnMap({ item = found.id })
             end,
             share = function()
-                Browser.shareItem(itemId, item.n)
+                Browser.shareItem(found.id, item.n)
             end,
         }
     end
 
-    local function addItems(entries, pairsList)
-        local found = 0
-        for index = 1, #(pairsList or {}), 2 do
-            local entry = itemEntry(pairsList[index], pairsList[index + 1])
-            if entry then
-                entries[#entries + 1] = entry
-                found = found + 1
+    local function portraitOf(boss)
+        return function(texture)
+            return ns.Game.portrait(texture, boss, function()
+                if page:IsShown() then
+                    refresh()
+                end
+            end)
+        end
+    end
+
+    local function bossLevel(boss)
+        return boss.l and L.LEVEL:format(boss.l) or nil
+    end
+
+    local function itemRows(found, extra)
+        local rows = {}
+        for index, entry in ipairs(found) do
+            rows[index] = itemEntry(entry, extra)
+        end
+        return rows
+    end
+
+    local function append(rows, more)
+        for _, entry in ipairs(more) do
+            rows[#rows + 1] = entry
+        end
+    end
+
+    local function questRows(own, dungeon)
+        local rows = {}
+        for _, reward in ipairs(dungeon.q or {}) do
+            local quest = catalog:section("quests")[reward[1]]
+            if quest then
+                append(rows, itemRows(gather(own, { reward[2], 0 }), L.QUEST_REWARD:format(quest.n)))
             end
         end
-        return found
+        return rows
     end
 
-    local function section(entries, title, pairsList)
-        entries[#entries + 1] = { text = title, header = true }
-        if addItems(entries, pairsList) == 0 then
-            entries[#entries] = nil
+    local function gatheringRows(dungeon)
+        local rows = {}
+        for _, objectId in ipairs(dungeon.g or {}) do
+            local object = catalog:entity("o" .. objectId)
+            if object then
+                rows[#rows + 1] = {
+                    text = object.n,
+                    sub = object.sk and object.sk > 0 and L.SKILL_NEEDED:format(object.sk) or nil,
+                    icon = Format.SOURCE_ICONS[object.k == "f" and "fishing" or "node"],
+                }
+            end
         end
+        return rows
     end
 
-    local function detail(dungeon)
-        local entries = { { text = dungeon.n, sub = subtitle(dungeon), header = true } }
+    local function trainerRows(dungeon)
+        local rows = {}
+        for _, npcId in ipairs(dungeon.tr or {}) do
+            local npc = catalog:entity("c" .. npcId)
+            if npc then
+                rows[#rows + 1] = { text = npc.n, sub = npc.s, icon = Format.SOURCE_ICONS.trainer }
+            end
+        end
+        return rows
+    end
+
+    -- Things found inside that do not belong to a boss: only those with something to show.
+    local function extrasOf(own, dungeon)
+        local extras = {}
+        local function add(key, text, icon, rows)
+            if #rows > 0 then
+                extras[#extras + 1] = { key = key, text = text, icon = icon, rows = rows }
+            end
+        end
+        add("trash", L.TRASH, Format.SOURCE_ICONS.container, itemRows(gather(own, dungeon.t)))
+        add("skin", L.SOURCE_SKIN, Format.SOURCE_ICONS.skin, itemRows(gather(own, nil, dungeon.s)))
+        add("gather", L.GATHERING, Format.SOURCE_ICONS.node, gatheringRows(dungeon))
+        add("trainers", L.TRAINERS, Format.SOURCE_ICONS.trainer, trainerRows(dungeon))
+        add("quests", L.PROFESSION_REWARDS, Format.SOURCE_ICONS.quest, questRows(own, dungeon))
+        return extras
+    end
+
+    local function bossRows(own, dungeon, extras)
+        local function choose(key)
+            return function()
+                pick, mapView = key, false
+                refresh()
+            end
+        end
+        local rows = { { text = L.ALL_BOSSES, icon = BOSS_ICON, selected = not mapView and pick == "all",
+            onClick = choose("all") } }
+        for index, boss in ipairs(dungeon.b or {}) do
+            rows[#rows + 1] = {
+                text = boss.n,
+                sub = join(bossLevel(boss), forYou(countMine(gather(own, boss.i, boss.s)))),
+                icon = BOSS_ICON,
+                portrait = portraitOf(boss),
+                selected = not mapView and pick == index,
+                onClick = choose(index),
+            }
+        end
+        if #extras > 0 then
+            rows[#rows + 1] = { text = L.ALSO_INSIDE, header = true }
+            for _, extra in ipairs(extras) do
+                rows[#rows + 1] = { text = extra.text, icon = extra.icon,
+                    selected = not mapView and pick == extra.key, onClick = choose(extra.key) }
+            end
+        end
         local points = dungeon.x or {}
+        if #points > 0 then
+            rows[#rows + 1] = { text = L.ENTRANCES, header = true }
+        end
         for index = 1, #points, 3 do
-            local map = catalog:mapName(points[index])
             local number = (index + 2) / 3
-            entries[#entries + 1] = {
-                text = L.ENTRANCE:format(map or ""),
+            rows[#rows + 1] = {
+                text = catalog:mapName(points[index]) or "",
                 sub = Format.coords({ x = points[index + 1] / 10, y = points[index + 2] / 10 }),
                 icon = ENTRANCE_ICON,
-                selected = #points > 3 and number == entrance,
+                selected = mapView and number == entrance,
                 onClick = function()
-                    entrance = number
+                    entrance, mapView = number, true
                     refresh()
                 end,
             }
         end
+        return rows
+    end
 
-        for _, boss in ipairs(dungeon.b or {}) do
-            entries[#entries + 1] = { text = boss.n, header = true }
-            if addItems(entries, boss.i) == 0 then
-                entries[#entries + 1] = { text = Format.color("ff9d9d9d", L.BOSS_NOTHING) }
+    local function lootRows(own, dungeon, extras)
+        for _, extra in ipairs(extras) do
+            if pick == extra.key then
+                local rows = { { text = extra.text, header = true } }
+                append(rows, extra.rows)
+                return rows
             end
         end
-        section(entries, L.TRASH, dungeon.t)
-        section(entries, L.SOURCE_SKIN, dungeon.s)
-
-        if dungeon.g then
-            entries[#entries + 1] = { text = L.GATHERING, header = true }
-            for _, objectId in ipairs(dungeon.g) do
-                local object = catalog:entity("o" .. objectId)
-                if object then
-                    entries[#entries + 1] = {
-                        text = object.n,
-                        sub = object.sk and object.sk > 0 and L.SKILL_NEEDED:format(object.sk) or nil,
-                        icon = Format.SOURCE_ICONS[object.k == "f" and "fishing" or "node"],
-                    }
+        -- A section emptied by the filter falls back to all the bosses.
+        local rows, list = {}, dungeon.b or {}
+        local single = list[pick] and pick
+        for index, boss in ipairs(list) do
+            if not single or single == index then
+                rows[#rows + 1] = { text = boss.n, sub = bossLevel(boss), header = true,
+                    icon = BOSS_ICON, portrait = portraitOf(boss) }
+                local found = gather(own, boss.i, boss.s)
+                append(rows, itemRows(found))
+                if #found == 0 then
+                    rows[#rows + 1] = { text = Format.color(GREY, L.BOSS_NOTHING) }
                 end
             end
         end
-        if dungeon.tr then
-            entries[#entries + 1] = { text = L.TRAINERS, header = true }
-            for _, npcId in ipairs(dungeon.tr) do
-                local npc = catalog:entity("c" .. npcId)
-                if npc then
-                    entries[#entries + 1] = { text = npc.n, sub = npc.s, icon = Format.SOURCE_ICONS.trainer }
-                end
-            end
-        end
-        if dungeon.q then
-            entries[#entries + 1] = { text = L.PROFESSION_REWARDS, header = true }
-            local found = 0
-            for _, reward in ipairs(dungeon.q) do
-                local quest = catalog:section("quests")[reward[1]]
-                local entry = quest and itemEntry(reward[2], nil, L.QUEST_REWARD:format(quest.n))
-                if entry then
-                    entries[#entries + 1] = entry
-                    found = found + 1
-                end
-            end
-            if found == 0 then
-                entries[#entries] = nil
-            end
-        end
-        return entries
+        return rows
     end
 
     local function matches(dungeon)
+        local wantedKind, band = kind.value(), LEVEL_BANDS[levels.value()]
+        if wantedKind == "raid" and not dungeon.raid or wantedKind == "dungeon" and dungeon.raid then
+            return false
+        end
+        if band and (dungeon.l < band[1] or dungeon.l > band[2]) then
+            return false
+        end
         if search.matches(dungeon.n) then
             return true
         end
@@ -233,32 +419,47 @@ function DungeonPage.create(parent, app, catalog)
         return false
     end
 
-    local function overview()
-        local entries = {}
+    local function zone(dungeon)
+        return dungeon.x and catalog:mapName(dungeon.x[1]) or nil
+    end
+
+    local function kindText(dungeon)
+        return dungeon.raid and L.RAID or L.DUNGEON_KIND
+    end
+
+    local function overview(own)
+        local rows = {}
         for _, found in ipairs(catalog:dungeons()) do
             local id, dungeon = found.id, found.dungeon
             if matches(dungeon) then
-                entries[#entries + 1] = {
+                local count = 0
+                for _, boss in ipairs(dungeon.b or {}) do
+                    count = count + countMine(catalog:loot(boss.s, own, app.character.known, true,
+                        catalog:loot(boss.i, own, app.character.known)))
+                end
+                local art = dungeon.p or (dungeon.raid and RAID_ICON or DUNGEON_ICON)
+                rows[#rows + 1] = {
                     text = dungeon.n,
-                    sub = subtitle(dungeon),
-                    icon = dungeon.raid and RAID_ICON or DUNGEON_ICON,
+                    sub = join(levelText(dungeon), zone(dungeon), kindText(dungeon), forYou(count)),
+                    right = dungeon.new and Format.color(ORANGE, L.NEW_TAG) or "",
+                    picture = art,
+                    button = dungeon.x and { text = L.MAP_BUTTON, onClick = function()
+                        open(id, true)
+                    end },
                     onClick = function()
-                        selected, entrance = id, 1
-                        search:SetText("")
-                        refresh()
+                        open(id)
                     end,
                 }
             end
         end
-        return entries
+        return rows
     end
 
     local function showMap(dungeon)
-        local points = dungeon and dungeon.x
+        local points = dungeon.x
         if not points then
             local here = C_Map.GetBestMapForUnit("player")
-            return canvas:show(here, {}, { title = here and catalog:mapName(here),
-                sub = dungeon and L.NO_ENTRANCE or L.SELECT_DUNGEON })
+            return canvas:show(here, {}, { title = here and catalog:mapName(here), sub = L.NO_ENTRANCE })
         end
         local first = (math.min(entrance, #points / 3) - 1) * 3 + 1
         local uiMap = points[first]
@@ -276,12 +477,33 @@ function DungeonPage.create(parent, app, catalog)
 
     function render()
         local dungeon = selected and catalog:section("dungeons")[selected]
-        back:SetShown(dungeon ~= nil)
-        search:SetShown(dungeon == nil)
-        local showing = dungeon and selected or "overview"
-        list:set(dungeon and detail(dungeon) or overview(), L.NOTHING_FOUND, showing == lastShown)
+        local own = mine()
+        overviewBox:SetShown(dungeon == nil)
+        detailBox:SetShown(dungeon ~= nil)
+        if not dungeon then
+            all:set(overview(own), L.NOTHING_FOUND, lastShown == "all")
+            lastShown = "all"
+            return
+        end
+
+        lootBox:SetShown(not mapView)
+        mapBox:SetShown(mapView)
+        toggle:SetText(mapView and L.LOOT_BUTTON or L.MAP_BUTTON)
+        picture:SetTexture(dungeon.p or (dungeon.raid and RAID_ICON or DUNGEON_ICON))
+        title:SetText(dungeon.n)
+        info:SetText(join(levelText(dungeon), zone(dungeon), kindText(dungeon),
+            dungeon.new and Format.color(ORANGE, L.NEW_TAG) or nil))
+
+        local extras = extrasOf(own, dungeon)
+        local showing = selected .. ":" .. pick
+        local sameDungeon = lastShown ~= nil and lastShown:match("^%d+") == tostring(selected)
+        bosses:set(bossRows(own, dungeon, extras), nil, sameDungeon)
+        if mapView then
+            showMap(dungeon)
+        else
+            loot:set(lootRows(own, dungeon, extras), L.NOTHING_FOUND, showing == lastShown)
+        end
         lastShown = showing
-        showMap(dungeon)
     end
 
     page.update = render

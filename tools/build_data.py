@@ -51,6 +51,9 @@ RECIPE_CLASS = 9
 # Rarer drops from ordinary dungeon enemies are world drops, not worth a visit.
 MIN_TRASH_CHANCE = 1
 MAX_DUNGEON_ITEMS = 40
+# Instances from this map id on were added by Forever.
+FIRST_NEW_INSTANCE = 2950
+MAX_BOSS_LEVEL = 63
 
 
 class Database:
@@ -469,6 +472,31 @@ class Builder:
             names = [encounter[1]] if encounter is not None else []
         return " / ".join(names)
 
+    def boss_entry(self, name, npc_ids, loot, skins):
+        entry = {"n": name}
+        if npc_ids:
+            entry["c"] = npc_ids[0]
+        rows = [self.db.row("npc", npc_id) for npc_id in npc_ids]
+        levels = [row[4] or row[3] for row in rows if row is not None and row[3]]
+        levels = [level for level in levels if 0 < level <= MAX_BOSS_LEVEL]
+        if levels:
+            entry["l"] = max(levels)
+        models = self.classic.models if self.classic is not None else {}
+        model = next((models[npc_id] for npc_id in npc_ids if npc_id in models), None)
+        if model:
+            entry["m"] = model
+        if loot:
+            entry["i"] = loot
+        skinned = {}
+        for item_id, chances in skins.items():
+            found = max([chances.get(npc_id, 0) for npc_id in npc_ids] or [0])
+            if found > 0 and self.item(item_id):
+                skinned[item_id] = found
+        if skinned:
+            entry["s"] = [value for item_id in sorted(skinned, key=lambda i: (-skinned[i], i))
+                          for value in (item_id, skinned[item_id])]
+        return entry
+
     def profession_items(self):
         """Items that teach a recipe and items a recipe consumes."""
         wanted = set()
@@ -525,9 +553,20 @@ class Builder:
                         # A zero marks a shared loot pool nobody has seen this boss drop.
                         if chance > 0 and self.item(item_id):
                             loot += [item_id, chance]
-                bosses.append({"n": name, "i": loot} if loot else {"n": name})
+                bosses.append(self.boss_entry(name, npc_ids, loot, skins))
             if bosses:
                 entry["b"] = bosses
+                levels = [boss["l"] for boss in bosses if "l" in boss]
+                if levels:
+                    # The community database has no level for some of the new dungeons.
+                    entry["l"] = entry["l"] or min(levels)
+                    if max(levels) > entry["l"]:
+                        entry["lm"] = max(levels)
+            picture = self.official.map_pictures.get(instance_id)
+            if picture:
+                entry["p"] = picture
+            if instance_id >= FIRST_NEW_INSTANCE:
+                entry["new"] = True
 
             inside = spawns.get(instance_id, set())
             npcs = {int(key[1:]) for key in inside if key[0] == "c"}
