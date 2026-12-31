@@ -43,3 +43,18 @@ function Shopping.materials(catalog, list)
     end)
     return found
 end
+
+-- How many materials are short and what buying them costs (nil when a price is unknown).
+-- count(itemId) is what the character owns; unitCost(itemId) is optional.
+function Shopping.missing(materials, count, unitCost)
+    local short, cost = 0, 0
+    for _, material in ipairs(materials) do
+        local lacking = material.need - count(material.id)
+        if lacking > 0 then
+            short = short + 1
+            local unit = unitCost and unitCost(material.id)
+            cost = unit and cost and cost + unit * lacking or nil
+        end
+    end
+    return short, cost
+end

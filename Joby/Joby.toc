@@ -21,6 +21,7 @@ Core\Data.lua
 Core\Catalog.lua
 Core\Pricing.lua
 Core\Shopping.lua
+Core\Advisor.lua
 Core\App.lua
 
 Data\Recipes.lua

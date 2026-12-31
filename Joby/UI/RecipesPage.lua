@@ -1,7 +1,7 @@
 local _, ns = ...
 
 local L, Widgets, Format, Controls, Browser = ns.L, ns.Widgets, ns.Format, ns.Controls, ns.Browser
-local Catalog, Shopping = ns.Catalog, ns.Shopping
+local Advisor, Shopping = ns.Advisor, ns.Shopping
 
 -- A profession's recipes with their materials and worth, and the shopping list made from them.
 local RecipesPage = {}
@@ -9,17 +9,8 @@ ns.RecipesPage = RecipesPage
 
 local LIST_ICON = "Interface\\Icons\\INV_Misc_Note_01"
 
--- Recipes that still give skill points at the given rank.
-local function skillColor(recipe, rank)
-    if rank >= recipe.r then
-        return nil
-    elseif rank >= recipe.g then
-        return 1, "ff20ff20"
-    elseif rank >= recipe.y then
-        return 2, "ffffff00"
-    end
-    return 3, "ffff8040"
-end
+-- By chance of a skill point, as the game colours recipes.
+local SKILL_COLORS = { "ff20ff20", "ffffff00", "ffff8040" }
 
 function RecipesPage.create(parent, app, catalog)
     local page = Browser.create(parent, app, 104, "recipes")
@@ -201,52 +192,22 @@ function RecipesPage.create(parent, app, catalog)
 
     local function recipeRows(profession, calculator)
         local skill = profession.skillLine
-        local show, mode = filter.value(), order.value()
+        local mode = order.value()
         local known = app.character.known
-        local rows = {}
-        for _, entry in ipairs(catalog:recipesFor(skill)) do
-            local id, recipe = entry.id, entry.recipe
-            local keep
-            if show == "missing" then
-                keep = not known[id]
-            elseif show == "known" then
-                keep = known[id] == true
-            elseif show == "learnable" then
-                keep = Catalog.learnable(entry, profession.rank, known)
-            elseif show == "favorite" then
-                keep = app.character.favorites[id] == true
-            else
-                keep = true
-            end
-            if keep and search.matches(recipe.n) then
-                local result = calculator:evaluate(id)
-                local key = -recipe.l
-                if mode == "profit" then
-                    key, keep = result.profit, result.profit and result.profit > 0
-                elseif mode == "saving" then
-                    key, keep = result.saving, result.saving and result.saving > 0
-                elseif mode == "skillup" then
-                    local color = skillColor(recipe, profession.rank)
-                    key = color and color * 1e10 - (result.cost or 1e9)
-                    keep = color and recipe.l <= profession.rank and known[id]
-                end
-                if keep then
-                    rows[#rows + 1] = { id = id, recipe = recipe, result = result, key = key, index = #rows }
-                end
-            end
-        end
-        table.sort(rows, function(a, b)
-            if a.key ~= b.key then
-                return a.key > b.key
-            end
-            return a.index < b.index
-        end)
+        local rows = Advisor.recipes(catalog, app.character, profession, {
+            filter = filter.value(),
+            order = mode,
+            matches = search.matches,
+            evaluate = function(id)
+                return calculator:evaluate(id)
+            end,
+        })
 
         local entries = {}
         for index, row in ipairs(rows) do
             local id, recipe = row.id, row.recipe
             local verdict = Format.VERDICTS[row.result.verdict]
-            local _, color = skillColor(recipe, profession.rank)
+            local color = SKILL_COLORS[Advisor.skillUp(recipe, profession.rank) or 0]
             local money
             if mode == "profit" then
                 money = row.result.profit
@@ -315,25 +276,23 @@ function RecipesPage.create(parent, app, catalog)
     end
 
     local function listMaterials(calculator)
-        local reagents, missing = {}, 0
-        for _, material in ipairs(Shopping.materials(catalog, app.character.list)) do
-            reagents[#reagents + 1] = material.id
-            reagents[#reagents + 1] = material.need
-            local short = material.need - ns.Game.itemCount(material.id)
-            if short > 0 then
-                local unit = calculator:unitCost(material.id)
-                -- One material without a price leaves the total unknown.
-                missing = unit and missing and missing + unit * short or nil
-            end
-        end
-        if #reagents == 0 then
+        local materials = Shopping.materials(catalog, app.character.list)
+        if #materials == 0 then
             return {}
         end
+        local reagents = {}
+        for _, material in ipairs(materials) do
+            reagents[#reagents + 1] = material.id
+            reagents[#reagents + 1] = material.need
+        end
+        local _, cost = Shopping.missing(materials, ns.Game.itemCount, function(itemId)
+            return (calculator:unitCost(itemId))
+        end)
         local entries = { { text = L.LIST_MATERIALS, header = true } }
         for _, row in ipairs(Browser.reagentRows(app, catalog, { re = reagents }, calculator)) do
             entries[#entries + 1] = row
         end
-        entries[#entries + 1] = { text = L.LIST_MISSING_COST, right = Format.money(missing) }
+        entries[#entries + 1] = { text = L.LIST_MISSING_COST, right = Format.money(cost) }
         return entries
     end
 

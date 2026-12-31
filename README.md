@@ -211,12 +211,15 @@ collector such as OneForAll. If you hide that button, recover Joby from `Esc > O
 
 | Folder | Content |
 |---|---|
-| `Joby/Core` | Pure Lua: state, validation, layout, catalogue and pricing. No game calls. |
+| `Joby/Core` | Pure Lua: state, validation, layout, catalogue, pricing, shopping list and what to do next (`Advisor`). No game or interface calls; the tests enforce it. |
 | `Joby/Data` | Generated game data, built into tables only when first read. |
 | `Joby/Adapters` | Access to the game API. |
 | `Joby/UI` | Frames built from Blizzard templates and textures (referenced, never redistributed). |
 | `Joby/Locales` | Every text the player sees. |
 | `Joby/Bootstrap.lua` | Wires everything and listens to game events. |
+
+Rules go in `Core` with a test; `UI` only decides how they look and what a click does. Sizes and
+offsets that hold text go through `Widgets.responsive`, so they follow the text size option.
 
 ## Development
 

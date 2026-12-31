@@ -6,6 +6,7 @@ local ns = support.load({
     "Joby/Core/Catalog.lua",
     "Joby/Core/Pricing.lua",
     "Joby/Core/Shopping.lua",
+    "Joby/Core/Advisor.lua",
     "Joby/Core/App.lua",
 })
 
@@ -153,6 +154,63 @@ local teachable = { id = 1, recipe = { l = 50, t = { 7 } } }
 assert(ns.Catalog.learnable(teachable, 50, {}) and not ns.Catalog.learnable(teachable, 49, {}))
 assert(not ns.Catalog.learnable(teachable, 50, { [1] = true }))
 assert(not ns.Catalog.learnable({ id = 2, recipe = { l = 1 } }, 50, {}), "no trainer teaches it")
+
+local short, cost = ns.Shopping.missing({ { id = 1, need = 4 }, { id = 2, need = 1 } },
+    function() return 1 end, function() return 10 end)
+assert(short == 1 and cost == 30)
+short, cost = ns.Shopping.missing({ { id = 1, need = 4 } }, function() return 0 end, function() end)
+assert(short == 1 and cost == nil, "an unknown price is never zero")
+
+-- What a profession can do next, and its recipes filtered and ordered.
+local craft = ns.Catalog.new({ get = function(section)
+    return ({
+        recipes = {
+            [1] = { n = "a", s = 197, l = 1, y = 20, g = 30, r = 40, t = { 7 } },
+            [2] = { n = "b", s = 197, l = 60, y = 90, g = 100, r = 110, t = { 7 } },
+        },
+        ranks = { [197] = { {}, { req = 50 } } },
+    })[section] or {}
+end })
+local tailor = { skillLine = 197, rank = 60, maxRank = 75 }
+local notes = { read = {}, known = {}, favorites = {} }
+local function kinds()
+    local found = {}
+    for index, action in ipairs(ns.Advisor.actions(craft, notes, tailor)) do
+        found[index] = action.kind
+    end
+    return table.concat(found, " ")
+end
+assert(kinds() == "rank read")
+notes.read[197] = true
+assert(kinds() == "rank learn")
+assert(ns.Advisor.skillUp(craft:recipe(1), 10) == 3 and ns.Advisor.skillUp(craft:recipe(1), 40) == nil)
+local function listed(filter, order)
+    local found = {}
+    for index, row in ipairs(ns.Advisor.recipes(craft, notes, tailor, {
+        filter = filter, order = order,
+        matches = function() return true end,
+        evaluate = function() return {} end,
+    })) do
+        found[index] = row.id
+    end
+    return table.concat(found, " ")
+end
+assert(listed("missing", "level") == "1 2" and listed("all", "profit") == "")
+notes.known[1], notes.known[2] = true, true
+assert(listed("known", "skillup") == "2", "grey recipes give no skill")
+
+-- Architecture: the core never reaches for the interface or the game.
+for line in io.lines("Joby/Joby.toc") do
+    local path = line:match("^(Core\\%w+%.lua)")
+    if path then
+        local file = assert(io.open("Joby/" .. path:gsub("\\", "/")))
+        local code = file:read("*a")
+        file:close()
+        for _, forbidden in ipairs({ "CreateFrame", "UIParent", "GameTooltip", "ns%.Game%.", "ns%.Widgets" }) do
+            assert(not code:find(forbidden), path .. " must not use " .. forbidden)
+        end
+    end
+end
 
 -- The chosen language survives a repair; anything unknown falls back to the game's.
 assert(ns.Config.sanitize({ language = "fr" }).language == nil)

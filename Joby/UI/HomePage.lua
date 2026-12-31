@@ -1,73 +1,67 @@
 local _, ns = ...
 
-local L, Widgets, Catalog, Shopping = ns.L, ns.Widgets, ns.Catalog, ns.Shopping
+local L, Widgets, Advisor, Shopping = ns.L, ns.Widgets, ns.Advisor, ns.Shopping
 
 -- Start page: one card per profession with what can be done now, beside the cover picture.
 local HomePage = {}
 ns.HomePage = HomePage
 
-local GATHERING = { [182] = true, [186] = true, [356] = true, [393] = true }
 local CARD_HEIGHT, ACTION_HEIGHT, GAP = 42, 20, 8
-local ICONS = {
-    rank = "Interface\\GossipFrame\\TrainerGossipIcon",
-    learn = "Interface\\GossipFrame\\AvailableQuestIcon",
-    read = "Interface\\GossipFrame\\GossipGossipIcon",
-    gather = "Interface\\Minimap\\Tracking\\None",
-    list = "Interface\\Icons\\INV_Misc_Note_01",
+local LIST_ICON = "Interface\\Icons\\INV_Misc_Note_01"
+
+-- How each kind of Advisor action looks and where a click leads.
+local ACTIONS = {
+    rank = {
+        icon = "Interface\\GossipFrame\\TrainerGossipIcon",
+        text = function(action)
+            return L.HOME_RANK:format(ns.LearnPage.rankName(action.step))
+        end,
+        run = function(app, skill)
+            app:showProfession(skill, "learn")
+        end,
+    },
+    learn = {
+        icon = "Interface\\GossipFrame\\AvailableQuestIcon",
+        text = function(action)
+            return L.HOME_LEARN:format(action.count)
+        end,
+        run = function(app, skill)
+            app:showProfession(skill, "recipes", "learnable")
+        end,
+    },
+    read = {
+        icon = "Interface\\GossipFrame\\GossipGossipIcon",
+        text = function()
+            return L.HOME_READ
+        end,
+        run = function(app, skill)
+            app:showProfession(skill, "recipes")
+        end,
+    },
+    gather = {
+        icon = "Interface\\Minimap\\Tracking\\None",
+        text = function()
+            return L.HOME_GATHER
+        end,
+        run = function(app, skill)
+            app:showGathering(skill)
+        end,
+    },
 }
 
--- What deserves the player's attention for one profession, each with the place it is solved.
-function HomePage.actions(app, catalog, profession)
-    local actions, skill = {}, profession.skillLine
-    if not skill then
-        return actions
+local function actionLines(app, catalog, profession)
+    local lines = {}
+    for index, action in ipairs(Advisor.actions(catalog, app.character, profession)) do
+        local style = ACTIONS[action.kind]
+        lines[index] = {
+            icon = style.icon,
+            text = style.text(action),
+            run = function()
+                style.run(app, profession.skillLine)
+            end,
+        }
     end
-    local function add(icon, text, run)
-        actions[#actions + 1] = { icon = icon, text = text, run = run }
-    end
-    local step = ns.LearnPage.nextRank(catalog, profession)
-    if step then
-        add(ICONS.rank, L.HOME_RANK:format(ns.LearnPage.rankName(step)), function()
-            app:showProfession(skill, "learn")
-        end)
-    end
-    local recipes = catalog:recipesFor(skill)
-    if #recipes > 0 then
-        if not app.character.read[skill] then
-            add(ICONS.read, L.HOME_READ, function()
-                app:showProfession(skill, "recipes")
-            end)
-        else
-            local count = 0
-            for _, entry in ipairs(recipes) do
-                if Catalog.learnable(entry, profession.rank, app.character.known) then
-                    count = count + 1
-                end
-            end
-            if count > 0 then
-                add(ICONS.learn, L.HOME_LEARN:format(count), function()
-                    app:showProfession(skill, "recipes", "learnable")
-                end)
-            end
-        end
-    end
-    if GATHERING[skill] then
-        add(ICONS.gather, L.HOME_GATHER, function()
-            app:showGathering(skill)
-        end)
-    end
-    return actions
-end
-
--- Materials of the shopping list that the bags and the bank do not cover.
-function HomePage.missing(app, catalog)
-    local count = 0
-    for _, material in ipairs(Shopping.materials(catalog, app.character.list)) do
-        if ns.Game.itemCount(material.id) < material.need then
-            count = count + 1
-        end
-    end
-    return count
+    return lines
 end
 
 local function createAction(parent)
@@ -79,7 +73,7 @@ local function createAction(parent)
     button.label:SetPoint("LEFT", button.icon, "RIGHT", 6, 0)
     button.label:SetPoint("RIGHT", -4, 0)
     button.label:SetJustifyH("LEFT")
-    button.label:SetWordWrap(false)
+    button.label:SetWordWrap(true)
     button:SetScript("OnClick", function(self)
         ns.Game.playSound("IG_MAINMENU_OPTION_CHECKBOX_ON")
         self.run()
@@ -116,15 +110,22 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
     local cards, listCard = {}, nil
     local count = 0
 
+    local function columnWidth()
+        local width = page:GetWidth()
+        if count == 0 or not (width and width > 0) then
+            return 0
+        end
+        return math.floor(math.min(width * 0.52, 380 * Widgets.textScale()))
+    end
+
     -- The cards take the left side when there are professions; the picture fills what is left.
     local function fit()
         local width, height = page:GetWidth(), page:GetHeight()
         if not (width and height and width > 0 and height > 0) then
             return
         end
-        local column = 0
-        if count > 0 then
-            column = math.floor(math.min(width * 0.52, 380 * Widgets.textScale()))
+        local column = columnWidth()
+        if column > 0 then
             scroll:SetWidth(column - 30)
             content:SetWidth(column - 30)
         end
@@ -168,26 +169,33 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
 
     -- Fills the action lines of a card and returns the height they need.
     local function setActions(card, actions, top, scale)
+        local used = 0
+        -- What the column leaves beside the icon, so long lines wrap and the card grows with them.
+        local labelWidth = columnWidth() - 30 - 8 - 4 - 14 * scale - 6 - 4
         for index, action in ipairs(actions) do
             local button = card.actions[index]
             if not button then
                 button = createAction(card)
                 card.actions[index] = button
             end
-            local y = -top - (index - 1) * ACTION_HEIGHT * scale
-            button:SetPoint("TOPLEFT", 4, y)
-            button:SetPoint("TOPRIGHT", -4, y)
-            button:SetHeight(ACTION_HEIGHT * scale)
             button.icon:SetSize(14 * scale, 14 * scale)
             button.icon:SetTexture(action.icon)
+            if labelWidth > 0 then
+                button.label:SetWidth(labelWidth)
+            end
             button.label:SetText(action.text)
             button.run = action.run
+            local height = math.max(ACTION_HEIGHT * scale, (button.label:GetStringHeight() or 0) + 6)
+            button:SetPoint("TOPLEFT", 4, -top - used)
+            button:SetPoint("TOPRIGHT", -4, -top - used)
+            button:SetHeight(height)
+            used = used + height
             button:Show()
         end
         for index = #actions + 1, #card.actions do
             card.actions[index]:Hide()
         end
-        return #actions * ACTION_HEIGHT * scale
+        return used
     end
 
     local function place(card, top, height)
@@ -205,8 +213,8 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
         local scale = Widgets.textScale()
         local top = 0
 
-        local missing = HomePage.missing(app, catalog)
-        if count > 0 and next(app.character.list) then
+        local materials = Shopping.materials(catalog, app.character.list)
+        if count > 0 and #materials > 0 then
             if not listCard then
                 listCard = CreateFrame("Frame", nil, content)
                 local background = listCard:CreateTexture(nil, "BACKGROUND")
@@ -214,8 +222,9 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
                 background:SetColorTexture(0.25, 0.18, 0, 0.7)
                 listCard.actions = {}
             end
+            local missing = Shopping.missing(materials, ns.Game.itemCount)
             local text = missing > 0 and L.HOME_LIST_MISSING:format(missing) or L.HOME_LIST_READY
-            local height = setActions(listCard, { { icon = ICONS.list, text = text, run = function()
+            local height = setActions(listCard, { { icon = LIST_ICON, text = text, run = function()
                 app:showList(true)
             end } }, 4, scale)
             top = place(listCard, top, height + 8)
@@ -239,7 +248,7 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
             local bonus = profession.bonus > 0 and (" (+" .. profession.bonus .. ")") or ""
             card.row.value:SetText(profession.rank .. bonus .. " / " .. profession.maxRank)
             local height = CARD_HEIGHT * scale
-            height = height + setActions(card, HomePage.actions(app, catalog, profession), height, scale)
+            height = height + setActions(card, actionLines(app, catalog, profession), height, scale)
             top = place(card, top, height + 4)
         end
         for index = count + 1, #cards do
@@ -248,6 +257,9 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
         content:SetHeight(math.max(top, 1))
         fit()
     end
-    page:SetScript("OnSizeChanged", fit)
+    -- A new width changes how lines wrap, so the cards are laid out again.
+    page:SetScript("OnSizeChanged", function()
+        page.update()
+    end)
     return page
 end
