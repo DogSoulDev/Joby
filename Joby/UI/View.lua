@@ -18,6 +18,7 @@ function View.new()
                 ns.Icon.create(app),
             }
             ns.Options.createGamePanel(app)
+            ns.Tooltips.install(app, ns.Catalog.new(ns.Data))
         end
         ns.Widgets.accessibility(app.settings)
         for _, component in ipairs(components) do

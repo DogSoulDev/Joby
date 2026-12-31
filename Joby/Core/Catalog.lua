@@ -114,6 +114,38 @@ function Catalog:recipesFor(skill)
     return self.cache[key]
 end
 
+-- Whether a trainer would teach the recipe to the character right now.
+function Catalog.learnable(entry, rank, known)
+    local recipe = entry.recipe
+    return not known[entry.id] and recipe.t ~= nil and recipe.t[1] ~= nil and recipe.l <= rank
+end
+
+-- Recipes of a profession that consume the item.
+function Catalog:recipesUsing(itemId, skill)
+    local index = self:derived().consumers
+    if not index then
+        index = {}
+        for id, recipe in pairs(self:section("recipes")) do
+            for position = 1, #(recipe.re or {}), 2 do
+                local reagent = recipe.re[position]
+                index[reagent] = index[reagent] or {}
+                table.insert(index[reagent], id)
+            end
+        end
+        for _, ids in pairs(index) do
+            table.sort(ids)
+        end
+        self.cache.consumers = index
+    end
+    local found = {}
+    for _, id in ipairs(index[itemId] or {}) do
+        if self:recipe(id).s == skill then
+            found[#found + 1] = id
+        end
+    end
+    return found
+end
+
 function Catalog:producers(itemId)
     local index = self:derived().producers
     if not index then

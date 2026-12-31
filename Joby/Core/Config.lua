@@ -11,7 +11,7 @@ Config.TEXT_MIN, Config.TEXT_MAX = 1.0, 1.3
 local OFFSET_LIMIT = 10000
 
 local VIEWS = { compact = true, expanded = true }
-local TABS = { home = true, map = true, dungeons = true, info = true, recipes = true, learn = true, thanks = true }
+local TABS = { home = true, professions = true, map = true, dungeons = true, thanks = true }
 local ANCHORS = {
     TOPLEFT = true, TOP = true, TOPRIGHT = true,
     LEFT = true, CENTER = true, RIGHT = true,
@@ -88,6 +88,7 @@ function Config.sanitize(raw)
         textScale = number(raw.textScale, Config.TEXT_MIN, Config.TEXT_MAX, 1),
         contrast = boolean(raw.contrast, false),
         bigPins = boolean(raw.bigPins, false),
+        tooltips = boolean(raw.tooltips, true),
         locked = boolean(raw.locked, false),
         iconShown = boolean(raw.iconShown, true),
         iconAngle = number(raw.iconAngle, 0, 360, DEFAULT_ICON_ANGLE),
@@ -155,7 +156,7 @@ local function idTexts(value)
     return clean
 end
 
--- Per character data: recipes read from the profession windows and favourites.
+-- Per character data: recipes read from the profession windows, favourites and the shopping list.
 function Config.sanitizeCharacter(raw)
     if type(raw) ~= "table" then
         raw = {}
@@ -165,6 +166,7 @@ function Config.sanitizeCharacter(raw)
         read = idSet(raw.read),
         favorites = idSet(raw.favorites),
         yields = idNumbers(raw.yields, 1000),
+        list = idNumbers(raw.list, 999),
         sources = idTexts(raw.sources),
     }
 end

@@ -327,7 +327,14 @@ local inCombat = false
 function InCombatLockdown()
     return inCombat
 end
-Enum = { CraftingReagentType = { Basic = 1 } }
+Enum = { CraftingReagentType = { Basic = 1 }, TooltipDataType = { Item = 0 } }
+ItemRefTooltip = widget()
+local itemTooltip
+TooltipDataProcessor = {
+    AddTooltipPostCall = function(_, callback)
+        itemTooltip = callback
+    end,
+}
 local timers = {}
 C_Timer = {
     After = function(_, callback)
@@ -459,7 +466,11 @@ assert(io.open(coverFile, "rb"), "missing cover texture"):close()
 for _, tab in ipairs(window.Tabs) do
     tab:Fire("OnClick")
 end
-assert(JobyDB.tab == "thanks")
+assert(JobyDB.tab == "dungeons" and #window.Tabs == 4)
+window.ThanksButton:Fire("OnClick")
+assert(JobyDB.tab == "thanks" and window.selectedTab == 0, "thanks has no tab")
+window.ThanksButton:Fire("OnClick")
+assert(JobyDB.tab == "home", "a second click goes back")
 
 icon:Fire("OnClick", "RightButton")
 menuButtons[ns.L.VIEW_COMPACT]()
@@ -545,6 +556,15 @@ local function openTab(index)
     window.Tabs[index]:Fire("OnClick")
 end
 
+local function openView(label)
+    openTab(2)
+    find(function(frame) return frame.text == label end, label):Fire("OnClick")
+end
+
+local function action(text)
+    return find(function(frame) return frame.label and frame.label.text == text end, text)
+end
+
 -- A tailoring recipe that is crafted and has a place to get it on the map.
 local recipeId, recipe, placed
 for _, entry in ipairs(catalog:recipesFor(197)) do
@@ -562,7 +582,7 @@ for _, entry in ipairs(catalog:recipesFor(197)) do
 end
 assert(recipe, "the data must contain a locatable tailoring recipe")
 
-openTab(2)
+openTab(3)
 local material = catalog:materials(197)[1]
 search(catalog:item(material).n)
 row(catalog:item(material).n):Fire("OnClick")
@@ -574,10 +594,55 @@ find(function(frame) return frame.title end, "map pin"):Fire("OnEnter")
 find(function(frame) return frame.text == L.BACK end, "back"):Fire("OnClick")
 choose(L.TRAINERS, L.PROFESSION_QUESTS)
 
-openTab(5)
+openView(L.VIEW_RECIPES)
 search(recipe.n)
 row(recipe.n):Fire("OnClick")
 local share = row(recipe.n)
+
+-- The shopping list is filled from a recipe and adds its materials up.
+row(L.LIST_ADD):Fire("OnClick")
+row(L.LIST_ADD):Fire("OnClick")
+assert(JobyCharDB.list[recipeId] == 2)
+row(L.LIST_ADD).button:Fire("OnClick")
+assert(JobyCharDB.list[recipeId] == 1)
+local press = function(text)
+    find(function(frame) return frame.text == text end, text):Fire("OnClick")
+end
+press(L.LIST_BUTTON:format(1))
+row(L.LIST_MATERIALS)
+assert(row(catalog:item(recipe.re[1]).n).entry.right:find("1/" .. recipe.re[2], 1, true))
+row(recipe.n):Fire("OnClick")
+assert(JobyCharDB.list[recipeId] == 2, "a click on the list makes one more")
+
+-- What the list needs shows on the home page and in item tooltips.
+openTab(1)
+local text = recipe.re[2] * 2 > 1 and L.HOME_LIST_MISSING:format(#recipe.re / 2) or L.HOME_LIST_READY
+action(text):Fire("OnClick")
+assert(JobyDB.tab == "professions")
+row(L.LIST_MATERIALS)
+local lines = {}
+GameTooltip.AddLine = function(_, line)
+    lines[#lines + 1] = line
+end
+itemTooltip(GameTooltip, { id = recipe.re[1] })
+assert(lines[1] == "Joby" and lines[#lines]:find(L.TOOLTIP_LIST:format(1, recipe.re[2] * 2), 1, true))
+lines = {}
+JobyDB.tooltips = false
+itemTooltip(GameTooltip, { id = recipe.re[1] })
+assert(#lines == 0, "tooltips can be turned off")
+JobyDB.tooltips = true
+GameTooltip.AddLine = nil
+row(L.LIST_CLEAR):Fire("OnClick")
+assert(next(JobyCharDB.list) == nil)
+press(L.LIST_BACK)
+
+-- The home page leads to what still has to be done.
+openTab(1)
+action(L.HOME_READ):Fire("OnClick")
+assert(JobyDB.tab == "professions")
+search(recipe.n)
+row(recipe.n):Fire("OnClick")
+share = row(recipe.n)
 share.share:Fire("OnClick")
 menuButtons[L.SHARE_RECIPE]()
 assert(chat:find("|Hitem:", 1, true) and #chat <= 255, "shared items are clickable")
@@ -592,7 +657,7 @@ find(function(frame) return frame.entry and frame.entry.right == L.MAP_SHORT end
 assert(JobyDB.tab == "map", "a source opens the map")
 find(function(frame) return frame.title end, "source pin")
 
-openTab(4)
+openView(L.VIEW_RECIPES)
 local updateButton = find(function(frame) return frame.text == L.UPDATE_PRICES end, "update prices")
 updateButton:Fire("OnClick")
 assert(not JobyDB.prices["Reino-Alliance"], "no scan without the auction house")
@@ -617,9 +682,11 @@ row(recipe.n):Fire("OnClick")
 row(L.VERDICT_PROFIT)
 row(L.ADD_FAVORITE):Fire("OnClick")
 assert(JobyCharDB.favorites[recipeId])
-choose(L.SORT_PROFIT, L.SORT_FAVORITES)
+choose(L.SORT_PROFIT, L.SORT_LEVEL)
+choose(L.FILTER_MISSING, L.SORT_FAVORITES)
 row(recipe.n)
-choose(L.SORT_FAVORITES, L.SORT_SAVING)
+choose(L.SORT_FAVORITES, L.FILTER_MISSING)
+choose(L.SORT_LEVEL, L.SORT_SAVING)
 choose(L.SORT_SAVING, L.SORT_SKILLUP)
 choose(L.SORT_SKILLUP, L.SORT_LEVEL)
 row(catalog:item(recipe.re[1]).n):Fire("OnClick")
@@ -633,7 +700,7 @@ assert(JobyCharDB.known[recipeId] and JobyCharDB.read[197] and not JobyCharDB.re
 JobyCharDB.known[recipeId], JobyCharDB.read[197] = nil, nil
 
 -- Learn: the next rank is preselected, with its trainers one click away from the map.
-openTab(6)
+openView(L.VIEW_LEARN)
 row(L.RANK_TITLE:format(L.RANK_4, 300))
 row(L.TRAINERS .. " (")
 find(function(frame) return frame.entry and frame.entry.right == L.MAP_SHORT end, "trainer"):Fire("OnClick")
@@ -646,7 +713,7 @@ for skill in pairs(ns.Data.get("ranks")) do
 end
 
 -- Recipes list every material on its own row, with what is owned.
-openTab(5)
+openView(L.VIEW_RECIPES)
 search(recipe.n)
 row(recipe.n):Fire("OnClick")
 local material = row(catalog:item(recipe.re[1]).n)
@@ -655,7 +722,7 @@ material:Fire("OnEnter")
 material:Fire("OnClick")
 assert(JobyDB.tab == "map")
 
-openTab(7)
+window.ThanksButton:Fire("OnClick")
 JobyCharDB.favorites[recipeId] = true
 local function isSecure(frame)
     return tostring(frame.template):match("SecureActionButtonTemplate") ~= nil
@@ -733,7 +800,7 @@ assert(ns.Config.sanitizeDiscovered(JobyDB.discovered).recipes[990000].re[2] == 
 assert(JobyCharDB.known[recipeId] and JobyCharDB.read[197] and JobyCharDB.yields[recipeId] == 2)
 assert(JobyCharDB.sources[recipeId] == "Vendedor: Ana · Precio: 5", "game text without markup")
 loader:Fire("OnEvent", "BAG_UPDATE_DELAYED")
-openTab(5)
+openView(L.VIEW_RECIPES)
 choose(L.FILTER_MISSING, L.FILTER_KNOWN)
 search(recipe.n)
 row(recipe.n)
@@ -784,7 +851,7 @@ end
 assert(fished, "open water fish are listed under Fishing")
 local water = ns.Format.source(catalog, catalog:itemSources(bass)[1])
 assert(water.location.map and not water.location.x and water.text:find(catalog:mapName(water.location.map), 1, true))
-openTab(2)
+openTab(3)
 choose(L.PROFESSION_QUESTS, L.MATERIALS)
 search(catalog:item(bass).n)
 row(catalog:item(bass).n):Fire("OnClick")
@@ -795,7 +862,7 @@ find(function(frame) return frame.text == L.BACK end, "back"):Fire("OnClick")
 search("")
 
 -- Every dungeon opens with its bosses and loot, and its items lead to the map.
-openTab(3)
+openTab(4)
 local function press(text)
     find(function(frame) return frame.text == text end, text):Fire("OnClick")
     runTimers()
@@ -844,7 +911,7 @@ for _, section in ipairs({ "npcs", "objects" }) do
         assert(not entity.dg or catalog:dungeonNamed(entity.dg), entity.dg)
     end
 end
-openTab(3)
+openTab(4)
 press(L.BACK)
 search("")
 choose(L.FILTER_ANY_KIND, L.FILTER_RAIDS)

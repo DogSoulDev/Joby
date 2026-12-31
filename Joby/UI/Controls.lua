@@ -80,6 +80,17 @@ function Controls.choice(parent, width, options, onChange)
     function dropdown.value()
         return current.key
     end
+    function dropdown.select(key)
+        for _, option in ipairs(options) do
+            if option.key == key then
+                current = option
+            end
+        end
+        -- Makes the button show the new choice.
+        if dropdown.GenerateMenu then
+            dropdown:GenerateMenu()
+        end
+    end
     return dropdown
 end
 

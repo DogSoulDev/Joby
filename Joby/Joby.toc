@@ -20,6 +20,7 @@ Core\Professions.lua
 Core\Data.lua
 Core\Catalog.lua
 Core\Pricing.lua
+Core\Shopping.lua
 Core\App.lua
 
 Data\Recipes.lua
@@ -55,7 +56,9 @@ UI\Browser.lua
 UI\DungeonPage.lua
 UI\RecipesPage.lua
 UI\LearnPage.lua
-UI\InfoPage.lua
+UI\ProfessionPage.lua
+UI\HomePage.lua
+UI\Tooltips.lua
 UI\Pages.lua
 UI\Icon.lua
 UI\Window.lua

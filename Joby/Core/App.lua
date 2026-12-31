@@ -6,7 +6,7 @@ App.__index = App
 ns.App = App
 
 local OPTIONS = { scale = true, opacity = true, locked = true, iconShown = true,
-    textScale = true, contrast = true, bigPins = true }
+    textScale = true, contrast = true, bigPins = true, tooltips = true }
 
 function App.new(settings, game, view, character, priceBook)
     return setmetatable({
@@ -22,6 +22,10 @@ function App.new(settings, game, view, character, priceBook)
         -- Shared by the tabs: chosen profession and what the map must show.
         skill = nil,
         mapTarget = nil,
+        -- Inside the professions tab: which view, a filter asked for, and the shopping list.
+        professionView = "recipes",
+        recipeFilter = nil,
+        listOpen = false,
         scan = { running = false },
     }, App)
 end
@@ -47,6 +51,45 @@ function App:showOnMap(target)
     self.mapTarget = target
     self.settings.tab = "map"
     self:render()
+end
+
+-- Opens the professions tab on one profession; `view` is "recipes" or "learn".
+function App:showProfession(skill, view, filter)
+    self.skill = skill
+    self.mapTarget = nil
+    self.professionView = view == "learn" and "learn" or "recipes"
+    self.recipeFilter = filter
+    self.listOpen = false
+    self.settings.tab = "professions"
+    self:render()
+end
+
+function App:showList(open)
+    self.listOpen = open
+    if open then
+        self.professionView = "recipes"
+        self.settings.tab = "professions"
+    end
+    self:render()
+end
+
+function App:addToList(recipeId, amount)
+    local count = math.min((self.character.list[recipeId] or 0) + amount, ns.Shopping.MAX)
+    self.character.list[recipeId] = count > 0 and count or nil
+    self:render()
+end
+
+function App:clearList()
+    for id in pairs(self.character.list) do
+        self.character.list[id] = nil
+    end
+    self:render()
+end
+
+function App:showGathering(skill)
+    self.skill = skill
+    self.mapTarget = nil
+    self:selectTab("map")
 end
 
 function App:toggleFavorite(recipeId)
@@ -154,8 +197,8 @@ function App:onProfessionsChanged()
     self:render()
 end
 
--- For a broken installation of saved data: everything but the favourites starts over. The caller
--- then reloads the interface, which reads the addon's files again.
+-- For a broken installation of saved data: everything but the favourites and the shopping list
+-- starts over. The caller then reloads the interface, which reads the addon's files again.
 function App:repair()
     local settings, character = self.settings, self.character
     -- Emptied rather than replaced: the price service holds on to this table.
@@ -172,8 +215,8 @@ function App:repair()
     end
     settings.prices, settings.discovered = prices, ns.Config.sanitizeDiscovered()
     settings.repaired = true
-    local favorites = character.favorites
-    for key, value in pairs(ns.Config.sanitizeCharacter({ favorites = favorites })) do
+    for key, value in pairs(ns.Config.sanitizeCharacter({ favorites = character.favorites,
+        list = character.list })) do
         character[key] = value
     end
 end

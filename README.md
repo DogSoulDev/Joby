@@ -21,8 +21,8 @@ Creado por **Sentsumoto Inspotify**, hermandad **Haribo Boys**.
 1. [Instálalo](#install) y entra con tu personaje.
 2. Pulsa el botón redondo de Joby en el minimapa (clic: abrir o cerrar; clic derecho: menú;
    arrastrar: moverlo).
-3. Joby se abre siempre en Inicio. Elige una pestaña; en Mapa, Info y Recetas, los iconos de
-   arriba cambian de profesión.
+3. Joby se abre siempre en Inicio. Elige una pestaña; en Profesiones y Mapa, los iconos de
+   arriba cambian de profesión. El botón del caramelo en forma de corazón abre **Gracias**.
 
 La ventana se mueve arrastrándola y cambia de tamaño desde la esquina inferior derecha. La flecha de
 arriba la reduce a una vista compacta con tus profesiones y su nivel, y el engranaje abre las
@@ -47,9 +47,47 @@ fabrica.
 
 ### Inicio
 
-La portada de Joby.
+Lo que te queda por hacer, de un vistazo. Cada profesión tiene su tarjeta con accesos directos: el
+siguiente rango que te toca, las recetas que **ya puedes aprender** en un instructor, la ventana de
+la profesión que falta por abrir o dónde recolectar. También resume tu lista de la compra.
 
-![Pestaña Inicio](assets/screenshots/inicio.png)
+### Iconos de objetos
+
+Al pasar el ratón por un objeto en cualquier parte del juego, su ficha añade en qué recetas de tus
+profesiones se usa y cuánto pide tu lista de la compra. Se puede desactivar en las opciones.
+
+### Profesiones
+
+Arriba se elige la profesión y, a la derecha, **Recetas** o **Aprender**.
+
+#### Recetas
+
+Las recetas que te faltan, las que ya puedes aprender en un instructor, las que conoces, todas o tus
+favoritas, con dónde conseguirlas (instructor, vendedor, misión, botín o subasta). Al elegir una se
+ve lo que fabrica, cada material con su imagen, cuántos tienes y cuál es la forma más barata de
+conseguirlo, y las cuentas: coste, precio de venta, beneficio y si compensa.
+
+- Ordena por nivel, ganar oro, ahorrar o subir habilidad. El color de «Nivel necesario» indica si la
+  receta aún sube habilidad (naranja, amarillo, verde o gris).
+- **«Añadir a la lista»** monta tu **lista de la compra**: el botón «Lista» suma todos los materiales,
+  cuántos tienes y cuánto cuesta lo que falta.
+- Pulsa **«Actualizar precios»** con la casa de subastas abierta (el juego permite un análisis
+  completo cada 15 minutos). Si tienes Auctionator, sus precios sirven de reserva.
+- «Mapa» te lleva al sitio, y el botón de chat (o Mayús + clic) escribe la receta en el chat con un
+  enlace del juego. El mensaje solo se escribe: tú decides si lo envías.
+
+Joby nunca compra, puja ni publica nada: solo lee.
+
+#### Aprender
+
+Solo lo necesario para aprender y subir cada profesión. Cada rango sube el máximo en 75 puntos
+(75, 150, 225 y 300) y Joby selecciona el siguiente que te toca.
+
+- Indica la habilidad y el nivel de personaje necesarios y lo que cuesta.
+- Muestra los instructores de la Alianza, el libro o la misión, según el rango.
+- Al pulsar un instructor, el mapa enseña dónde está.
+
+![Vista Aprender](assets/screenshots/aprender.png)
 
 ### Mapa
 
@@ -82,46 +120,6 @@ profesiones**.
   recompensas de misión) y la entrada en el mapa. El juego no incluye mapas interiores.
 
 ![Pestaña Mazmorras y Bandas](assets/screenshots/mazmorras.png)
-
-### Info
-
-Las cuentas de cada receta: coste de fabricarla, precio de venta, beneficio y si compensa.
-
-- Pulsa **«Actualizar precios»** con la casa de subastas abierta (el juego permite un análisis
-  completo cada 15 minutos). Si tienes Auctionator, sus precios sirven de reserva.
-- Para cada material indica si sale más barato comprarlo al vendedor, en subasta o fabricarlo, y
-  cuántos tienes.
-- Muestra qué puede salir al desencantarlo, permite marcar favoritas y ordenar por ganar oro,
-  ahorrar o subir nivel.
-- La línea «Nivel necesario» indica con su color si la receta aún sube habilidad (naranja,
-  amarillo, verde o gris).
-
-Joby nunca compra, puja ni publica nada: solo lee.
-
-![Pestaña Info](assets/screenshots/info.png)
-
-### Recetas
-
-Las recetas que te faltan, las que conoces o todas, con dónde conseguirlas (instructor, vendedor,
-misión, botín o subasta). Al elegir una se ve lo que fabrica y cada material con su imagen, cuántos
-tienes, cuánto cuesta, dónde conseguirlo y la ficha del juego al pasar el ratón.
-
-- «Mapa» te lleva al sitio.
-- El botón de chat (o Mayús + clic) escribe la receta en el chat con un enlace del juego. El mensaje
-  solo se escribe: tú decides si lo envías. El juego no permite enlaces a páginas web.
-
-![Pestaña Recetas](assets/screenshots/recetas.png)
-
-### Aprender
-
-Solo lo necesario para aprender y subir cada profesión. Cada rango sube el máximo en 75 puntos
-(75, 150, 225 y 300) y Joby selecciona el siguiente que te toca.
-
-- Indica la habilidad y el nivel de personaje necesarios y lo que cuesta.
-- Muestra los instructores de la Alianza, el libro o la misión, según el rango.
-- Al pulsar un instructor, el mapa enseña dónde está.
-
-![Pestaña Aprender](assets/screenshots/aprender.png)
 
 ### Gracias
 

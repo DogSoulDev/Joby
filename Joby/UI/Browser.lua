@@ -2,14 +2,41 @@ local _, ns = ...
 
 local Widgets, Controls = ns.Widgets, ns.Controls
 
--- Layout shared by Info and Recipes: profession bar, toolbar, recipe list and detail.
+-- Layout shared by the views of the professions tab: profession bar, toolbar, list and detail.
 local Browser = {}
 ns.Browser = Browser
 
-function Browser.create(parent, app, top)
+-- The two views of a profession, as a pair of buttons at the end of the profession bar.
+local function viewSwitch(bar, app, active)
+    local previous
+    for _, view in ipairs({ "learn", "recipes" }) do
+        local button = Widgets.button(bar, ns.L["VIEW_" .. view:upper()], 96, function()
+            app:showProfession(app.skill, view)
+        end, 22)
+        if previous then
+            button:SetPoint("RIGHT", previous, "LEFT", -4, 0)
+        else
+            button:SetPoint("RIGHT", 0, 0)
+        end
+        if view == active then
+            local line = button:CreateTexture(nil, "OVERLAY")
+            line:SetColorTexture(1, 0.82, 0, 1)
+            line:SetHeight(2)
+            line:SetPoint("BOTTOMLEFT", 4, -2)
+            line:SetPoint("BOTTOMRIGHT", -4, -2)
+            if button.LockHighlight then
+                button:LockHighlight()
+            end
+        end
+        previous = button
+    end
+end
+
+function Browser.create(parent, app, top, view)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
     page.bar = Controls.professionBar(page, app)
+    viewSwitch(page.bar, app, view)
 
     page.status = Widgets.text(page, "GameFontHighlightSmall")
     page.status:SetJustifyH("LEFT")

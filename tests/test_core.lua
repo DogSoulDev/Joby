@@ -5,6 +5,7 @@ local ns = support.load({
     "Joby/Core/Professions.lua",
     "Joby/Core/Catalog.lua",
     "Joby/Core/Pricing.lua",
+    "Joby/Core/Shopping.lua",
     "Joby/Core/App.lua",
 })
 
@@ -133,6 +134,25 @@ assert(settings.repaired and settings.view == "expanded" and not settings.locked
 assert(next(settings.prices) == nil and next(settings.discovered.recipes) == nil)
 assert(kept.favorites[7] and not kept.known[5])
 assert(not ns.Config.sanitize(settings).repaired, "reported only once")
+
+-- The shopping list: saved counts are checked, materials add up, and a repair keeps it.
+local shopper = ns.Config.sanitizeCharacter({ list = { [10] = 2, [11] = 1, [12] = 5000, [99] = 1 } })
+assert(shopper.list[10] == 2 and shopper.list[12] == nil)
+local needed = ns.Shopping.materials(catalog, shopper.list)
+assert(#needed == 2 and needed[1].id == 1 and needed[1].need == 4 and needed[2].id == 4 and needed[2].need == 1,
+    "a recipe that no longer exists is left out")
+local shop = ns.App.new(ns.Config.sanitize({}), game, view, shopper)
+shop:addToList(10, 5000)
+assert(shopper.list[10] == ns.Shopping.MAX)
+shop:addToList(11, -1)
+assert(shopper.list[11] == nil)
+shop:repair()
+assert(shopper.list[10] == ns.Shopping.MAX)
+
+local teachable = { id = 1, recipe = { l = 50, t = { 7 } } }
+assert(ns.Catalog.learnable(teachable, 50, {}) and not ns.Catalog.learnable(teachable, 49, {}))
+assert(not ns.Catalog.learnable(teachable, 50, { [1] = true }))
+assert(not ns.Catalog.learnable({ id = 2, recipe = { l = 1 } }, 50, {}), "no trainer teaches it")
 
 -- The chosen language survives a repair; anything unknown falls back to the game's.
 assert(ns.Config.sanitize({ language = "fr" }).language == nil)

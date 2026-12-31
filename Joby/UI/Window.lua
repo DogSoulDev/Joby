@@ -10,12 +10,9 @@ local FRAME_NAME = "JobyWindow"
 
 local TABS = {
     { key = "home", text = "TAB_HOME" },
+    { key = "professions", text = "TAB_PROFESSIONS" },
     { key = "map", text = "TAB_MAP" },
     { key = "dungeons", text = "TAB_DUNGEONS" },
-    { key = "info", text = "TAB_INFO" },
-    { key = "recipes", text = "TAB_RECIPES" },
-    { key = "learn", text = "TAB_LEARN" },
-    { key = "thanks", text = "TAB_THANKS" },
 }
 
 local function headerButton(frame, anchor, title, help, onClick)
@@ -110,7 +107,7 @@ function Window.create(app)
     -- The title centres in what the header buttons leave free.
     if frame.TitleContainer then
         Widgets.responsive(function(scale)
-            frame.TitleContainer:SetPoint("TOPRIGHT", -78 - 72 * scale, -1)
+            frame.TitleContainer:SetPoint("TOPRIGHT", -100 - 72 * scale, -1)
         end)
     end
     frame:SetPortraitToAsset(Widgets.ICON)
@@ -173,6 +170,16 @@ function Window.create(app)
     options:SetPoint("RIGHT", language, "LEFT", -4, 0)
     options:SetNormalAtlas("questlog-icon-setting")
     options:SetHighlightAtlas("questlog-icon-setting", "ADD")
+
+    -- Thanks, repair and the developer link, out of the way of the tabs. A second click goes back.
+    local thanks = headerButton(frame, options, L.TAB_THANKS, nil, function()
+        app:selectTab(app.settings.tab == "thanks" and "home" or "thanks")
+    end)
+    thanks:SetSize(16, 16)
+    thanks:SetPoint("RIGHT", options, "LEFT", -6, 0)
+    thanks:SetNormalTexture("Interface\\Icons\\INV_ValentinesCandy")
+    thanks:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    frame.ThanksButton = thanks
 
     toggle:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
@@ -238,12 +245,15 @@ function Window.create(app)
             setAtlasStates(toggle, "RedButton-Condense", "RedButton-Condense-Pressed")
         end
 
+        local selectedTab = 0
         for index, tab in ipairs(TABS) do
             frame.Tabs[index]:SetShown(not compact)
             if tab.key == settings.tab then
-                PanelTemplates_SetTab(frame, index)
+                selectedTab = index
             end
         end
+        PanelTemplates_SetTab(frame, selectedTab)
+        thanks:SetShown(not compact)
         for key, page in pairs(pages) do
             local active = key == (compact and "compact" or settings.tab)
             page:SetShown(active)

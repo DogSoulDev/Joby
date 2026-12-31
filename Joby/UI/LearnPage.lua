@@ -12,6 +12,16 @@ local RANK_CAP = 75
 local function rankName(step)
     return L.RANK_TITLE:format(L["RANK_" .. step], step * RANK_CAP)
 end
+LearnPage.rankName = rankName
+
+-- The rank a profession can be raised to right now, if any.
+function LearnPage.nextRank(catalog, profession)
+    local step = math.floor((profession.maxRank or 0) / RANK_CAP) + 1
+    local rank = profession.skillLine and catalog:ranks(profession.skillLine)[step]
+    if rank and rank.req and profession.rank >= rank.req then
+        return step
+    end
+end
 
 local function requirements(rank)
     local parts = {}
@@ -28,7 +38,7 @@ local function requirements(rank)
 end
 
 function LearnPage.create(parent, app, catalog)
-    local page = Browser.create(parent, app, 62)
+    local page = Browser.create(parent, app, 62, "learn")
     local selected, lastSkill, shownDetail, render
 
     local function trainerLines(rank)

@@ -260,55 +260,6 @@ local function createThanks(parent, app)
     return page
 end
 
--- Cover picture, as large as the window allows while staying square, framed by the
--- game's own stone, gryphons and Alliance crest.
-local function createHome(parent)
-    local page = CreateFrame("Frame", nil, parent)
-    page:SetAllPoints()
-    stoneBackground(page)
-
-    local sides = {}
-    for index, gryphon in ipairs(gryphonPair(page)) do
-        local crest = page:CreateTexture(nil, "ARTWORK")
-        crest:SetTexture("Interface\\Timer\\Alliance-Logo")
-        sides[index] = { gryphon = gryphon, crest = crest }
-    end
-
-    local holder = CreateFrame("Frame", nil, page)
-    holder:SetFrameLevel(page:GetFrameLevel() + 1)
-    holder:SetPoint("CENTER")
-    local cover = holder:CreateTexture(nil, "ARTWORK")
-    cover:SetAllPoints()
-    cover:SetTexture(Widgets.COVER)
-
-    local function fit()
-        local width, height = page:GetWidth(), page:GetHeight()
-        if not (width and height and width > 0 and height > 0) then
-            return
-        end
-        local side = math.max(1, math.min(width, height) - 24)
-        holder:SetSize(side, side)
-        local margin = (width - side) / 2 - 10
-        local art = math.floor(math.min(margin, 160, height / 2))
-        for index, pieces in ipairs(sides) do
-            local direction = index == 1 and -1 or 1
-            pieces.gryphon:SetShown(art >= 48)
-            pieces.crest:SetShown(art >= 48)
-            if art >= 48 then
-                pieces.gryphon:SetSize(art, art)
-                pieces.crest:SetSize(art * 0.75, art * 0.75)
-                pieces.crest:ClearAllPoints()
-                -- Centred in the free space beside the picture.
-                pieces.crest:SetPoint("CENTER", page, "CENTER", direction * (width + side) / 4, height / 5)
-            end
-        end
-    end
-    page:SetScript("OnSizeChanged", fit)
-    -- Also on every redraw, so the picture never keeps its file size and spills over the window.
-    page.update = fit
-    return page
-end
-
 local function createCompact(parent)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
@@ -320,12 +271,10 @@ function Pages.create(parent, app)
     local catalog = ns.Catalog.new(ns.Data)
     return {
         compact = createCompact(parent),
-        home = createHome(parent),
+        home = ns.HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, createRow),
+        professions = ns.ProfessionPage.create(parent, app, catalog),
         map = ns.MapPage.create(parent, app, catalog),
         dungeons = ns.DungeonPage.create(parent, app, catalog),
-        info = ns.InfoPage.create(parent, app, catalog),
-        recipes = ns.RecipesPage.create(parent, app, catalog),
-        learn = ns.LearnPage.create(parent, app, catalog),
         thanks = createThanks(parent, app),
     }
 end
