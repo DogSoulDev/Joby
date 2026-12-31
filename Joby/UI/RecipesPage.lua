@@ -9,7 +9,7 @@ local function reagentText(catalog, recipe)
     local parts = {}
     local reagents = recipe.re or {}
     for index = 1, #reagents, 2 do
-        parts[#parts + 1] = reagents[index + 1] .. "x " .. catalog:item(reagents[index]).n
+        parts[#parts + 1] = reagents[index + 1] .. "x " .. Format.quality(catalog:item(reagents[index]))
     end
     return table.concat(parts, ", ")
 end
@@ -41,7 +41,7 @@ function RecipesPage.create(parent, app, catalog)
             Browser.shareMenu(owner, catalog, selected)
         end
         local entries = {
-            { text = recipe.n, sub = recipe.l > 0 and L.SKILL_NEEDED:format(recipe.l) or nil,
+            { text = Format.recipeName(catalog, recipe), sub = Format.recipeInfo(catalog, recipe),
                 header = true, share = share },
         }
         if recipe.new then
@@ -93,9 +93,8 @@ function RecipesPage.create(parent, app, catalog)
             local visible = mode == "all" or (mode == "known") == (known == true)
             if visible and search.matches(recipe.n) then
                 total = total + 1
-                local item = recipe.m and catalog:item(recipe.m)
                 entries[#entries + 1] = {
-                    text = item and Format.color("ffffffff", recipe.n) or recipe.n,
+                    text = Format.recipeName(catalog, recipe),
                     right = known and Format.color("ff20ff20", L.KNOWN)
                         or recipe.new and Format.color("ff00ccff", L.NEW_TAG)
                         or recipe.l > 0 and tostring(recipe.l) or "",

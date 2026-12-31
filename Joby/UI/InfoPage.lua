@@ -88,8 +88,8 @@ function InfoPage.create(parent, app, catalog)
         local favorite = app.character.favorites[selected]
         local entries = {
             {
-                text = recipe.n,
-                sub = recipe.l > 0 and L.SKILL_NEEDED:format(recipe.l) or nil,
+                text = Format.recipeName(catalog, recipe),
+                sub = Format.recipeInfo(catalog, recipe),
                 header = true,
                 share = function(owner)
                     Browser.shareMenu(owner, catalog, selected)
@@ -115,7 +115,8 @@ function InfoPage.create(parent, app, catalog)
                 sub = unit and (L[METHODS[method]] .. " · " .. Format.money(unit)) or L.VERDICT_NODATA,
                 right = count,
                 icon = ns.Game.itemIcon(id),
-                tooltip = { catalog:item(id).n, L.HAVE_NEED, L.CLICK_FOR_MAP },
+                tooltip = { Format.quality(catalog:item(id)), Format.rarity(catalog:item(id).q), L.HAVE_NEED,
+                    L.CLICK_FOR_MAP },
                 onClick = function()
                     app:showOnMap({ item = id })
                 end,
@@ -201,12 +202,14 @@ function InfoPage.create(parent, app, catalog)
             local verdict = Format.VERDICTS[row.result.verdict]
             local _, color = skillColor(row.recipe, profession.rank)
             local amount = mode == "saving" and row.result.saving or row.result.profit
+            -- The name keeps its rarity colour; the second line shows whether it still gives skill.
             entries[index] = {
-                text = Format.color(color or "ff9d9d9d", row.recipe.n),
+                text = Format.recipeName(catalog, row.recipe),
+                sub = Format.color(color or "ff9d9d9d", L.SKILL_NEEDED:format(row.recipe.l)),
                 right = amount and Format.money(amount) or "",
                 icon = verdict.icon,
                 selected = row.id == selected,
-                tooltip = { row.recipe.n, L[verdict.text] },
+                tooltip = { Format.recipeName(catalog, row.recipe), L[verdict.text] },
                 onClick = function()
                     selected = row.id
                     render()

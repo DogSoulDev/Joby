@@ -38,6 +38,10 @@ propio juego (recetas nuevas y «Según el juego») siguen en el idioma del jueg
 
 ## Qué hace cada pestaña
 
+Los objetos y recetas usan los colores de rareza del juego: Pobre (gris), Común (blanco), No común
+(verde), Raro (azul), Épico (morado) y Legendario (naranja). Una receta toma el color de lo que
+fabrica.
+
 ### Inicio
 
 La portada de Joby.
@@ -82,6 +86,8 @@ Las cuentas de cada receta: coste de fabricarla, precio de venta, beneficio y si
   cuántos tienes.
 - Muestra qué puede salir al desencantarlo, permite marcar favoritas y ordenar por ganar oro,
   ahorrar o subir nivel.
+- La línea «Nivel necesario» indica con su color si la receta aún sube habilidad (naranja,
+  amarillo, verde o gris).
 
 Joby nunca compra, puja ni publica nada: solo lee.
 

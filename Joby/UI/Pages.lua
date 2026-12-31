@@ -144,7 +144,7 @@ local DEVELOPER_URL = "https://github.com/DogSoulDev"
 local function createThanks(parent, app)
     local wrapped = {}
     local body, gryphons
-    local page, content = createScrollPage(parent, 540, function(width)
+    local page, content = createScrollPage(parent, 576, function(width)
         local bodyWidth = math.max(240, math.min(440, width - 16))
         body:SetWidth(bodyWidth)
         for _, label in ipairs(wrapped) do
@@ -160,7 +160,7 @@ local function createThanks(parent, app)
     gryphons = gryphonPair(page)
 
     body = CreateFrame("Frame", nil, content)
-    body:SetSize(440, 524)
+    body:SetSize(440, 560)
     body:SetPoint("TOP", 0, -8)
     local border = CreateFrame("Frame", nil, body, "DialogBorderDarkTemplate")
     border:SetAllPoints()
@@ -216,6 +216,7 @@ local function createThanks(parent, app)
 
     status = add("GameFontHighlightSmall", L.REFRESH_HINT, 8)
     wrapped[#wrapped + 1] = status
+    wrapped[#wrapped + 1] = add("GameFontWhiteTiny", L.DEDICATION, 12)
 
     local ask, link
     local developer = Widgets.button(body, L.DEVELOPER, 74, function()

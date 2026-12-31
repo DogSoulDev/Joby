@@ -79,7 +79,7 @@ function Browser.shareMenu(owner, catalog, recipeId)
         ns.Game.loadItem(recipe.re[index])
     end
     MenuUtil.CreateContextMenu(owner, function(_, menu)
-        menu:CreateTitle(recipe.n)
+        menu:CreateTitle(Format.recipeName(catalog, recipe))
         menu:CreateButton(L.SHARE_RECIPE, function()
             ns.Game.writeChat(recipeText(catalog, recipeId))
         end)

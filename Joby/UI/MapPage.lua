@@ -176,10 +176,10 @@ function MapPage.create(parent, app, catalog)
 
     local function overview(skill)
         local entries = {}
-        local function add(name, sub, icon, new, tooltip)
+        local function add(name, sub, icon, new, tooltip, shown)
             if search.matches(name) then
                 entries[#entries + 1] = {
-                    text = name, sub = sub, icon = icon, tooltip = tooltip,
+                    text = shown or name, sub = sub, icon = icon, tooltip = tooltip,
                     onClick = function()
                         open(new)
                         render()
@@ -191,7 +191,8 @@ function MapPage.create(parent, app, catalog)
             -- A search looks everywhere: the item may belong to another profession.
             local searching = (search:GetText() or "") ~= ""
             for _, id in ipairs(searching and catalog:allMaterials() or catalog:materials(skill)) do
-                add(catalog:item(id).n, nil, ns.Game.itemIcon(id), { item = id })
+                local item = catalog:item(id)
+                add(item.n, nil, ns.Game.itemIcon(id), { item = id }, nil, Format.quality(item))
             end
         elseif mode == "trainers" then
             for _, id in ipairs(catalog:trainers(skill)) do
@@ -224,8 +225,8 @@ function MapPage.create(parent, app, catalog)
 
         local entries, empty = {}, L.NOTHING_FOUND
         if target then
-            local title = target.item and catalog:item(target.item).n
-                or target.recipe and catalog:recipe(target.recipe).n
+            local title = target.item and Format.quality(catalog:item(target.item))
+                or target.recipe and Format.recipeName(catalog, catalog:recipe(target.recipe))
             if title then
                 entries[#entries + 1] = { text = title, header = true }
             end

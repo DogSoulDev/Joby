@@ -262,7 +262,7 @@ function DungeonPage.create(parent, app, catalog)
             highlight = found.mine and not found.known,
             dim = not found.mine,
             icon = ns.Game.itemIcon(found.id),
-            tooltip = { item.n, sub, L.CLICK_FOR_MAP },
+            tooltip = { Format.quality(item), Format.rarity(item.q), sub, L.CLICK_FOR_MAP },
             onClick = function()
                 app:showOnMap({ item = found.id, dungeon = dungeonId })
             end,

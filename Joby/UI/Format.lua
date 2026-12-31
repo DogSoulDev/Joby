@@ -45,6 +45,32 @@ function Format.quality(item)
     return Format.color(QUALITY[item.q] or QUALITY[1], item.n)
 end
 
+-- A recipe is as rare as what it makes, or else as the item that teaches it (enchants).
+local function recipeQuality(catalog, recipe)
+    local item = recipe.m and catalog:item(recipe.m) or recipe.i and catalog:item(recipe.i[1])
+    return item and item.q
+end
+
+function Format.recipeName(catalog, recipe)
+    local quality = recipeQuality(catalog, recipe)
+    return quality and Format.color(QUALITY[quality] or QUALITY[1], recipe.n) or recipe.n
+end
+
+-- The rarity in words and in its colour, or nil when nothing says which it is.
+function Format.rarity(quality)
+    return quality and QUALITY[quality] and Format.color(QUALITY[quality], L["RARITY_" .. quality]) or nil
+end
+
+-- Second line of a recipe's title: rarity and skill needed.
+function Format.recipeInfo(catalog, recipe)
+    local parts = {}
+    parts[#parts + 1] = Format.rarity(recipeQuality(catalog, recipe))
+    if recipe.l > 0 then
+        parts[#parts + 1] = L.SKILL_NEEDED:format(recipe.l)
+    end
+    return table.concat(parts, " · ")
+end
+
 local function coin(amount, name)
     return amount .. "|TInterface\\MoneyFrame\\UI-" .. name .. "Icon:0|t"
 end
@@ -103,9 +129,9 @@ function Format.source(catalog, source)
     elseif kind == "unavailable" then
         name = L.NOT_OPEN_YET:format(source.place)
     elseif kind == "auction" then
-        name = catalog:item(source.item).n
+        name = Format.quality(catalog:item(source.item))
     elseif kind == "craft" then
-        name = catalog:recipe(source.recipe).n
+        name = Format.recipeName(catalog, catalog:recipe(source.recipe))
     elseif kind == "disenchant" then
         name = L.DISENCHANT_RANGE:format(L["QUALITY_" .. source.quality], source.minimum, source.maximum)
     elseif entity then
