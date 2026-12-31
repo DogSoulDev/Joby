@@ -196,6 +196,10 @@ function Game.inCombat()
     return InCombatLockdown()
 end
 
+function Game.later(seconds, callback)
+    C_Timer.After(seconds, callback)
+end
+
 -- Version of the running game, like "1.60.1.71619".
 function Game.build()
     local version, build = GetBuildInfo()

@@ -212,6 +212,18 @@ function App:render()
     self.view.render(self)
 end
 
+-- Bags change many times in a row while crafting or looting: one redraw covers them all.
+function App:onBagsChanged()
+    if self.status ~= "open" or self.redrawPending then
+        return
+    end
+    self.redrawPending = true
+    self.game.later(0.2, function()
+        self.redrawPending = false
+        self:render()
+    end)
+end
+
 function App:loadProfessions()
     self.professions = ns.Professions.build(self.game.readProfessions())
 end

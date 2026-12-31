@@ -48,6 +48,10 @@ frame:SetScript("OnEvent", function(self, event, arg1)
         JobyDB = ns.Config.sanitize(JobyDB)
         JobyDB.prices, JobyDB.discovered, JobyDB.spots = prices, discovered, spots
         ns.setLanguage(JobyDB.language or ns.Game.language())
+        -- A change of language reloads the interface, so the other names are never needed.
+        if ns.language ~= "en" then
+            ns.Data.release("^en_")
+        end
         learn(discovered)
         JobyCharDB = ns.Config.sanitizeCharacter(JobyCharDB)
         ns.Game.bindEvents(self)
@@ -61,6 +65,8 @@ frame:SetScript("OnEvent", function(self, event, arg1)
             reportRepair()
         end
         reportOutdated()
+    elseif event == "BAG_UPDATE_DELAYED" then
+        app:onBagsChanged()
     elseif event == "SKILL_LINES_CHANGED" then
         app:onProfessionsChanged()
     elseif event == "SPELLS_CHANGED" or event == "NEW_RECIPE_LEARNED" then

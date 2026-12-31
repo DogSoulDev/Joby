@@ -13,6 +13,15 @@ function Data.add(section, chunk)
     table.insert(pending[section], chunk)
 end
 
+-- Frees the memory of sections that will not be read.
+function Data.release(pattern)
+    for section in pairs(pending) do
+        if section:find(pattern) then
+            pending[section] = nil
+        end
+    end
+end
+
 -- Entries learnt while playing only fill gaps: the shipped data always wins.
 local function fill(result, entries)
     for key, value in pairs(entries or {}) do

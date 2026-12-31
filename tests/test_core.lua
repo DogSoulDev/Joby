@@ -88,6 +88,22 @@ local before = renders
 app:onProfessionsChanged()
 assert(watching and renders == before + 1, "a closed window keeps following the game")
 
+local queued = {}
+game.later = function(_, callback)
+    queued[#queued + 1] = callback
+end
+app:onBagsChanged()
+assert(#queued == 0, "a closed window has nothing to redraw")
+app:open()
+before = renders
+app:onBagsChanged()
+app:onBagsChanged()
+assert(#queued == 1 and renders == before, "a burst of bag changes waits for one redraw")
+queued[1]()
+app:onBagsChanged()
+assert(renders == before + 1 and #queued == 2, "the next change is scheduled again")
+app:minimize()
+
 local character = ns.Config.sanitizeCharacter({
     known = { [5] = true, [-1] = true, x = true, [6] = "yes" },
     yields = { [5] = 2, [6] = 1e9 },
@@ -328,6 +344,10 @@ local dataNs = support.load({ "Joby/Core/Data.lua" })
 dataNs.Data.add("items", function() error("damaged") end)
 dataNs.Data.add("items", function() return { [1] = { n = "shipped" } } end)
 assert(dataNs.Data.get("items")[1])
+dataNs.Data.add("en_items", function() return { [1] = { n = "english" } } end)
+dataNs.Data.add("npcs", function() return { [1] = { n = "kept" } } end)
+dataNs.Data.release("^en_")
+assert(next(dataNs.Data.get("en_items")) == nil and dataNs.Data.get("npcs")[1], "only English is freed")
 
 -- Learnt entries fill gaps only, also in an already built section.
 dataNs.Data.extend("items", { [1] = { new = true }, [2] = { new = true } })
