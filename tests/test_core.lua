@@ -44,6 +44,18 @@ local compactWidth, compactHeight = ns.Layout.size({ width = 5000, height = 10 }
 assert(compactWidth == 480 and compactHeight == 400, "the compact view resizes within its own limits")
 assert(ns.Layout.sidePanel(600) == 236 and ns.Layout.sidePanel(1200) == 380)
 
+-- Home page: the cards change columns with the width, and the picture keeps half of the height.
+local columns, cardWidth = ns.Layout.cards(700, 5, 1, 8)
+assert(columns == 3 and cardWidth == 228)
+assert(ns.Layout.cards(420, 5, 1, 8) == 1 and ns.Layout.cards(700, 5, 1.5, 8) == 2)
+columns, cardWidth = ns.Layout.cards(1100, 1, 1, 8)
+assert(columns == 1 and cardWidth == 340, "a single card does not stretch")
+assert(ns.Layout.cards(700, 0, 1, 8) == 1)
+local coverSide, cardsArea = ns.Layout.cover(760, 700, 170)
+assert(coverSide == 506 and cardsArea == 170)
+coverSide, cardsArea = ns.Layout.cover(660, 360, 500)
+assert(coverSide == 172 and cardsArea == 164, "too many cards scroll instead of hiding the picture")
+
 local width, height = ns.Layout.size({ width = 5000, height = 10 }, 1920, 1080, 1)
 assert(width == 1200 and height == 440)
 width, height = ns.Layout.size(nil, 800, 600, 1.4)

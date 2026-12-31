@@ -2,7 +2,7 @@ local _, ns = ...
 
 local L, Widgets, Advisor, Shopping = ns.L, ns.Widgets, ns.Advisor, ns.Shopping
 
--- Start page: one card per profession with what can be done now, beside the cover picture.
+-- Start page: the cover picture, and below it one card per profession with what can be done now.
 local HomePage = {}
 ns.HomePage = HomePage
 
@@ -94,8 +94,7 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
     end
 
     local scroll = CreateFrame("ScrollFrame", nil, page, "ScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 8, -8)
-    scroll:SetPoint("BOTTOMLEFT", 8, 8)
+    scroll:SetPoint("BOTTOM", 0, 8)
     scroll:SetFrameLevel(page:GetFrameLevel() + 1)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(1, 1)
@@ -110,32 +109,26 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
     local cards, listCard = {}, nil
     local count = 0
 
-    local function columnWidth()
-        local width = page:GetWidth()
-        if count == 0 or not (width and width > 0) then
-            return 0
-        end
-        return math.floor(math.min(width * 0.52, 380 * Widgets.textScale()))
-    end
-
-    -- The cards take the left side when there are professions; the picture fills what is left.
-    local function fit()
+    -- Room on both sides for the scroll bar, so the cards stay centred. A page not yet laid out
+    -- reports no size, and gets the default one.
+    local function pageSize()
         local width, height = page:GetWidth(), page:GetHeight()
         if not (width and height and width > 0 and height > 0) then
-            return
+            width, height = 760, 460
         end
-        local column = columnWidth()
-        if column > 0 then
-            scroll:SetWidth(column - 30)
-            content:SetWidth(column - 30)
-        end
+        return width, height, width - 56
+    end
+
+    local function fit()
+        local width, height, available = pageSize()
+        local side, area = ns.Layout.cover(width, height, count > 0 and content:GetHeight() or 0)
         scroll:SetShown(count > 0)
-        local free = width - column
-        local side = math.max(1, math.min(free, height) - 24)
+        scroll:SetSize(available, math.max(area, 1))
+        content:SetWidth(available)
         holder:SetSize(side, side)
         holder:ClearAllPoints()
-        holder:SetPoint("CENTER", page, "CENTER", column / 2, 0)
-        local margin = (free - side) / 2 - 10
+        holder:SetPoint("CENTER", page, "CENTER", 0, area / 2)
+        local margin = (width - side) / 2 - 10
         local art = math.floor(math.min(margin, 160, height / 2))
         for index, pieces in ipairs(sides) do
             local direction = index == 1 and -1 or 1
@@ -151,7 +144,7 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
             end
         end
         if scroll.ScrollBar then
-            scroll.ScrollBar:SetShown(count > 0 and content:GetHeight() > height - 16)
+            scroll.ScrollBar:SetShown(count > 0 and content:GetHeight() > area)
         end
     end
 
@@ -168,10 +161,10 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
     end
 
     -- Fills the action lines of a card and returns the height they need.
-    local function setActions(card, actions, top, scale)
+    local function setActions(card, actions, top, scale, cardWidth)
         local used = 0
-        -- What the column leaves beside the icon, so long lines wrap and the card grows with them.
-        local labelWidth = columnWidth() - 30 - 8 - 4 - 14 * scale - 6 - 4
+        -- What the card leaves beside the icon, so long lines wrap and the card grows with them.
+        local labelWidth = cardWidth - 8 - 4 - 14 * scale - 6 - 4
         for index, action in ipairs(actions) do
             local button = card.actions[index]
             if not button then
@@ -180,9 +173,7 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
             end
             button.icon:SetSize(14 * scale, 14 * scale)
             button.icon:SetTexture(action.icon)
-            if labelWidth > 0 then
-                button.label:SetWidth(labelWidth)
-            end
+            button.label:SetWidth(labelWidth)
             button.label:SetText(action.text)
             button.run = action.run
             local height = math.max(ACTION_HEIGHT * scale, (button.label:GetStringHeight() or 0) + 6)
@@ -198,19 +189,21 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
         return used
     end
 
-    local function place(card, top, height)
+    local function place(card, left, top, width, height)
         card:ClearAllPoints()
-        card:SetPoint("TOPLEFT", 0, -top)
-        card:SetPoint("TOPRIGHT", 0, -top)
-        card:SetHeight(height)
+        card:SetPoint("TOPLEFT", left, -top)
+        card:SetSize(width, height)
         card:Show()
-        return top + height + GAP
     end
 
     page.update = function(professions)
         professions = professions or app.professions
         count = #professions
         local scale = Widgets.textScale()
+        local _, _, available = pageSize()
+        local columns, cardWidth = ns.Layout.cards(available, count, scale, GAP)
+        local gridWidth = columns * cardWidth + (columns - 1) * GAP
+        local gridLeft = math.floor((available - gridWidth) / 2)
         local top = 0
 
         local materials = Shopping.materials(catalog, app.character.list)
@@ -226,38 +219,52 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
             local text = missing > 0 and L.HOME_LIST_MISSING:format(missing) or L.HOME_LIST_READY
             local height = setActions(listCard, { { icon = LIST_ICON, text = text, run = function()
                 app:showList(true)
-            end } }, 4, scale)
-            top = place(listCard, top, height + 8)
+            end } }, 4, scale, gridWidth) + 8
+            place(listCard, gridLeft, top, gridWidth, height)
+            top = top + height + GAP
         elseif listCard then
             listCard:Hide()
         end
 
-        for index, profession in ipairs(professions) do
-            local card = cards[index]
-            if not card then
-                card = createCard()
-                cards[index] = card
+        for first = 1, count, columns do
+            local last = math.min(first + columns - 1, count)
+            local heights, tallest = {}, 0
+            for index = first, last do
+                local profession = professions[index]
+                local card = cards[index]
+                if not card then
+                    card = createCard()
+                    cards[index] = card
+                end
+                card.row:SetHeight((CARD_HEIGHT - 2) * scale)
+                card.row.icon:SetSize(32 * scale, 32 * scale)
+                card.row.bar:SetHeight(14 * scale)
+                card.row.icon:SetTexture(profession.icon)
+                card.row.name:SetText(profession.name)
+                card.row.bar:SetMinMaxValues(0, math.max(profession.maxRank, 1))
+                card.row.bar:SetValue(profession.rank)
+                local bonus = profession.bonus > 0 and (" (+" .. profession.bonus .. ")") or ""
+                card.row.value:SetText(profession.rank .. bonus .. " / " .. profession.maxRank)
+                local height = CARD_HEIGHT * scale
+                heights[index] = height
+                    + setActions(card, actionLines(app, catalog, profession), height, scale, cardWidth) + 4
+                tallest = math.max(tallest, heights[index])
             end
-            card.row:SetHeight((CARD_HEIGHT - 2) * scale)
-            card.row.icon:SetSize(32 * scale, 32 * scale)
-            card.row.bar:SetHeight(14 * scale)
-            card.row.icon:SetTexture(profession.icon)
-            card.row.name:SetText(profession.name)
-            card.row.bar:SetMinMaxValues(0, math.max(profession.maxRank, 1))
-            card.row.bar:SetValue(profession.rank)
-            local bonus = profession.bonus > 0 and (" (+" .. profession.bonus .. ")") or ""
-            card.row.value:SetText(profession.rank .. bonus .. " / " .. profession.maxRank)
-            local height = CARD_HEIGHT * scale
-            height = height + setActions(card, actionLines(app, catalog, profession), height, scale)
-            top = place(card, top, height + 4)
+            -- A shorter last row is centred under the others.
+            local rowWidth = (last - first + 1) * (cardWidth + GAP) - GAP
+            local left = math.floor((available - rowWidth) / 2)
+            for index = first, last do
+                place(cards[index], left + (index - first) * (cardWidth + GAP), top, cardWidth, tallest)
+            end
+            top = top + tallest + GAP
         end
         for index = count + 1, #cards do
             cards[index]:Hide()
         end
-        content:SetHeight(math.max(top, 1))
+        content:SetHeight(math.max(top - GAP, 1))
         fit()
     end
-    -- A new width changes how lines wrap, so the cards are laid out again.
+    -- A new size moves the cards to other columns and changes how lines wrap.
     page:SetScript("OnSizeChanged", function()
         page.update()
     end)

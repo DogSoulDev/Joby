@@ -47,7 +47,8 @@ fabrica.
 
 ### Inicio
 
-Lo que te queda por hacer, de un vistazo. Cada profesión tiene su tarjeta con accesos directos: el
+Lo que te queda por hacer, de un vistazo: la portada de Joby y, debajo, una tarjeta por profesión
+(en una, dos o tres columnas según el ancho) con accesos directos: el
 siguiente rango que te toca, las recetas que **ya puedes aprender** en un instructor, la ventana de
 la profesión que falta por abrir o dónde recolectar. También resume tu lista de la compra.
 

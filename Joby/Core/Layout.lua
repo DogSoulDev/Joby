@@ -50,6 +50,21 @@ function Layout.size(saved, screenWidth, screenHeight, scale, compact, text)
     return clamp(wanted.width, minWidth, maxWidth), clamp(wanted.height, minHeight, maxHeight)
 end
 
+-- Cards of the home page: as many columns as stay readable, never more than three.
+function Layout.cards(width, count, text, gap)
+    text = text or 1
+    local columns = clamp(math.floor((width + gap) / (220 * text + gap)), 1, math.max(1, math.min(count, 3)))
+    local cardWidth = math.floor((width - (columns - 1) * gap) / columns)
+    return columns, math.min(cardWidth, math.floor(340 * text))
+end
+
+-- The picture of the home page sits above the cards and keeps at least half of the height; cards
+-- that do not fit below it scroll. Returns its side and the height left to the cards.
+function Layout.cover(width, height, cardsHeight)
+    local area = math.min(cardsHeight, math.floor(height / 2) - 16)
+    return math.max(1, math.min(width - 24, height - area - 24)), math.max(0, area)
+end
+
 -- Width of the list beside the map, growing with the window and the lettering.
 function Layout.sidePanel(pageWidth, text)
     text = text or 1
