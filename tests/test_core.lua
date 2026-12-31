@@ -116,6 +116,28 @@ assert(evaluate(11).cost == nil, "recipe cycles must end")
 market[4] = 7
 assert(evaluate(11).cost == 7)
 
+-- Repairing starts the saved data over, keeping the favourites, and reloads.
+local reloads = 0
+game.reload = function()
+    reloads = reloads + 1
+end
+local settings = ns.Config.sanitize({ view = "compact", locked = true })
+local kept = ns.Config.sanitizeCharacter({ known = { [5] = true }, favorites = { [7] = true } })
+ns.App.new(settings, game, view, kept):repair()
+assert(reloads == 1 and settings.repaired and settings.view == "expanded" and not settings.locked)
+assert(next(settings.prices) == nil and next(settings.discovered.recipes) == nil)
+assert(kept.favorites[7] and not kept.known[5])
+assert(not ns.Config.sanitize(settings).repaired, "reported only once")
+
+-- What an item is good for, and dungeons from easiest to hardest.
+data.recipes[10].i = { 4 }
+data.dungeons = { [1] = { n = "b", l = 30 }, [2] = { n = "a", l = 10 }, [3] = { n = "a", l = 30 } }
+local fresh = ns.Catalog.new({ get = function(section) return data[section] or {} end })
+assert(fresh:teaches(4) == 10 and fresh:teaches(1) == nil)
+assert(fresh:usedBy(1)[1] == 197 and #fresh:usedBy(1) == 1 and #fresh:usedBy(99) == 0)
+local order = fresh:dungeons()
+assert(order[1].id == 2 and order[2].id == 3 and order[3].id == 1)
+
 -- A damaged data block must not take the rest of its section with it.
 local dataNs = support.load({ "Joby/Core/Data.lua" })
 dataNs.Data.add("items", function() error("damaged") end)

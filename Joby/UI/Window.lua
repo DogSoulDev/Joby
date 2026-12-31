@@ -11,6 +11,7 @@ local FRAME_NAME = "JobyWindow"
 local TABS = {
     { key = "home", text = L.TAB_HOME },
     { key = "map", text = L.TAB_MAP },
+    { key = "dungeons", text = L.TAB_DUNGEONS },
     { key = "info", text = L.TAB_INFO },
     { key = "recipes", text = L.TAB_RECIPES },
     { key = "thanks", text = L.TAB_THANKS },

@@ -20,7 +20,11 @@ TABLES = {
     "SpellName": ("ID", "Name_lang"),
     "ItemSparse": ("ID", "Display_lang", "SellPrice", "BuyPrice", "VendorStackCount",
                    "OverallQualityID", "ItemLevel"),
+    "Map": ("ID", "MapName_lang"),
+    "UiMap": ("ID", "Name_lang"),
 }
+# Tables with fewer rows than the usual sanity limit.
+SMALL_TABLES = {"Map": 40, "UiMap": 40}
 
 FOREVER_URLS = (
     "https://codeload.github.com/foreverfraddons/forever-db/zip/refs/heads/main",
@@ -58,12 +62,12 @@ def fetch(path, urls, check, report):
     raise LookupError("no copy of %s available" % path.name)
 
 
-def _check_table(columns):
+def _check_table(columns, minimum=100):
     def check(data):
         rows = csv.reader(io.StringIO(data.decode("utf-8-sig")))
         header = next(rows)
         missing = [column for column in columns if column not in header]
-        if missing or sum(1 for _ in rows) < 100:
+        if missing or sum(1 for _ in rows) < minimum:
             raise ValueError("unexpected table, missing columns %s" % missing)
     return check
 
@@ -80,7 +84,8 @@ def official(cache, report):
         build = _latest_build(builds.read_bytes())
         for table, columns in TABLES.items():
             url = WAGO_TABLE.format(table=table, build=build)
-            fetch(root / build / (table + ".csv"), [url], _check_table(columns), report)
+            check = _check_table(columns, SMALL_TABLES.get(table, 100))
+            fetch(root / build / (table + ".csv"), [url], check, report)
         return root / build
     except LookupError as error:
         report.append(str(error))

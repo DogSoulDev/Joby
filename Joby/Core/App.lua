@@ -153,10 +153,28 @@ function App:onProfessionsChanged()
     self:render()
 end
 
-function App:refresh()
-    self:loadProfessions()
-    self:detectKnown()
-    self:render()
+-- For a broken installation of saved data: everything but the favourites starts over and
+-- the interface reloads, which reads the addon's files again.
+function App:repair()
+    local settings, character = self.settings, self.character
+    -- Emptied rather than replaced: the price service holds on to this table.
+    local prices = settings.prices or {}
+    for key in pairs(prices) do
+        prices[key] = nil
+    end
+    for key in pairs(settings) do
+        settings[key] = nil
+    end
+    for key, value in pairs(ns.Config.sanitize()) do
+        settings[key] = value
+    end
+    settings.prices, settings.discovered = prices, ns.Config.sanitizeDiscovered()
+    settings.repaired = true
+    local favorites = character.favorites
+    for key, value in pairs(ns.Config.sanitizeCharacter({ favorites = favorites })) do
+        character[key] = value
+    end
+    self.game.reload()
 end
 
 function App:onSpellsChanged()

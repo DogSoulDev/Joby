@@ -119,6 +119,9 @@ function InfoPage.create(parent, app, catalog)
                 onClick = function()
                     app:showOnMap({ item = id })
                 end,
+                share = function()
+                    Browser.shareItem(id, catalog:item(id).n)
+                end,
             }
         end
 

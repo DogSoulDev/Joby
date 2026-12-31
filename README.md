@@ -10,17 +10,24 @@ Created by Sentsumoto Inspotify, guild Haribo Boys.
 Both the compact and expanded views can be resized from the bottom right corner; list rows grow to
 show their full text and the map panel follows the window width.
 
-- **Inicio**: the cover picture (`assets\cover.jpg`; run `tools\build_art.ps1` after changing it).
+- **Inicio**: the cover picture (`assets\cover.jpg`; run `tools\build_art.ps1` after changing it),
+  framed with the game's stone, gryphons and Alliance crest when there is room beside it.
 - **Mapa**: materials, trainers and profession quests of each of your professions, drawn on the
-  game's own maps with your position. Click a result to see every known spot.
+  game's own maps with your position. Click a result to see every known spot; the zone name and
+  coordinates are written over the map.
+- **Dungeon**: dungeons and raids with their entrance on the zone map and only what matters to
+  professions: recipes and materials from bosses and enemies, skinning, gathering, trainers and
+  quest rewards. The client ships no dungeon interior maps, so none are shown.
 - **Info**: cost, sale price, profit and verdict of every recipe, "craft or buy", disenchant
   results, favourites and sorting by gold, savings or skill points. "Actualizar precios" reads
   the auction house once (it must be open; the server allows one full scan every 15 minutes).
   Joby never buys, bids or posts. Auctionator prices are used as a fallback when installed.
 - **Recetas**: missing, known and all recipes, where to get them, click to see it on the map,
   and share to chat (button or Shift+click; the message is only typed, you decide to send it).
-- **Gracias**: creator and guild, plus "Actualizar" to read professions and recipes from the game
-  again (it does not download addon versions).
+  Shared items and spells are clickable game links; the game does not allow web links.
+- **Gracias**: creator and guild, plus "Actualizar", which repairs a misbehaving Joby: after
+  confirming, saved data starts over (favourites are kept), the interface reloads and Joby says
+  whether its data files loaded. It cannot restore damaged files; reinstall the addon for that.
 
 Known recipes are detected automatically from the spellbook. If the game reports none for a
 profession, Joby asks to open that profession window once.

@@ -41,7 +41,7 @@ function MapPage.create(parent, app, catalog)
 
     local bar = Controls.professionBar(page, app)
     local mode, target, shownMap, byMap, order = "materials", nil, nil, {}, {}
-    local lastSkill, lastRequest, lastList
+    local lastSkill, lastRequest, lastList, focus
     local render
 
     local panel = CreateFrame("Frame", nil, page)
@@ -145,7 +145,7 @@ function MapPage.create(parent, app, catalog)
     end
 
     local function open(new)
-        target = new
+        target, focus = new, nil
         byMap, order = pinsFor(catalog, sourcesOf())
         local here = C_Map.GetBestMapForUnit("player")
         shownMap = byMap[here] and here or order[1] or shownMap
@@ -212,6 +212,8 @@ function MapPage.create(parent, app, catalog)
                 line.tooltip = { line.text, line.sub, line.reliability }
                 line.onClick = line.location and function()
                     shownMap = line.location.map
+                    local entity = catalog:entity(line.key)
+                    focus = { map = shownMap, title = entity.n, detail = Format.coords(line.location) }
                     render()
                 end
                 entries[#entries + 1] = line
@@ -228,7 +230,12 @@ function MapPage.create(parent, app, catalog)
         local name = shownMap and catalog:mapName(shownMap)
         local mapInfo = not name and shownMap and C_Map.GetMapInfo and C_Map.GetMapInfo(shownMap)
         zone:OverrideText(name or mapInfo and mapInfo.name or L.ZONE)
-        canvas:show(shownMap, target and byMap[shownMap] or {})
+        local pins = target and byMap[shownMap] or {}
+        local point = focus and focus.map == shownMap and focus or pins[1]
+        canvas:show(shownMap, pins, {
+            title = name or mapInfo and mapInfo.name,
+            sub = point and (point.title .. " · " .. point.detail),
+        })
     end
 
     page.update = render

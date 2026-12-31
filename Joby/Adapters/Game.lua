@@ -154,6 +154,32 @@ function Game.externalPrice(itemId)
     end
 end
 
+-- Asks the client for an item before its link is needed.
+function Game.loadItem(itemId)
+    C_Item.RequestLoadItemDataByID(itemId)
+end
+
+-- Real game links, the only kind other players can click. Nil while unknown to the client.
+function Game.itemLink(itemId)
+    local ok, _, link = pcall(C_Item.GetItemInfo, itemId)
+    if ok and link then
+        return link
+    end
+    Game.loadItem(itemId)
+end
+
+function Game.spellLink(spellId)
+    local api = C_Spell
+    if api and api.GetSpellLink then
+        local ok, link = pcall(api.GetSpellLink, spellId)
+        return ok and link or nil
+    end
+end
+
+function Game.reload()
+    ReloadUI()
+end
+
 -- Only writes into the chat box: the player decides whether to send it.
 function Game.writeChat(text)
     if #text > 255 then

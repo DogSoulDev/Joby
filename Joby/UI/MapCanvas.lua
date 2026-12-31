@@ -60,6 +60,28 @@ function MapCanvas.new(parent)
     self.player:SetSize(28, 28)
     self.player:SetTexture("Interface\\Minimap\\MinimapArrow")
 
+    -- Zone name and coordinates over the map, lettered like the game's zone banners.
+    local banner = CreateFrame("Frame", nil, self.sheet)
+    banner:SetFrameLevel(self.sheet:GetFrameLevel() + 4)
+    banner:SetPoint("TOPLEFT")
+    banner:SetPoint("TOPRIGHT")
+    banner:SetHeight(48)
+    local shade = banner:CreateTexture(nil, "BACKGROUND")
+    shade:SetAllPoints()
+    shade:SetColorTexture(0, 0, 0, 0.55)
+    self.banner = banner
+    local function line(font, anchor, relativePoint, y)
+        local label = Widgets.text(banner, font)
+        label:SetPoint("TOPLEFT", anchor, relativePoint, 0, y)
+        label:SetPoint("TOPRIGHT", anchor, relativePoint == "TOPLEFT" and "TOPRIGHT" or "BOTTOMRIGHT", 0, y)
+        label:SetShadowColor(0, 0, 0, 1)
+        label:SetShadowOffset(2, -2)
+        return label
+    end
+    self.title = line("GameFontNormalHuge", banner, "TOPLEFT", -6)
+    self.subtitle = line("GameFontHighlight", self.title, "BOTTOMLEFT", -2)
+    self.subtitle:SetTextColor(0.1, 1, 0.1)
+
     self.frame:SetScript("OnSizeChanged", function()
         self:draw()
     end)
@@ -177,7 +199,10 @@ function MapCanvas:draw()
     self:movePlayer()
 end
 
-function MapCanvas:show(uiMap, pins)
+function MapCanvas:show(uiMap, pins, caption)
     self.map, self.pins = uiMap, pins
+    self.title:SetText(caption and caption.title or "")
+    self.subtitle:SetText(caption and caption.sub or "")
+    self.banner:SetShown(caption ~= nil and caption.title ~= nil)
     self:draw()
 end

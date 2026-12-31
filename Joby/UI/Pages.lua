@@ -149,39 +149,61 @@ local function createThanks(parent, app)
     emblem:SetTexture("Interface\\Timer\\Alliance-Logo")
     previous = emblem
 
-    local message = add("GameFontNormal", L.THANKS_MESSAGE, 8)
+    local message = add("GameFontNormalLarge", L.THANKS_MESSAGE, 8)
     message:SetWidth(280)
     wrapped[#wrapped + 1] = message
 
-    local button = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
-    button:SetSize(130, 24)
+    local confirm = Widgets.confirm(page, L.REPAIR_CONFIRM, function()
+        app:repair()
+    end)
+    local button = Widgets.button(content, L.REFRESH, 130, function()
+        confirm:Show()
+    end)
     button:SetPoint("TOP", message, "BOTTOM", 0, -14)
-    button:SetText(L.REFRESH)
     previous = button
 
     local status = add("GameFontHighlightSmall", L.REFRESH_HINT, 6)
     status:SetWidth(280)
     wrapped[#wrapped + 1] = status
-    button:SetScript("OnClick", function()
-        app:refresh()
-        status:SetText(L.REFRESH_DONE)
-    end)
 
     page.update = function()
-        status:SetText(L.REFRESH_HINT)
+        confirm:Hide()
     end
     return page
 end
 
--- Cover picture, as large as the window allows while staying square.
+-- Cover picture, as large as the window allows while staying square, framed by the
+-- game's own stone, gryphons and Alliance crest.
 local function createHome(parent)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
 
+    local stone = page:CreateTexture(nil, "BACKGROUND")
+    stone:SetPoint("TOPLEFT", 3, -3)
+    stone:SetPoint("BOTTOMRIGHT", -3, 3)
+    stone:SetTexture("Interface\\FrameGeneral\\UI-Background-Rock", "REPEAT", "REPEAT")
+    stone:SetHorizTile(true)
+    stone:SetVertTile(true)
+    stone:SetVertexColor(0.85, 0.7, 0.55)
+
+    local sides = {}
+    for index, corner in ipairs({ "BOTTOMLEFT", "BOTTOMRIGHT" }) do
+        local gryphon = page:CreateTexture(nil, "ARTWORK")
+        gryphon:SetTexture("Interface\\MainMenuBar\\UI-MainMenuBar-EndCap-Human")
+        gryphon:SetPoint(corner, index == 1 and 4 or -4, 4)
+        if index == 2 then
+            gryphon:SetTexCoord(1, 0, 0, 1)
+        end
+        local crest = page:CreateTexture(nil, "ARTWORK")
+        crest:SetTexture("Interface\\Timer\\Alliance-Logo")
+        sides[index] = { gryphon = gryphon, crest = crest }
+    end
+
     local holder = CreateFrame("Frame", nil, page)
     holder:SetFrameLevel(page:GetFrameLevel() + 1)
     holder:SetPoint("CENTER")
-    Widgets.inset(page, holder)
+    local inset = Widgets.inset(page, holder)
+    inset:SetFrameLevel(page:GetFrameLevel() + 1)
 
     local cover = holder:CreateTexture(nil, "ARTWORK")
     cover:SetAllPoints()
@@ -189,9 +211,24 @@ local function createHome(parent)
 
     local function fit()
         local width, height = page:GetWidth(), page:GetHeight()
-        if width and height and width > 0 and height > 0 then
-            local side = math.max(1, math.min(width, height) - 12)
-            holder:SetSize(side, side)
+        if not (width and height and width > 0 and height > 0) then
+            return
+        end
+        local side = math.max(1, math.min(width, height) - 24)
+        holder:SetSize(side, side)
+        local margin = (width - side) / 2 - 10
+        local art = math.floor(math.min(margin, 160, height / 2))
+        for index, pieces in ipairs(sides) do
+            local direction = index == 1 and -1 or 1
+            pieces.gryphon:SetShown(art >= 48)
+            pieces.crest:SetShown(art >= 48)
+            if art >= 48 then
+                pieces.gryphon:SetSize(art, art)
+                pieces.crest:SetSize(art * 0.75, art * 0.75)
+                pieces.crest:ClearAllPoints()
+                -- Centred in the free space beside the picture.
+                pieces.crest:SetPoint("CENTER", page, "CENTER", direction * (width + side) / 4, height / 5)
+            end
         end
     end
     page:SetScript("OnSizeChanged", fit)
@@ -213,6 +250,7 @@ function Pages.create(parent, app)
         compact = createCompact(parent),
         home = createHome(parent),
         map = ns.MapPage.create(parent, app, catalog),
+        dungeons = ns.DungeonPage.create(parent, app, catalog),
         info = ns.InfoPage.create(parent, app, catalog),
         recipes = ns.RecipesPage.create(parent, app, catalog),
         thanks = createThanks(parent, app),

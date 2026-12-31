@@ -209,6 +209,56 @@ function Catalog:disenchantedFrom(materialId)
     return list
 end
 
+-- Dungeons and raids, easiest first.
+function Catalog:dungeons()
+    local list = {}
+    for id, dungeon in pairs(self:section("dungeons")) do
+        list[#list + 1] = { id = id, dungeon = dungeon }
+    end
+    table.sort(list, function(a, b)
+        if a.dungeon.l ~= b.dungeon.l then
+            return a.dungeon.l < b.dungeon.l
+        end
+        return a.dungeon.n < b.dungeon.n
+    end)
+    return list
+end
+
+local function itemIndex(self)
+    local index = self:derived().uses
+    if not index then
+        index = { teaches = {}, usedBy = {} }
+        for id, recipe in pairs(self:section("recipes")) do
+            for _, itemId in ipairs(recipe.i or {}) do
+                index.teaches[itemId] = id
+            end
+            local reagents = recipe.re or {}
+            for position = 1, #reagents, 2 do
+                local skills = index.usedBy[reagents[position]] or {}
+                skills[recipe.s] = true
+                index.usedBy[reagents[position]] = skills
+            end
+        end
+        self.cache.uses = index
+    end
+    return index
+end
+
+-- The recipe an item teaches, if any.
+function Catalog:teaches(itemId)
+    return itemIndex(self).teaches[itemId]
+end
+
+-- Professions that consume the item, as a sorted list of skill lines.
+function Catalog:usedBy(itemId)
+    local list = {}
+    for skill in pairs(itemIndex(self).usedBy[itemId] or {}) do
+        list[#list + 1] = skill
+    end
+    table.sort(list)
+    return list
+end
+
 local function add(list, kind, key, extra)
     extra = extra or {}
     extra.kind, extra.key = kind, key

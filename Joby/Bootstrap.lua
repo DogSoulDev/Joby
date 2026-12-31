@@ -8,6 +8,19 @@ local function learn(found)
     ns.Data.extend("recipes", found.recipes)
 end
 
+-- After a repair, tell the player whether every data file loaded.
+local function reportRepair()
+    local message = ns.L.REPAIR_DONE
+    for _, section in ipairs({ "recipes", "items", "npcs", "objects", "quests", "maps", "dungeons" }) do
+        if not next(ns.Data.get(section)) then
+            message = ns.L.REPAIR_BROKEN
+        end
+    end
+    print("|cffffd100" .. message .. "|r")
+end
+
+local repaired
+
 frame:RegisterEvent("ADDON_LOADED")
 frame:SetScript("OnEvent", function(self, event, arg1)
     if event == "ADDON_LOADED" then
@@ -15,6 +28,7 @@ frame:SetScript("OnEvent", function(self, event, arg1)
             return
         end
         self:UnregisterEvent("ADDON_LOADED")
+        repaired = type(JobyDB) == "table" and JobyDB.repaired == true
         local prices = ns.Config.sanitizePrices(type(JobyDB) == "table" and JobyDB.prices)
         local discovered = ns.Config.sanitizeDiscovered(type(JobyDB) == "table" and JobyDB.discovered)
         JobyDB = ns.Config.sanitize(JobyDB)
@@ -28,6 +42,9 @@ frame:SetScript("OnEvent", function(self, event, arg1)
         self:RegisterEvent("DISPLAY_SIZE_CHANGED")
         self:RegisterEvent("UI_SCALE_CHANGED")
         app:start()
+        if repaired then
+            reportRepair()
+        end
     elseif event == "SKILL_LINES_CHANGED" then
         app:onProfessionsChanged()
     elseif event == "SPELLS_CHANGED" or event == "NEW_RECIPE_LEARNED" then

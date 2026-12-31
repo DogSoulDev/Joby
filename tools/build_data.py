@@ -46,7 +46,11 @@ MAX_MAPS = 3
 MAX_POINTS = 24
 CHUNK = 200
 NOTICES = ("LICENSE-DATA.txt", "LICENSE-AllTheThings.txt", "LICENSE-pfQuest.txt", "LICENSE-DropTables.txt")
-MINIMUMS = {"recipes": 1500, "items": 2000, "npcs": 1000, "objects": 50, "maps": 30}
+MINIMUMS = {"recipes": 1500, "items": 2000, "npcs": 1000, "objects": 50, "maps": 30, "dungeons": 20}
+RECIPE_CLASS = 9
+# Rarer drops from ordinary dungeon enemies are world drops, not worth a visit.
+MIN_TRASH_CHANCE = 1
+MAX_DUNGEON_ITEMS = 40
 
 
 class Database:
@@ -103,7 +107,7 @@ class Builder:
         if ui_map not in self.maps:
             row = self.db.row("uimap", ui_map)
             fallback = row[1] if row is not None and not isinstance(row, str) else row
-            name = self.db.name("uimap", ui_map, fallback)
+            name = self.db.name("uimap", ui_map, fallback) or self.official.zone_names.get(ui_map)
             if not name:
                 return None
             self.maps[ui_map] = name
@@ -438,16 +442,146 @@ class Builder:
             loot[loot_id] = results
         return rules, loot
 
+    # --- dungeons and raids: only what matters to professions ---
+
+    def instance_spawns(self):
+        """Instance id -> keys ("c12", "o34") of what spawns inside."""
+        table = self.db.full.spw if self.db.full.spw is not None else self.db.core.spw
+        found = {}
+        for key, spawns in table.items():
+            for spawn in array(spawns):
+                if spawn[1] in self.instances:
+                    found.setdefault(spawn[1], set()).add(key)
+        return found
+
+    def chances(self, table, item_id):
+        return {source: round(chance / 100, 1) for source, chance in pairs_of(self.db.row(table, item_id))}
+
+    def boss_name(self, boss, npc_ids):
+        names = []
+        for npc_id in npc_ids:
+            row = self.db.row("npc", npc_id)
+            name = self.db.name("npc", npc_id, row[1] if row is not None else None)
+            if name and name not in names:
+                names.append(name)
+        if not names and boss.e:
+            encounter = self.db.core.enc[boss.e]
+            names = [encounter[1]] if encounter is not None else []
+        return " / ".join(names)
+
+    def profession_items(self):
+        """Items that teach a recipe and items a recipe consumes."""
+        wanted = set()
+        for recipe in self.recipes.values():
+            wanted.update(recipe.get("i", ()))
+            wanted.update(recipe.get("re", ())[::2])
+        return wanted
+
+    def relevant(self, item_id, wanted):
+        if item_id in wanted:
+            return True
+        row = self.db.row("item", item_id)
+        return row is not None and row[5] == RECIPE_CLASS and self.item(item_id) is not None
+
+    def build_dungeons(self):
+        wanted = self.profession_items()
+        rewards = self.index_rewards()
+        quest_items = {}
+        for item_id, quests in rewards.items():
+            if item_id in wanted:
+                for quest_id in quests:
+                    quest_items.setdefault(quest_id, []).append(item_id)
+        drops = {item_id: self.chances("drop", item_id) for item_id in wanted}
+        chests = {item_id: self.chances("odrop", item_id) for item_id in wanted}
+        skins = {item_id: self.chances("skin", item_id) for item_id in wanted}
+        trainers = {npc for recipe in self.recipes.values() for npc in recipe.get("t", ())}
+        spawns = self.instance_spawns()
+        dungeons = {}
+        for instance_id, instance in self.instances.items():
+            entry = {"n": self.official.map_names.get(instance_id)
+                     or self.db.name("map", instance_id, instance.n), "l": instance.lv or 0}
+            if instance.raid:
+                entry["raid"] = True
+            entrances = array(instance.x)
+            points = []
+            for index in range(0, len(entrances) - 2, 3):
+                if self.map_name(entrances[index]):
+                    points += entrances[index:index + 3]
+            if points:
+                entry["x"] = points
+
+            bosses, boss_npcs = [], set()
+            for _, boss in sorted(instance.b.items()) if instance.b is not None else []:
+                npc_ids = array(boss.n)
+                boss_npcs.update(npc_ids)
+                name = self.boss_name(boss, npc_ids)
+                if not name:
+                    continue
+                loot = []
+                for item_id in array(boss.i):
+                    if self.relevant(item_id, wanted):
+                        known = drops.get(item_id) or self.chances("drop", item_id)
+                        chance = max([known.get(npc, 0) for npc in npc_ids] or [0])
+                        # A zero marks a shared loot pool nobody has seen this boss drop.
+                        if chance > 0 and self.item(item_id):
+                            loot += [item_id, chance]
+                bosses.append({"n": name, "i": loot} if loot else {"n": name})
+            if bosses:
+                entry["b"] = bosses
+
+            inside = spawns.get(instance_id, set())
+            npcs = {int(key[1:]) for key in inside if key[0] == "c"}
+            objects = {int(key[1:]) for key in inside if key[0] == "o"}
+            trash, skinned = {}, {}
+            for item_id in wanted:
+                found = [chance for npc, chance in drops[item_id].items()
+                         if npc in npcs and npc not in boss_npcs]
+                found += [chance for chest, chance in chests[item_id].items() if chest in objects]
+                if found and max(found) >= MIN_TRASH_CHANCE:
+                    trash[item_id] = max(found)
+                found = [chance for npc, chance in skins[item_id].items() if npc in npcs]
+                if found:
+                    skinned[item_id] = max(found)
+            for field, found in (("t", trash), ("s", skinned)):
+                # Recipes first: they are the reason to come back.
+                ordered = sorted(found, key=lambda i: (self.db.row("item", i) is None
+                                                       or self.db.row("item", i)[5] != RECIPE_CLASS,
+                                                       -found[i], i))
+                listed = [value for i in ordered[:MAX_DUNGEON_ITEMS] if self.item(i)
+                          for value in (i, found[i])]
+                if listed:
+                    entry[field] = listed
+
+            nodes = {}
+            for object_id in sorted(objects):
+                node = self.db.row("gnode", object_id)
+                if node is not None and node.k in ("h", "m", "f") and self.object(object_id):
+                    nodes.setdefault(self.objects[object_id]["n"], object_id)
+            if nodes:
+                entry["g"] = sorted(nodes.values())
+            teachers = sorted(npc for npc in npcs & trainers if self.friendly_npc(npc))
+            if teachers:
+                entry["tr"] = teachers
+            quests = [[quest_id, item_id] for quest_id in array(instance.q) if quest_id in quest_items
+                      and self.quest(quest_id) for item_id in sorted(quest_items[quest_id])
+                      if self.item(item_id)]
+            if quests:
+                entry["q"] = quests
+            dungeons[instance_id] = entry
+        return dungeons
+
     def build(self):
         self.index_nodes()
         self.build_recipes()
         self.build_client_recipes()
         rules, loot = self.build_disenchant()
         self.build_quests()
+        dungeons = self.build_dungeons()
         for entry in self.items.values():
             entry.pop("_done", None)
         return {"recipes": self.recipes, "items": self.items, "npcs": self.npcs, "objects": self.objects,
-                "quests": self.quests, "maps": self.maps, "deRules": dict(enumerate(rules, 1)), "deLoot": loot}
+                "quests": self.quests, "maps": self.maps, "deRules": dict(enumerate(rules, 1)), "deLoot": loot,
+                "dungeons": dungeons}
 
 
 def lua_value(value):

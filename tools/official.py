@@ -33,6 +33,8 @@ class Official:
                 self.recipes[spell]["m"] = int(row["EffectItemType"])
                 self.recipes[spell]["c"] = max(1, int(float(row["EffectBasePointsF"])))
         self.spell_names = {int(row["ID"]): row["Name_lang"] for row in _rows(folder, "SpellName")}
+        self.map_names = {int(row["ID"]): row["MapName_lang"] for row in _rows(folder, "Map")}
+        self.zone_names = {int(row["ID"]): row["Name_lang"] for row in _rows(folder, "UiMap")}
         for row in _rows(folder, "ItemSparse"):
             stack = max(1, int(row["VendorStackCount"]))
             self.items[int(row["ID"])] = {
