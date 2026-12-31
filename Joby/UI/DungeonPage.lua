@@ -12,6 +12,8 @@ local BOSS_ICON = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 local GREEN, GREY, ORANGE = "ff20ff20", "ff9d9d9d", "ffff8000"
 
 local LEVEL_BANDS = { { 10, 24 }, { 25, 39 }, { 40, 54 }, { 55, 60 } }
+-- Orgrimmar, Thunder Bluff and Undercity.
+local HORDE_CITIES = { [1454] = true, [1456] = true, [1458] = true }
 
 local function skillNames(skills)
     local names = {}
@@ -420,7 +422,12 @@ function DungeonPage.create(parent, app, catalog)
     end
 
     local function zone(dungeon)
-        return dungeon.x and catalog:mapName(dungeon.x[1]) or nil
+        local map = dungeon.x and dungeon.x[1]
+        local name = map and catalog:mapName(map)
+        if name and HORDE_CITIES[map] then
+            return string.format(L.HORDE_CITY, name)
+        end
+        return name
     end
 
     local function kindText(dungeon)

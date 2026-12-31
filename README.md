@@ -10,7 +10,7 @@ Created by Sentsumoto Inspotify, guild Haribo Boys.
 Both the compact and expanded views can be resized from the bottom right corner; list rows grow to
 show their full text and the map panel follows the window width.
 
-- **Inicio**: the cover picture (`assets\cover.jpg`; run `tools\build_art.ps1` after changing it),
+- **Inicio**: the cover picture (`assets\cover.png`; run `tools\build_art.ps1` after changing it),
   framed with the game's stone, gryphons and Alliance crest when there is room beside it.
 - **Mapa**: materials, trainers and profession quests of each of your professions, drawn on the
   game's own maps with your position. Click a result to see every known spot; the zone name and

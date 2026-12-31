@@ -135,6 +135,7 @@ local L = {
     YOURS = "Te sirve",
     ALSO_INSIDE = "Además, dentro",
     ENTRANCES = "Entradas",
+    HORDE_CITY = "%s (ciudad de la Horda)",
     MATERIAL_OF = "Material de %s",
 
     SKILL_129 = "Primeros auxilios",

@@ -38,6 +38,8 @@ cMaNGOS classic database, https://github.com/cmangos/classic-db, licensed under 
 GNU General Public License v3.0.
 """
 
+# Durotar, Mulgore, Orgrimmar, Thunder Bluff and Undercity.
+HORDE_MAPS = {1411, 1412, 1454, 1456, 1458}
 SKILLS = {129, 164, 165, 171, 182, 185, 186, 197, 202, 333, 356, 393}
 MAX_DROPS = 8
 MAX_VENDORS = 8
@@ -168,7 +170,14 @@ class Builder:
     def friendly_npc(self, npc_id):
         """NPCs an Alliance player can talk to (vendors, trainers, quest givers)."""
         friend = self.db.row("nfac", npc_id)
-        return friend != "H" and self.npc(npc_id) is not None
+        if friend == "H":
+            return False
+        entry = self.npc(npc_id)
+        if entry is None:
+            return False
+        # Neutral on paper, but out of reach when they only stand in Horde land.
+        spots = entry.get("p")
+        return not (spots and friend != "A" and all(spot[0] in HORDE_MAPS for spot in spots))
 
     def level(self, kind, npc_id, key, seen=False):
         """Reliability of "this creature offers `key`", where kind names a classic table."""
