@@ -10,7 +10,7 @@ ns.Controls = Controls
 function Controls.professionBar(parent, app)
     local bar = CreateFrame("Frame", nil, parent)
     bar:SetPoint("TOPLEFT", 8, -6)
-    bar:SetPoint("RIGHT", -8, 0)
+    bar:SetPoint("TOPRIGHT", -8, -6)
     bar:SetHeight(30)
 
     local label = Widgets.text(bar, "GameFontNormal")

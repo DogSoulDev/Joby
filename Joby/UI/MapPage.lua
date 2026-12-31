@@ -104,6 +104,13 @@ function MapPage.create(parent, app, catalog)
     local coords = Widgets.text(page, "GameFontHighlightSmall")
     coords:SetPoint("BOTTOMLEFT", 8, 6)
 
+    page:SetScript("OnSizeChanged", function(_, width)
+        local side = ns.Layout.sidePanel(width)
+        panel:SetWidth(side)
+        modes:SetWidth(side - 86)
+        search:SetWidth(side - 12)
+    end)
+
     local elapsed = 0
     page:SetScript("OnUpdate", function(_, delta)
         elapsed = elapsed + delta

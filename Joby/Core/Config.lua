@@ -85,6 +85,7 @@ function Config.sanitize(raw)
         iconShown = boolean(raw.iconShown, true),
         iconAngle = number(raw.iconAngle, 0, 360, DEFAULT_ICON_ANGLE),
         expandedSize = size(raw.expandedSize),
+        compactSize = size(raw.compactSize),
     }
     for _, key in ipairs(POSITION_KEYS) do
         clean[key] = position(raw[key])
@@ -216,6 +217,7 @@ function Config.resetLayout(settings)
         settings[key] = nil
     end
     settings.expandedSize = nil
+    settings.compactSize = nil
     settings.scale = 1
     settings.iconAngle = DEFAULT_ICON_ANGLE
 end

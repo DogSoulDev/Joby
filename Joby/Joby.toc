@@ -2,7 +2,7 @@
 ## Title: Joby
 ## Notes: Asistente de profesiones para World of Warcraft: Forever.
 ## Author: Sentsumoto Inspotify
-## Version: 0.6.1
+## Version: 0.7.0
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
 ## SavedVariables: JobyDB
 ## SavedVariablesPerCharacter: JobyCharDB

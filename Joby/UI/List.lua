@@ -8,7 +8,9 @@ local List = {}
 List.__index = List
 ns.List = List
 
-local ROW_HEIGHT = 30
+local ROW_HEIGHT = 30 -- minimum; rows grow so that no text is ever cut off
+local SCROLL_SPACE = 16
+local PADDING, LINE_GAP = 8, 2
 local SHARE_ICON = "Interface\\ChatFrame\\UI-ChatIcon-Chat-Up"
 
 local function createRow(list)
@@ -36,7 +38,7 @@ local function createRow(list)
     row.sub = Widgets.text(row, "GameFontDisableSmall")
     for _, label in ipairs({ row.text, row.sub }) do
         label:SetJustifyH("LEFT")
-        label:SetWordWrap(false)
+        label:SetWordWrap(true)
     end
 
     row:SetScript("OnEnter", function(self)
@@ -68,7 +70,7 @@ local function createRow(list)
     return row
 end
 
-local function fill(row, entry)
+local function fill(row, entry, width)
     row.entry = entry
     row.icon:SetShown(entry.icon ~= nil)
     if entry.icon then
@@ -88,13 +90,13 @@ local function fill(row, entry)
 
     local twoLines = entry.sub ~= nil and entry.sub ~= ""
     row.text:ClearAllPoints()
-    row.text:SetPoint(twoLines and "TOPLEFT" or "LEFT", left, twoLines and -2 or 0)
-    row.text:SetPoint("RIGHT", row.right, "LEFT", -4, 0)
+    row.text:SetPoint(twoLines and "TOPLEFT" or "LEFT", left, twoLines and -PADDING / 2 or 0)
+    row.text:SetWidth(width)
     row.text:SetFontObject(entry.header and "GameFontNormal" or "GameFontHighlight")
     row.text:SetText(entry.text)
     row.sub:ClearAllPoints()
-    row.sub:SetPoint("BOTTOMLEFT", left, 2)
-    row.sub:SetPoint("RIGHT", row.right, "LEFT", -4, 0)
+    row.sub:SetPoint("TOPLEFT", row.text, "BOTTOMLEFT", 0, -LINE_GAP)
+    row.sub:SetWidth(width)
     row.sub:SetText(entry.sub or "")
     row.sub:SetShown(twoLines)
     row:Show()
@@ -104,9 +106,13 @@ function List.new(parent)
     local self = setmetatable({ rows = {}, entries = {}, offset = 0 }, List)
     self.frame = CreateFrame("Frame", nil, parent)
 
+    self.frame:SetClipsChildren(true)
+    self.measure = Widgets.text(self.frame, "GameFontHighlight")
+    self.measure:Hide()
+
     self.empty = Widgets.text(self.frame, "GameFontDisable")
     self.empty:SetPoint("TOPLEFT", 8, -10)
-    self.empty:SetPoint("RIGHT", -20, 0)
+    self.empty:SetPoint("TOPRIGHT", -20, -10)
     self.empty:SetJustifyH("LEFT")
 
     self.bar = CreateFrame("Slider", nil, self.frame)
@@ -137,39 +143,86 @@ function List.new(parent)
     return self
 end
 
-function List:visibleRows()
-    return math.max(1, math.floor((self.frame:GetHeight() or 0) / ROW_HEIGHT))
+-- Size of a text: its height when wrapped to a width, otherwise its width on one line.
+function List:textSize(font, text, width)
+    self.measure:SetFontObject(font)
+    self.measure:SetWidth(width or 0)
+    self.measure:SetText(text)
+    if width then
+        return self.measure:GetStringHeight()
+    end
+    return self.measure:GetStringWidth()
+end
+
+function List:textWidth(entry)
+    local right = 0
+    if entry.right and entry.right ~= "" then
+        right = self:textSize("GameFontHighlightSmall", entry.right)
+    end
+    local used = SCROLL_SPACE + (entry.icon and 28 or 4) + (entry.share and 28 or 4) + right + 4
+    return math.max(40, (self.frame:GetWidth() or 0) - used)
+end
+
+function List:rowHeight(entry)
+    local width = self:textWidth(entry)
+    local height = self:textSize(entry.header and "GameFontNormal" or "GameFontHighlight", entry.text, width)
+    if entry.sub and entry.sub ~= "" then
+        height = height + LINE_GAP + self:textSize("GameFontDisableSmall", entry.sub, width)
+    end
+    return math.max(ROW_HEIGHT, math.ceil(height) + PADDING)
+end
+
+-- First offset from which everything left fits in the list.
+function List:maxOffset()
+    local room = self.frame:GetHeight() or 0
+    local first = #self.entries
+    while first > 0 do
+        room = room - self:rowHeight(self.entries[first])
+        if room < 0 then
+            break
+        end
+        first = first - 1
+    end
+    return math.max(0, math.min(first, #self.entries - 1))
 end
 
 function List:clamp(offset)
-    return math.max(0, math.min(offset, #self.entries - self:visibleRows()))
+    return math.max(0, math.min(offset, self:maxOffset()))
 end
 
 function List:draw()
-    local visible = self:visibleRows()
-    self.offset = self:clamp(self.offset)
-    local scrollable = #self.entries > visible
-    self.bar:SetShown(scrollable)
+    local maximum = self:maxOffset()
+    self.offset = math.max(0, math.min(self.offset, maximum))
+    self.bar:SetShown(maximum > 0)
     -- The slider clamps its old value while the range changes; that must not move the list.
     self.drawing = true
-    self.bar:SetMinMaxValues(0, math.max(0, #self.entries - visible))
+    self.bar:SetMinMaxValues(0, maximum)
     self.bar:SetValue(self.offset)
     self.drawing = false
 
-    for index = 1, math.max(visible, #self.rows) do
-        local entry = index <= visible and self.entries[self.offset + index]
-        local row = self.rows[index]
-        if entry then
-            if not row then
-                row = createRow(self)
-                row:SetPoint("TOPLEFT", 0, -(index - 1) * ROW_HEIGHT)
-                row:SetPoint("RIGHT", -16, 0)
-                self.rows[index] = row
-            end
-            fill(row, entry)
-        elseif row then
-            row:Hide()
+    local limit = self.frame:GetHeight() or 0
+    local top, shown = 0, 0
+    for index = self.offset + 1, #self.entries do
+        local entry = self.entries[index]
+        local height = self:rowHeight(entry)
+        if shown > 0 and top + height > limit then
+            break
         end
+        shown = shown + 1
+        local row = self.rows[shown]
+        if not row then
+            row = createRow(self)
+            self.rows[shown] = row
+        end
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 0, -top)
+        row:SetPoint("TOPRIGHT", -SCROLL_SPACE, -top)
+        row:SetHeight(height)
+        fill(row, entry, self:textWidth(entry))
+        top = top + height
+    end
+    for index = shown + 1, #self.rows do
+        self.rows[index]:Hide()
     end
     self.empty:SetShown(#self.entries == 0)
 end

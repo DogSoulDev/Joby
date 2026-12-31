@@ -7,6 +7,9 @@ Created by Sentsumoto Inspotify, guild Haribo Boys.
 
 ## Features
 
+Both the compact and expanded views can be resized from the bottom right corner; list rows grow to
+show their full text and the map panel follows the window width.
+
 - **Mapa**: materials, trainers and profession quests of each of your professions, drawn on the
   game's own maps with your position. Click a result to see every known spot.
 - **Info**: cost, sale price, profit and verdict of every recipe, "craft or buy", disenchant

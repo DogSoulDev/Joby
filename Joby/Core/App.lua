@@ -253,8 +253,10 @@ function App:saveIconAngle(angle)
     self.settings.iconAngle = ns.Config.sanitize({ iconAngle = angle }).iconAngle
 end
 
-function App:saveExpandedSize(width, height)
-    self.settings.expandedSize = ns.Config.sanitize({ expandedSize = { width = width, height = height } }).expandedSize
+-- Each view remembers its own size.
+function App:saveSize(width, height)
+    local key = self.settings.view == "compact" and "compactSize" or "expandedSize"
+    self.settings[key] = ns.Config.sanitize({ [key] = { width = width, height = height } })[key]
 end
 
 function App:resetLayout()

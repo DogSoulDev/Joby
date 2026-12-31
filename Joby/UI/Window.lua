@@ -139,7 +139,7 @@ function Window.create(app)
     resize:Init(frame, Layout.bounds(screenWidth, screenHeight, app.settings.scale))
     resize:SetOnResizeStoppedCallback(function()
         savePosition()
-        app:saveExpandedSize(frame:GetWidth(), frame:GetHeight())
+        app:saveSize(frame:GetWidth(), frame:GetHeight())
     end)
 
     local function render()
@@ -155,13 +155,12 @@ function Window.create(app)
         frame:SetAlpha(settings.opacity)
 
         resize.minWidth, resize.minHeight, resize.maxWidth, resize.maxHeight =
-            Layout.bounds(width, height, settings.scale)
-        resize:SetShown(not compact)
+            Layout.bounds(width, height, settings.scale, compact)
+        local saved = compact and settings.compactSize or not compact and settings.expandedSize or nil
+        frame:SetSize(Layout.size(saved, width, height, settings.scale, compact))
         if compact then
-            frame:SetSize(Layout.COMPACT.width, Layout.COMPACT.height)
             setAtlasStates(toggle, "RedButton-Expand", "RedButton-Expand-Pressed")
         else
-            frame:SetSize(Layout.expandedSize(settings.expandedSize, width, height, settings.scale))
             setAtlasStates(toggle, "RedButton-Condense", "RedButton-Condense-Pressed")
         end
 

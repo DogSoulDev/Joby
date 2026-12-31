@@ -80,8 +80,32 @@ local methods = {
     IsShown = function(self)
         return self.shown
     end,
-    SetPoint = function(self, ...)
-        self.points = { ... }
+    SetPoint = function(self, point, ...)
+        self.points = { point, ... }
+        self.anchors = self.anchors or {}
+        self.anchors[point] = true
+        -- In game, a top or bottom corner plus a vertically centred side stretches the region.
+        local corner = false
+        for name in pairs(self.anchors) do
+            corner = corner or name:match("^TOP") ~= nil or name:match("^BOTTOM") ~= nil
+        end
+        local centred = self.anchors.LEFT or self.anchors.RIGHT
+        assert(not (corner and centred), "anchors stretch this region vertically")
+    end,
+    ClearAllPoints = function(self)
+        self.anchors = nil
+    end,
+    GetStringWidth = function(self)
+        return #(self.text or "") * 6
+    end,
+    GetStringHeight = function(self)
+        return math.max(1, math.ceil(#(self.text or "") * 6 / math.max(self.width, 1))) * 12
+    end,
+    SetWidth = function(self, width)
+        self.width = width
+    end,
+    SetHeight = function(self, height)
+        self.height = height
     end,
     GetPoint = function()
         return "CENTER", nil, "CENTER", 12, -34
@@ -528,6 +552,16 @@ search(recipe.n)
 row(recipe.n)
 
 find(function(frame) return frame.scripts.OnMouseWheel end, "list"):Fire("OnMouseWheel", -1)
+
+-- Long texts make their row taller, and rows stack without overlapping.
+local list = ns.List.new(window)
+list.frame:SetSize(200, 300)
+list:set({ { text = "short" }, { text = "long", sub = string.rep("x", 200) }, { text = "after" } })
+assert(list.rows[1].height == 30 and list.rows[2].height > 60)
+assert(list.rows[3].points[3] == -(list.rows[1].height + list.rows[2].height))
+list.frame:SetSize(200, 40)
+list:draw()
+assert(list:maxOffset() == 2 and not list.rows[2].shown, "rows that do not fit are scrolled to")
 
 window.CloseButton:Fire("OnClick")
 assert(not window:IsShown() and not icon:IsShown() and not loader.events.SKILL_LINES_CHANGED)

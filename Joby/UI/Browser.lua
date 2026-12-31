@@ -13,7 +13,7 @@ function Browser.create(parent, app, top)
 
     page.status = Widgets.text(page, "GameFontHighlightSmall")
     page.status:SetPoint("TOPLEFT", 8, -top + 18)
-    page.status:SetPoint("RIGHT", -8, 0)
+    page.status:SetPoint("TOPRIGHT", -8, -top + 18)
     page.status:SetJustifyH("LEFT")
     page.status:SetWordWrap(false)
 

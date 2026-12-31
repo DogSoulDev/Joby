@@ -27,9 +27,13 @@ assert(clean.compactPosition.x == 10000 and clean.compactPosition.extra == nil)
 assert(ns.Config.sanitize("corrupt").iconShown == true)
 
 -- The window always fits the screen, even a tiny one at a large scale.
-local width, height = ns.Layout.expandedSize({ width = 5000, height = 10 }, 1920, 1080, 1)
+local compactWidth, compactHeight = ns.Layout.size({ width = 5000, height = 10 }, 1920, 1080, 1, true)
+assert(compactWidth == 480 and compactHeight == 400, "the compact view resizes within its own limits")
+assert(ns.Layout.sidePanel(600) == 236 and ns.Layout.sidePanel(1200) == 380)
+
+local width, height = ns.Layout.size({ width = 5000, height = 10 }, 1920, 1080, 1)
 assert(width == 1200 and height == 440)
-width, height = ns.Layout.expandedSize(nil, 800, 600, 1.4)
+width, height = ns.Layout.size(nil, 800, 600, 1.4)
 assert(width == 571 and height == 428)
 
 local list = ns.Professions.build({

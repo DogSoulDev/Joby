@@ -4,9 +4,12 @@ local Layout = {}
 ns.Layout = Layout
 
 Layout.COMPACT = { width = 320, height = 420 }
-local EXPANDED_DEFAULT = { width = 780, height = 540 }
-local EXPANDED_MIN = { width = 640, height = 440 }
-local EXPANDED_MAX = { width = 1200, height = 800 }
+local COMPACT = { default = Layout.COMPACT, min = { width = 280, height = 400 }, max = { width = 480, height = 640 } }
+local EXPANDED = {
+    default = { width = 780, height = 540 },
+    min = { width = 640, height = 440 },
+    max = { width = 1200, height = 800 },
+}
 
 local function clamp(value, minimum, maximum)
     return math.max(minimum, math.min(maximum, value))
@@ -23,16 +26,22 @@ function Layout.orbit(angle, radius)
     return math.cos(radians) * radius, math.sin(radians) * radius
 end
 
--- Size limits of the expanded window, in its own (scaled) units, so it always fits the screen.
-function Layout.bounds(screenWidth, screenHeight, scale)
-    local maxWidth = math.min(EXPANDED_MAX.width, math.floor(screenWidth / scale))
-    local maxHeight = math.min(EXPANDED_MAX.height, math.floor(screenHeight / scale))
-    return math.min(EXPANDED_MIN.width, maxWidth), math.min(EXPANDED_MIN.height, maxHeight),
+-- Size limits of a view, in its own (scaled) units, so the window always fits the screen.
+function Layout.bounds(screenWidth, screenHeight, scale, compact)
+    local limits = compact and COMPACT or EXPANDED
+    local maxWidth = math.min(limits.max.width, math.floor(screenWidth / scale))
+    local maxHeight = math.min(limits.max.height, math.floor(screenHeight / scale))
+    return math.min(limits.min.width, maxWidth), math.min(limits.min.height, maxHeight),
         maxWidth, maxHeight
 end
 
-function Layout.expandedSize(saved, screenWidth, screenHeight, scale)
-    local wanted = saved or EXPANDED_DEFAULT
-    local minWidth, minHeight, maxWidth, maxHeight = Layout.bounds(screenWidth, screenHeight, scale)
+function Layout.size(saved, screenWidth, screenHeight, scale, compact)
+    local wanted = saved or (compact and COMPACT or EXPANDED).default
+    local minWidth, minHeight, maxWidth, maxHeight = Layout.bounds(screenWidth, screenHeight, scale, compact)
     return clamp(wanted.width, minWidth, maxWidth), clamp(wanted.height, minHeight, maxHeight)
+end
+
+-- Width of the list beside the map, growing with the window.
+function Layout.sidePanel(pageWidth)
+    return clamp(math.floor(pageWidth * 0.32), 236, 380)
 end

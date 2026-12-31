@@ -23,7 +23,7 @@ local function createRow(parent)
     row.bar:SetStatusBarColor(0.72, 0.5, 0.1)
     row.bar:SetHeight(14)
     row.bar:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 10, 1)
-    row.bar:SetPoint("RIGHT")
+    row.bar:SetPoint("BOTTOMRIGHT", 0, 5)
 
     local background = row.bar:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints()
@@ -44,8 +44,8 @@ local function createProfessionList(parent, top)
     header:SetPoint("TOPLEFT")
 
     local empty = Widgets.text(container, "GameFontHighlight", L.PROFESSIONS_EMPTY)
-    empty:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -10)
-    empty:SetPoint("RIGHT")
+    empty:SetPoint("TOPLEFT", 0, -28)
+    empty:SetPoint("TOPRIGHT", 0, -28)
     empty:SetJustifyH("LEFT")
 
     local rows = {}
@@ -55,8 +55,9 @@ local function createProfessionList(parent, top)
             local row = rows[index]
             if not row then
                 row = createRow(container)
-                row:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -10 - (index - 1) * (ROW_HEIGHT + 4))
-                row:SetPoint("RIGHT")
+                local y = -28 - (index - 1) * (ROW_HEIGHT + 4)
+                row:SetPoint("TOPLEFT", 0, y)
+                row:SetPoint("TOPRIGHT", 0, y)
                 rows[index] = row
             end
             row.icon:SetTexture(profession.icon)
@@ -74,7 +75,7 @@ local function createProfessionList(parent, top)
 end
 
 -- Scrollable page, so nothing is cut off on small windows.
-local function createScrollPage(parent, contentHeight)
+local function createScrollPage(parent, contentHeight, onWidth)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
 
@@ -87,6 +88,9 @@ local function createScrollPage(parent, contentHeight)
     scroll:SetScrollChild(content)
     scroll:SetScript("OnSizeChanged", function(_, width, height)
         content:SetWidth(width)
+        if onWidth then
+            onWidth(width)
+        end
         if scroll.ScrollBar then
             scroll.ScrollBar:SetShown(contentHeight > height)
         end
@@ -95,7 +99,12 @@ local function createScrollPage(parent, contentHeight)
 end
 
 local function createThanks(parent, app)
-    local page, content = createScrollPage(parent, 470)
+    local wrapped = {}
+    local page, content = createScrollPage(parent, 470, function(width)
+        for _, label in ipairs(wrapped) do
+            label:SetWidth(math.max(200, math.min(420, width - 30)))
+        end
+    end)
 
     local icon = content:CreateTexture(nil, "ARTWORK")
     icon:SetSize(56, 56)
@@ -126,6 +135,7 @@ local function createThanks(parent, app)
 
     local message = add("GameFontNormal", L.THANKS_MESSAGE, 8)
     message:SetWidth(280)
+    wrapped[#wrapped + 1] = message
 
     local button = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
     button:SetSize(130, 24)
@@ -135,6 +145,7 @@ local function createThanks(parent, app)
 
     local status = add("GameFontHighlightSmall", L.REFRESH_HINT, 6)
     status:SetWidth(280)
+    wrapped[#wrapped + 1] = status
     button:SetScript("OnClick", function()
         app:refresh()
         status:SetText(L.REFRESH_DONE)
