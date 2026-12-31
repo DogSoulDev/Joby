@@ -138,6 +138,33 @@ function Catalog:materials(skill)
     return self.cache[key]
 end
 
+-- Every material of every profession, for searching.
+function Catalog:allMaterials()
+    if not self:derived().allMaterials then
+        local skills, found, list = {}, {}, {}
+        for _, recipe in pairs(self:section("recipes")) do
+            skills[recipe.s] = true
+        end
+        skills[SKINNING] = true
+        for skill in pairs(GATHER_KIND) do
+            skills[skill] = true
+        end
+        for skill in pairs(skills) do
+            for _, id in ipairs(self:materials(skill)) do
+                if not found[id] then
+                    found[id] = true
+                    list[#list + 1] = id
+                end
+            end
+        end
+        table.sort(list, function(a, b)
+            return self:item(a).n < self:item(b).n
+        end)
+        self.cache.allMaterials = list
+    end
+    return self.cache.allMaterials
+end
+
 function Catalog:trainers(skill)
     local found, list = {}, {}
     for _, entry in ipairs(self:recipesFor(skill)) do
@@ -306,6 +333,9 @@ local function add(list, kind, key, extra)
 end
 
 function Catalog:addDrops(list, item)
+    if item.na then
+        add(list, "unavailable", nil, { place = item.na })
+    end
     local drops = item.d or {}
     if #drops == 0 then
         return

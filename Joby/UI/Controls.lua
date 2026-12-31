@@ -91,6 +91,28 @@ local function fold(text)
     end))
 end
 
+-- á é í ó ú ü ñ, so that nobody has to type accents.
+local PLAIN = {
+    ["\195\161"] = "a", ["\195\169"] = "e", ["\195\173"] = "i", ["\195\179"] = "o",
+    ["\195\186"] = "u", ["\195\188"] = "u", ["\195\177"] = "n",
+}
+local SKIPPED = { de = true, del = true, el = true, la = true, los = true, las = true }
+
+local function plain(text)
+    return (fold(text):gsub("\195.", PLAIN))
+end
+
+-- Every typed word must appear; articles are ignored ("cuero de nucleo" finds "Cuero del Núcleo").
+local function found(text, query)
+    text, query = plain(text), plain(query)
+    for word in query:gmatch("%S+") do
+        if not SKIPPED[word] and not text:find(word, 1, true) then
+            return false
+        end
+    end
+    return true
+end
+
 function Controls.search(parent, width, onChange)
     local box = CreateFrame("EditBox", nil, parent, "SearchBoxTemplate")
     box:SetSize(width, 20)
@@ -100,8 +122,7 @@ function Controls.search(parent, width, onChange)
         onChange()
     end)
     function box.matches(text)
-        local query = fold(box:GetText() or "")
-        return query == "" or fold(text):find(query, 1, true) ~= nil
+        return found(text, box:GetText() or "")
     end
     return box
 end

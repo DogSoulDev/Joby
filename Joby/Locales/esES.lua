@@ -56,6 +56,8 @@ local L = {
     CURSOR_COORDS = "Cursor: %.1f, %.1f",
     NOTHING_FOUND = "No hay resultados.",
     NO_SOURCES = "Todavía no hay datos sobre dónde conseguirlo.",
+    SOURCE_UNAVAILABLE = "No disponible",
+    NOT_OPEN_YET = "solo sale en %s, que aún no está abierto en WoW: Forever.",
     QUEST_REQUIREMENT = "Nivel %d · Habilidad %d",
 
     SOURCE_TRAINER = "Instructor",

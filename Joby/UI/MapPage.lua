@@ -169,7 +169,9 @@ function MapPage.create(parent, app, catalog)
             end
         end
         if mode == "materials" then
-            for _, id in ipairs(catalog:materials(skill)) do
+            -- A search looks everywhere: the item may belong to another profession.
+            local searching = (search:GetText() or "") ~= ""
+            for _, id in ipairs(searching and catalog:allMaterials() or catalog:materials(skill)) do
                 add(catalog:item(id).n, nil, ns.Game.itemIcon(id), { item = id })
             end
         elseif mode == "trainers" then

@@ -630,6 +630,11 @@ assert(chat == string.rep("a", 254))
 local box = ns.Controls.search(window, 100, function() end)
 box.text = "ópalo"
 assert(box.matches("Ópalo negro") and not box.matches("Perla"))
+box.text = "cuero de nucleo"
+assert(box.matches("Cuero del Núcleo") and not box.matches("Cuero basto"))
+-- An item of a raid that has not opened says so instead of showing nothing.
+local closed = catalog:itemSources(17012)
+assert(closed[1].kind == "unavailable" and ns.Format.source(catalog, closed[1]).text:find(closed[1].place, 1, true))
 
 -- Every dungeon opens with its bosses and loot, and its items lead to the map.
 openTab(3)

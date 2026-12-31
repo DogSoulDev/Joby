@@ -14,7 +14,8 @@ show their full text and the map panel follows the window width.
   framed with the game's stone, gryphons and Alliance crest when there is room beside it.
 - **Mapa**: materials, trainers and profession quests of each of your professions, drawn on the
   game's own maps with your position. Click a result to see every known spot; the zone name and
-  coordinates are written over the map.
+  coordinates are written over the map. The search ignores accents and looks through the materials of
+  every profession. Items only found in a raid that has not opened yet say so.
 - **Mazmorras y Bandas**: every dungeon and raid with its picture, level range and zone,
   its bosses with their faces, and only what matters to professions, listing first what the
   player's own professions can use and has not learnt yet. Also what else is inside (other

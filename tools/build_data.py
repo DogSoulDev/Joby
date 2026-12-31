@@ -56,6 +56,8 @@ MAX_DUNGEON_ITEMS = 40
 # Instances from this map id on were added by Forever.
 FIRST_NEW_INSTANCE = 2950
 MAX_BOSS_LEVEL = 63
+# Classic raids: unobtainable for as long as Forever does not list them among its instances.
+CLASSIC_RAIDS = {309, 409, 469, 509, 531, 533}
 
 
 class Database:
@@ -212,6 +214,9 @@ class Builder:
             positions = self.positions("o%d" % object_id, MAX_POINTS)
             if positions:
                 entry["p"] = positions
+            dungeon = self.instance_of("o%d" % object_id)
+            if dungeon:
+                entry["dg"] = dungeon
             node = self.db.row("gnode", object_id)
             if node is not None:
                 entry["k"] = node.k
@@ -321,7 +326,7 @@ class Builder:
             entry["dn"] = total
         skin = []
         for npc, chance in pairs_of(self.db.row("skin", item_id)):
-            if self.npc(npc) and self.npcs[npc].get("p"):
+            if self.npc(npc) and (self.npcs[npc].get("p") or self.npcs[npc].get("dg")):
                 skin.append([npc, round(chance / 100, 1), self.level("skins", npc, item_id)])
         if skin:
             entry["sk"] = sorted(skin, key=lambda s: -s[1])[:MAX_DROPS]
@@ -332,6 +337,20 @@ class Builder:
             for node in nodes:
                 unique.setdefault(self.objects[node]["n"], node)
             entry["g"] = list(unique.values())[:MAX_NODES]
+        if not any(field in entry for field in ("v", "d", "sk", "g")):
+            raid = self.closed_raid(item_id)
+            if raid:
+                entry["na"] = raid
+
+    def closed_raid(self, item_id):
+        """Name of the raid when every known source of an item is one that has not opened."""
+        keys = ["%s%d" % (kind, source)
+                for table, kind in (("drop", "c"), ("skin", "c"), ("odrop", "o"))
+                for source in array(self.db.row(table, item_id))[::2]]
+        places = {spawn[1] for key in keys for spawn in array(self.db.row("spw", key))}
+        if not places or not places <= CLASSIC_RAIDS or places & set(self.instances):
+            return None
+        return self.official.map_names.get(min(places))
 
     # --- recipes, quests, disenchanting ---
 
