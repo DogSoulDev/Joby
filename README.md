@@ -64,6 +64,9 @@ written to `.tools/data/build_report.txt`.
   them, and the TOC interface number follows the newest client build.
 - **Automatic releases:** `.github/workflows/release.yml` rebuilds the data every day on GitHub
   and, only when something changed and the tests pass, publishes a new release.
+- **No pinned dependencies:** the addon bundles no libraries. The workflow uses only the tools of
+  GitHub's runner (no third party actions) and installs the newest `lupa` before each run. The last
+  good downloads are kept in the `data-cache` pre-release.
 - **Releasing by hand:** `python tools\build_data.py`, `python tools\bump_version.py`,
   `python tests\run.py`, `python tools\package.py`.
 

@@ -19,26 +19,38 @@ concurrency: release
 jobs:
   update:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    # Only tools that come with the runner: no third party actions that can go out of date.
     steps:
       # GitHub switches off schedules after 60 days without activity; this resets that timer.
       - run: gh workflow enable release.yml --repo "$GITHUB_REPOSITORY"
-        env:
-          GH_TOKEN: ${{ github.token }}
 
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install lupa
+      - name: Get the project and the newest Python packages
+        run: |
+          gh repo clone "$GITHUB_REPOSITORY" . -- --depth=1
+          gh auth setup-git
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --upgrade pip lupa
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
 
       # Last good downloads, so a source that is down does not degrade the data.
-      - uses: actions/cache@v4
-        with:
-          path: .tools/data
-          key: sources-${{ github.run_id }}
-          restore-keys: sources-
+      - name: Restore the last good downloads
+        run: |
+          mkdir -p .tools/data
+          if gh release download data-cache --pattern sources.tar.gz --dir "$RUNNER_TEMP"; then
+            tar -xzf "$RUNNER_TEMP/sources.tar.gz" -C .tools/data || echo "Unreadable cache, downloading afresh"
+          fi
 
       - run: python tools/build_data.py
+
+      - name: Keep the downloads for next time
+        continue-on-error: true
+        run: |
+          tar -czf "$RUNNER_TEMP/sources.tar.gz" -C .tools/data wago classic forever-db.zip
+          gh release view data-cache > /dev/null 2>&1 || gh release create data-cache --prerelease --latest=false \
+            --title "Data cache" --notes "Last good downloads of the data sources. Not an addon release."
+          gh release upload data-cache "$RUNNER_TEMP/sources.tar.gz" --clobber
 
       - id: changes
         run: |
@@ -49,8 +61,6 @@ jobs:
       # Nothing is published unless every test passes.
       - if: steps.changes.outputs.found
         name: Test, version, package and release
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           version=$(python tools/bump_version.py)
           python tests/run.py
