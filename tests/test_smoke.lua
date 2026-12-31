@@ -427,7 +427,7 @@ local icon = JobyMinimapButton
 assert(icon:IsShown() and icon.parent == Minimap)
 
 icon:Fire("OnClick", "LeftButton")
-assert(window:IsShown() and window.selectedTab == 5)
+assert(window:IsShown() and window.selectedTab == 1, "Joby opens on the home tab")
 
 -- The cover must point at a file that ships inside the addon folder.
 local coverFile = ns.Widgets.COVER:gsub("^Interface\\AddOns\\", ""):gsub("\\", "/")

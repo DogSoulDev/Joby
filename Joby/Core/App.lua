@@ -184,6 +184,10 @@ function App:onSpellsChanged()
 end
 
 function App:open()
+    -- Every opening starts on the home tab; changing the view of an open window keeps the tab.
+    if self.status ~= "open" then
+        self.settings.tab = "home"
+    end
     self.status = "open"
     self:loadProfessions()
     self:detectKnown()

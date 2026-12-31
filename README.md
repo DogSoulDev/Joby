@@ -21,7 +21,8 @@ Creado por **Sentsumoto Inspotify**, hermandad **Haribo Boys**.
 1. [Instálalo](#install) y entra con tu personaje.
 2. Pulsa el botón redondo de Joby en el minimapa (clic: abrir o cerrar; clic derecho: menú;
    arrastrar: moverlo).
-3. Elige una pestaña. En Mapa, Info y Recetas, los iconos de arriba cambian de profesión.
+3. Joby se abre siempre en Inicio. Elige una pestaña; en Mapa, Info y Recetas, los iconos de
+   arriba cambian de profesión.
 
 La ventana se mueve arrastrándola y cambia de tamaño desde la esquina inferior derecha. La flecha de
 arriba la reduce a una vista compacta con tus profesiones y su nivel, y el engranaje abre las
