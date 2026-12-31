@@ -123,7 +123,7 @@ function App:loadProfessions()
 end
 
 function App:start()
-    self.game.watch(true)
+    self.game.watch()
     self:loadProfessions()
     self:render()
 end

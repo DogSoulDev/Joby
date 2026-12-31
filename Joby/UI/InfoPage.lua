@@ -21,7 +21,7 @@ end
 
 function InfoPage.create(parent, app, catalog)
     local page = Browser.create(parent, app, 104)
-    local selected, lastSkill, render
+    local selected, lastSkill, shownDetail, render
 
     local function refresh()
         if render then
@@ -224,7 +224,8 @@ function InfoPage.create(parent, app, catalog)
             empty = app.character.read[skill] and L.NO_SKILLUP or L.NEEDS_KNOWN
         end
         page.list:set(entries, empty, true)
-        page.detail:set(detail(calculator), L.SELECT_RECIPE, true)
+        page.detail:set(detail(calculator), L.SELECT_RECIPE, selected == shownDetail)
+        shownDetail = selected
     end
 
     page.update = render

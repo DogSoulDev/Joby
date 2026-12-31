@@ -83,15 +83,21 @@ function Window.create(app)
 
     frame:SetScript("OnDragStart", function(self)
         if not app.settings.locked then
+            self.busy = true
             self:StartMoving()
         end
     end)
     frame:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
+        self.busy = false
         savePosition()
     end)
     -- Escape hides the frame directly; keep the application state in sync.
     frame:SetScript("OnHide", function(self)
+        if self.busy then
+            self:StopMovingOrSizing()
+            self.busy = false
+        end
         if not self:IsShown() and app.status == "open" then
             app:minimize()
         end
@@ -126,6 +132,12 @@ function Window.create(app)
     resize:SetPoint("BOTTOMRIGHT", -4, 4)
     resize:SetFrameLevel(frame.CloseButton:GetFrameLevel())
     Widgets.tooltip(resize, L.RESIZE_HELP)
+    resize:HookScript("OnMouseDown", function()
+        frame.busy = true
+    end)
+    resize:HookScript("OnMouseUp", function()
+        frame.busy = false
+    end)
 
     local function screenSize()
         return UIParent:GetWidth(), UIParent:GetHeight()
@@ -150,22 +162,24 @@ function Window.create(app)
         frame:SetScale(settings.scale)
         frame:SetAlpha(settings.opacity)
 
-        resize.minWidth, resize.minHeight, resize.maxWidth, resize.maxHeight =
-            Layout.bounds(width, height, settings.scale, compact)
-        local saved = compact and settings.compactSize or not compact and settings.expandedSize or nil
-        frame:SetSize(Layout.size(saved, width, height, settings.scale, compact))
+        -- Game events redraw the window; they must not move it while the player is dragging it.
+        if not frame.busy then
+            resize.minWidth, resize.minHeight, resize.maxWidth, resize.maxHeight =
+                Layout.bounds(width, height, settings.scale, compact)
+            local saved = compact and settings.compactSize or not compact and settings.expandedSize or nil
+            frame:SetSize(Layout.size(saved, width, height, settings.scale, compact))
+            local position = settings[positionKey()]
+            frame:ClearAllPoints()
+            if position then
+                frame:SetPoint(position.point, UIParent, position.relativePoint, position.x, position.y)
+            else
+                frame:SetPoint("CENTER")
+            end
+        end
         if compact then
             setAtlasStates(toggle, "RedButton-Expand", "RedButton-Expand-Pressed")
         else
             setAtlasStates(toggle, "RedButton-Condense", "RedButton-Condense-Pressed")
-        end
-
-        local position = settings[positionKey()]
-        frame:ClearAllPoints()
-        if position then
-            frame:SetPoint(position.point, UIParent, position.relativePoint, position.x, position.y)
-        else
-            frame:SetPoint("CENTER")
         end
 
         for index, tab in ipairs(TABS) do

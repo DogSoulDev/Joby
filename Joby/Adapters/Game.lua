@@ -14,13 +14,9 @@ function Game.bindEvents(frame)
     eventFrame = frame
 end
 
-function Game.watch(enabled)
+function Game.watch()
     for _, event in ipairs(EVENTS) do
-        if enabled then
-            eventFrame:RegisterEvent(event)
-        else
-            eventFrame:UnregisterEvent(event)
-        end
+        eventFrame:RegisterEvent(event)
     end
 end
 
@@ -160,7 +156,14 @@ end
 
 -- Only writes into the chat box: the player decides whether to send it.
 function Game.writeChat(text)
-    text = text:sub(1, 255)
+    if #text > 255 then
+        local last = 255
+        -- Never cut an accented letter in half: step back over UTF-8 continuation bytes.
+        while last > 0 and text:byte(last + 1) >= 128 and text:byte(last + 1) < 192 do
+            last = last - 1
+        end
+        text = text:sub(1, last)
+    end
     if not ChatFrameUtil.InsertLink(text) then
         ChatFrameUtil.OpenChat(text)
     end

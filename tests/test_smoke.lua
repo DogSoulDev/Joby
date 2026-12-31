@@ -567,6 +567,13 @@ list.frame:SetSize(200, 40)
 list:draw()
 assert(list:maxOffset() == 2 and not list.rows[2].shown, "rows that do not fit are scrolled to")
 
+-- Long chat messages are cut between letters, and the search ignores the case of accents.
+ns.Game.writeChat(string.rep("a", 254) .. "é")
+assert(chat == string.rep("a", 254))
+local box = ns.Controls.search(window, 100, function() end)
+box.text = "ópalo"
+assert(box.matches("Ópalo negro") and not box.matches("Perla"))
+
 window.CloseButton:Fire("OnClick")
 assert(not window:IsShown() and icon:IsShown() and loader.events.SKILL_LINES_CHANGED, "X keeps the button")
 loader:Fire("OnEvent", "UI_SCALE_CHANGED")

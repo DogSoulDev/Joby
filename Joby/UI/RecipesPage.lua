@@ -16,7 +16,7 @@ end
 
 function RecipesPage.create(parent, app, catalog)
     local page = Browser.create(parent, app, 80)
-    local selected, lastSkill, render
+    local selected, lastSkill, shownDetail, render
 
     local function refresh()
         if render then
@@ -119,7 +119,8 @@ function RecipesPage.create(parent, app, catalog)
             page.status:SetText(L.RECIPE_COUNT:format(total))
         end
         page.list:set(entries, L.NOTHING_FOUND, true)
-        page.detail:set(detail(), L.SELECT_RECIPE, true)
+        page.detail:set(detail(), L.SELECT_RECIPE, selected == shownDetail)
+        shownDetail = selected
     end
 
     page.update = render

@@ -41,7 +41,7 @@ function MapPage.create(parent, app, catalog)
 
     local bar = Controls.professionBar(page, app)
     local mode, target, shownMap, byMap, order = "materials", nil, nil, {}, {}
-    local lastSkill, lastRequest
+    local lastSkill, lastRequest, lastList
     local render
 
     local panel = CreateFrame("Frame", nil, page)
@@ -224,7 +224,10 @@ function MapPage.create(parent, app, catalog)
             entries = overview(skill)
         end
         back:SetShown(target ~= nil)
-        list:set(entries, empty, target == nil)
+        -- Scroll back to the top only when the list shows something else.
+        local showing = target or mode
+        list:set(entries, empty, showing == lastList)
+        lastList = showing
         zone:SetText(shownMap and catalog:mapName(shownMap) or L.ZONE)
         local mapInfo = shownMap and C_Map.GetMapInfo and C_Map.GetMapInfo(shownMap)
         if mapInfo and not catalog:mapName(shownMap) then

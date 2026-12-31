@@ -81,6 +81,14 @@ function Controls.choice(parent, width, options, onChange)
     return button
 end
 
+-- Lower case for plain and accented capitals. string.lower follows the system locale
+-- and can damage UTF-8 bytes, so it only ever receives single A-Z letters.
+local function fold(text)
+    return (text:gsub("[A-Z]", string.lower):gsub("\195[\128-\158]", function(letter)
+        return "\195" .. string.char(letter:byte(2) + 32)
+    end))
+end
+
 function Controls.search(parent, width, onChange)
     local box = CreateFrame("EditBox", nil, parent, "SearchBoxTemplate")
     box:SetSize(width, 20)
@@ -90,8 +98,8 @@ function Controls.search(parent, width, onChange)
         onChange()
     end)
     function box.matches(text)
-        local query = (box:GetText() or ""):lower()
-        return query == "" or text:lower():find(query, 1, true) ~= nil
+        local query = fold(box:GetText() or "")
+        return query == "" or fold(text):find(query, 1, true) ~= nil
     end
     return box
 end

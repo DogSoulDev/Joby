@@ -166,11 +166,16 @@ local function createHome(parent)
     cover:SetPoint("CENTER")
     cover:SetTexture(Widgets.COVER)
 
-    page:SetScript("OnSizeChanged", function(_, width, height)
-        local side = math.max(1, math.min(width, height) - 12)
-        cover:SetSize(side, side)
-    end)
-    page.update = function() end
+    local function fit()
+        local width, height = page:GetWidth(), page:GetHeight()
+        if width and height and width > 0 and height > 0 then
+            local side = math.max(1, math.min(width, height) - 12)
+            cover:SetSize(side, side)
+        end
+    end
+    page:SetScript("OnSizeChanged", fit)
+    -- Also on every redraw, so the picture never keeps its file size and spills over the window.
+    page.update = fit
     return page
 end
 

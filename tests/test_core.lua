@@ -45,8 +45,8 @@ assert(#list == 1 and list[1].name == "Sastrería||r" and list[1].rank == 150 an
 
 local watching, renders = false, 0
 local game = {
-    watch = function(enabled)
-        watching = enabled
+    watch = function()
+        watching = true
     end,
     readProfessions = function()
         return { { name = "Minería", rank = 1, maxRank = 75 } }

@@ -105,7 +105,7 @@ function Options.createPopup(app, window)
     return { render = render }
 end
 
--- Entry in the game's Settings > AddOns, the way back after closing Joby or hiding its icon.
+-- Entry in the game's Settings > AddOns, the way back after hiding the icon.
 function Options.createGamePanel(app)
     local panel = CreateFrame("Frame")
     panel:Hide()

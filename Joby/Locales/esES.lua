@@ -144,9 +144,9 @@ local L = {
     THANKS_FACTION = "Facción",
     ALLIANCE = "Alianza",
     THANKS_MESSAGE = "Gracias por usar Joby. ¡Buena suerte con tus profesiones!",
-        REFRESH = "Actualizar",
-        REFRESH_HINT = "Vuelve a leer del juego tus profesiones y recetas.",
-        REFRESH_DONE = "Profesiones y recetas actualizadas.",
+    REFRESH = "Actualizar",
+    REFRESH_HINT = "Vuelve a leer del juego tus profesiones y recetas.",
+    REFRESH_DONE = "Profesiones y recetas actualizadas.",
 
     SETTINGS_DESCRIPTION = "Asistente de profesiones. Todo se maneja con el ratón.",
 }
