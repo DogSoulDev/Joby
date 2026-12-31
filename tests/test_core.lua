@@ -71,13 +71,9 @@ app:setOption("iconShown", false)
 assert(not app:isIconShown(), "an explicit hide wins")
 app:setOption("view", "compact")
 assert(app.settings.view == "expanded", "only whitelisted options can be set")
-app:close()
-assert(not watching and #app.professions == 0 and not app:isIconShown())
 local before = renders
 app:onProfessionsChanged()
-assert(renders == before, "a closed addon ignores game updates")
-app:open()
-assert(watching and app.status == "open" and #app.professions == 1)
+assert(watching and renders == before + 1, "a closed window keeps following the game")
 
 local character = ns.Config.sanitizeCharacter({
     known = { [5] = true, [-1] = true, x = true, [6] = "yes" },

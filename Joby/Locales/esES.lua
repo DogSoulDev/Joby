@@ -11,16 +11,14 @@ local L = {
     TAB_THANKS = "Gracias",
 
     CLOSE = "Cerrar",
-    CLOSE_HELP = "Cierra Joby y oculta su icono. Para volver a abrirlo: Esc > Opciones > AddOns > Joby.",
-    MINIMIZE = "Minimizar",
-    MINIMIZE_HELP = "Guarda la ventana en el icono de Joby.",
+    CLOSE_HELP = "Cierra la ventana. Puedes volver a abrirla desde el icono de Joby.",
     VIEW_COMPACT = "Vista compacta",
     VIEW_EXPANDED = "Vista ampliada",
     OPTIONS = "Opciones",
     OPEN = "Abrir Joby",
     RESIZE_HELP = "Arrastra para cambiar el tamaño.",
 
-    ICON_HELP_CLICK = "Clic: abrir o minimizar",
+    ICON_HELP_CLICK = "Clic: abrir o cerrar",
     ICON_HELP_RIGHT = "Clic derecho: menú",
     ICON_HELP_DRAG = "Arrastrar: mover el icono alrededor del minimapa",
     ICON_HELP_LOCKED = "Posición bloqueada",

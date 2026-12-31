@@ -568,6 +568,6 @@ list:draw()
 assert(list:maxOffset() == 2 and not list.rows[2].shown, "rows that do not fit are scrolled to")
 
 window.CloseButton:Fire("OnClick")
-assert(not window:IsShown() and not icon:IsShown() and not loader.events.SKILL_LINES_CHANGED)
+assert(not window:IsShown() and icon:IsShown() and loader.events.SKILL_LINES_CHANGED, "X keeps the button")
 loader:Fire("OnEvent", "UI_SCALE_CHANGED")
 assert(not window:IsShown())

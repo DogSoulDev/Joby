@@ -70,6 +70,10 @@ function Icon.create(app)
         end
     end)
     local function place()
+        -- A button collector owns the position of the buttons it has moved away from the minimap.
+        if button:GetParent() ~= Minimap then
+            return
+        end
         local x, y = ns.Layout.orbit(app.settings.iconAngle, Minimap:GetWidth() / 2 + 5)
         button:ClearAllPoints()
         button:SetPoint("CENTER", Minimap, "CENTER", x, y)

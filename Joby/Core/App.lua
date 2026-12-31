@@ -146,13 +146,11 @@ function App:detectKnown()
 end
 
 function App:onProfessionsChanged()
-    if self.status ~= "closed" then
-        self:loadProfessions()
-        if self.status == "open" then
-            self:detectKnown()
-        end
-        self:render()
+    self:loadProfessions()
+    if self.status == "open" then
+        self:detectKnown()
     end
+    self:render()
 end
 
 function App:refresh()
@@ -168,9 +166,6 @@ function App:onSpellsChanged()
 end
 
 function App:open()
-    if self.status == "closed" then
-        self.game.watch(true)
-    end
     self.status = "open"
     self:loadProfessions()
     self:detectKnown()
@@ -185,18 +180,6 @@ function App:minimize()
     self:render()
 end
 
-function App:close()
-    self.status = "closed"
-    self.optionsShown = false
-    self.professions = {}
-    if self.scan.running then
-        self.game.cancelScan()
-        self.scan = { running = false }
-    end
-    self.game.watch(false)
-    self:render()
-end
-
 function App:toggle()
     if self.status == "open" then
         self:minimize()
@@ -206,7 +189,7 @@ function App:toggle()
 end
 
 function App:isIconShown()
-    return self.status ~= "closed" and (self.settings.iconShown or self.forceIcon)
+    return self.settings.iconShown or self.forceIcon
 end
 
 function App:setView(view)

@@ -87,7 +87,8 @@ If an upload fails, run the workflow by hand with `force` enabled.
    The result must be `...\AddOns\Joby\Joby.toc`. The game can be installed on any drive.
 2. Restart the game and enable Joby in the AddOns list of the character screen.
 
-If you close Joby or hide its icon, recover it from `Esc > Options > AddOns > Joby`.
+The X closes the window and leaves Joby's round button on the minimap, or inside a minimap button
+collector such as OneForAll. If you hide that button, recover Joby from `Esc > Options > AddOns > Joby`.
 
 ## Architecture
 

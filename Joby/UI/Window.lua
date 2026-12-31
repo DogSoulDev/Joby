@@ -99,16 +99,11 @@ function Window.create(app)
 
     frame.CloseButton:SetScript("OnClick", function()
         ns.Game.playSound("IG_MAINMENU_CLOSE")
-        app:close()
+        app:minimize()
     end)
     Widgets.tooltip(frame.CloseButton, L.CLOSE, L.CLOSE_HELP)
 
-    local minimize = headerButton(frame, frame.CloseButton, L.MINIMIZE, L.MINIMIZE_HELP, function()
-        app:minimize()
-    end)
-    setAtlasStates(minimize, "RedButton-MiniCondense", "RedButton-MiniCondense-pressed")
-
-    local toggle = headerButton(frame, minimize, nil, nil, function()
+    local toggle = headerButton(frame, frame.CloseButton, nil, nil, function()
         app:toggleView()
     end)
 
