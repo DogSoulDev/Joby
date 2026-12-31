@@ -1,6 +1,8 @@
 ## Interface: 16001
 ## Title: Joby
-## Notes: Asistente de profesiones para World of Warcraft: Forever.
+## Notes: Professions assistant for World of Warcraft: Forever (interface in Spanish).
+## Notes-esES: Asistente de profesiones para World of Warcraft: Forever.
+## Notes-esMX: Asistente de profesiones para World of Warcraft: Forever.
 ## Author: Sentsumoto Inspotify
 ## Version: 0.7.11
 ## IconTexture: Interface\Icons\INV_Misc_Book_09

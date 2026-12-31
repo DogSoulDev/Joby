@@ -86,7 +86,7 @@ install Joby with the CurseForge app get new versions automatically; a manual ZI
 The workflow uploads each release to CurseForge once the author has done this a single time:
 
 1. Create the Joby project on [CurseForge](https://authors.curseforge.com) and upload the first
-   ZIP by hand so it can be approved.
+   ZIP by hand so it can be approved. The project texts are in [docs/curseforge.md](docs/curseforge.md).
 2. Create an [API token](https://authors.curseforge.com/#/settings/api-tokens) and save it in the
    GitHub repository as the secret `CF_API_TOKEN`.
 3. Save the numeric project id as the repository variable `CF_PROJECT_ID`.

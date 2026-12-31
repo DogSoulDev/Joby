@@ -19,6 +19,8 @@ assert publish.main() == 0
 assert publish.client_version(16001) == "1.60.1"
 versions = [{"id": 7, "name": "1.60.1"}, {"id": 8, "name": "1.15.0"}]
 assert publish.metadata("1.0.0", "1.60.1", versions)["gameVersions"] == [7]
+assert publish.notes(["Release 1.0.1", "Fix the map"]) == "- Fix the map"
+assert publish.notes(["Release 1.0.1"]) == publish.DATA_ONLY
 try:
     publish.metadata("1.0.0", "1.61.0", versions)
     raise AssertionError("an unknown game version must stop the upload")

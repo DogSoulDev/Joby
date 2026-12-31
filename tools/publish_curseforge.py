@@ -4,6 +4,7 @@ Does nothing unless the author has set CF_API_TOKEN and CF_PROJECT_ID.
 import json
 import os
 import re
+import subprocess
 import sys
 import urllib.request
 import uuid
@@ -11,18 +12,36 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 API = "https://wow.curseforge.com/api"
-CHANGELOG = "Datos de profesiones actualizados."
+# CurseForge wants every file to say what changed, in English.
+DATA_ONLY = "Profession data updated from the public sources."
+
+
+def notes(subjects: list) -> str:
+    changes = ["- " + subject for subject in subjects if not subject.startswith("Release ")]
+    return "\n".join(changes) or DATA_ONLY
+
+
+def changelog() -> str:
+    """Commit subjects since the previous release."""
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True,
+                              encoding="utf-8", check=True).stdout.strip()
+    try:
+        previous = git("describe", "--tags", "--abbrev=0", "--match", "v*", "HEAD^")
+        return notes(git("log", "--format=%s", previous + "..HEAD").splitlines())
+    except (OSError, subprocess.CalledProcessError):
+        return DATA_ONLY
 
 
 def client_version(interface: int) -> str:
     return "%d.%d.%d" % (interface // 10000, interface // 100 % 100, interface % 100)
 
 
-def metadata(version: str, game: str, game_versions: list) -> dict:
+def metadata(version: str, game: str, game_versions: list, changes: str = DATA_ONLY) -> dict:
     ids = [entry["id"] for entry in game_versions if entry["name"] == game]
     if not ids:
         raise ValueError(f"CurseForge does not list game version {game} yet")
-    return {"changelog": CHANGELOG, "displayName": f"Joby {version}",
+    return {"changelog": changes, "changelogType": "markdown", "displayName": f"Joby {version}",
             "gameVersions": ids, "releaseType": "release"}
 
 
@@ -62,7 +81,8 @@ def main() -> int:
     interface = int(re.search(r"(?m)^## Interface: (\d+)", toc).group(1))
     package = ROOT / "dist" / f"Joby-{version}.zip"
 
-    info = metadata(version, client_version(interface), call(f"{API}/game/versions", token))
+    info = metadata(version, client_version(interface), call(f"{API}/game/versions", token),
+                    changelog())
     body, content_type = multipart({"metadata": json.dumps(info)}, package.name,
                                    package.read_bytes())
     uploaded = call(f"{API}/projects/{project}/upload-file", token, body, content_type)

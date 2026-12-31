@@ -9,7 +9,7 @@ local DUNGEON_ICON = "Interface\\LFGFrame\\LFGIcon-Dungeon"
 local RAID_ICON = "Interface\\LFGFrame\\LFGIcon-Raid"
 local ENTRANCE_ICON = "Interface\\Minimap\\Dungeon"
 local BOSS_ICON = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
-local GREEN, GREY, ORANGE = "ff20ff20", "ff9d9d9d", "ffff8000"
+local GREEN, GREY, BLUE = "ff20ff20", "ff9d9d9d", "ff00ccff"
 
 local LEVEL_BANDS = { { 10, 24 }, { 25, 39 }, { 40, 54 }, { 55, 60 } }
 -- Orgrimmar, Thunder Bluff and Undercity.
@@ -448,7 +448,7 @@ function DungeonPage.create(parent, app, catalog)
                 rows[#rows + 1] = {
                     text = dungeon.n,
                     sub = join(levelText(dungeon), zone(dungeon), kindText(dungeon), forYou(count)),
-                    right = dungeon.new and Format.color(ORANGE, L.NEW_TAG) or "",
+                    right = dungeon.new and Format.color(BLUE, L.NEW_DUNGEON) or "",
                     picture = art,
                     button = dungeon.x and { text = L.MAP_BUTTON, onClick = function()
                         open(id, true)
@@ -499,7 +499,7 @@ function DungeonPage.create(parent, app, catalog)
         picture:SetTexture(dungeon.p or (dungeon.raid and RAID_ICON or DUNGEON_ICON))
         title:SetText(dungeon.n)
         info:SetText(join(levelText(dungeon), zone(dungeon), kindText(dungeon),
-            dungeon.new and Format.color(ORANGE, L.NEW_TAG) or nil))
+            dungeon.new and Format.color(BLUE, L.NEW_DUNGEON) or nil))
 
         local extras = extrasOf(own, dungeon)
         local showing = selected .. ":" .. pick

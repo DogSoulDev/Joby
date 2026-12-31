@@ -28,7 +28,7 @@ jobs:
 
       - name: Get the project and the newest Python packages
         run: |
-          gh repo clone "$GITHUB_REPOSITORY" . -- --depth=1
+          gh repo clone "$GITHUB_REPOSITORY" .
           gh auth setup-git
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --upgrade pip lupa

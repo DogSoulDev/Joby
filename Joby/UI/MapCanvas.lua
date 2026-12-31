@@ -76,6 +76,8 @@ function MapCanvas.new(parent)
         label:SetPoint("TOPRIGHT", anchor, relativePoint == "TOPLEFT" and "TOPRIGHT" or "BOTTOMRIGHT", 0, y)
         label:SetShadowColor(0, 0, 0, 1)
         label:SetShadowOffset(2, -2)
+        -- The banner has a fixed height: a second line would spill over the map.
+        label:SetWordWrap(false)
         return label
     end
     self.title = line("GameFontNormalHuge", banner, "TOPLEFT", -6)
