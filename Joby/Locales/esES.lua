@@ -103,7 +103,7 @@ local L = {
     QUALITY_4 = "épico",
     DUNGEON = "Mazmorra: %s",
     SKILL_NEEDED = "Requiere habilidad %d",
-    CHANCE = "Probabilidad: %.1f %%",
+    CHANCE = "Probabilidad: %.1f%%",
 
     FILTER_MISSING = "Me faltan",
     FILTER_KNOWN = "Conocidas",

@@ -114,6 +114,8 @@ Solo lo necesario para aprender y subir cada profesión. Cada rango sube el máx
 - Muestra los instructores de la Alianza, el libro o la misión, según el rango.
 - Al pulsar un instructor, el mapa enseña dónde está.
 
+![Pestaña Aprender](assets/screenshots/aprender.png)
+
 ### Gracias
 
 El creador, la hermandad y su estandarte. Si Joby da fallos, pulsa **«Actualizar»** y después

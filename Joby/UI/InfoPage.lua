@@ -177,7 +177,8 @@ function InfoPage.create(parent, app, catalog)
             -- The name keeps its rarity colour; the second line shows whether it still gives skill.
             entries[index] = {
                 text = Format.recipeName(catalog, row.recipe),
-                sub = Format.color(color or "ff9d9d9d", L.SKILL_NEEDED:format(row.recipe.l)),
+                sub = row.recipe.l > 0
+                    and Format.color(color or "ff9d9d9d", L.SKILL_NEEDED:format(row.recipe.l)) or nil,
                 right = amount and Format.money(amount) or "",
                 icon = verdict.icon,
                 selected = row.id == selected,
