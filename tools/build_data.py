@@ -707,8 +707,19 @@ class Builder:
         row = self.db.row("item", item_id)
         return row is not None and row[5] == RECIPE_CLASS and self.item(item_id) is not None
 
+    def recipe_drops(self):
+        """{item id: {source: chance}} of every recipe item that drops somewhere."""
+        found = {}
+        for item_id, row in self.db.core.item.items():
+            if row[5] == RECIPE_CLASS:
+                chances = self.chances("drop", item_id)
+                if chances:
+                    found[item_id] = chances
+        return found
+
     def build_dungeons(self):
         wanted = self.profession_items()
+        recipe_drops = self.recipe_drops()
         rewards = self.index_rewards()
         quest_items = {}
         for item_id, quests in rewards.items():
@@ -742,12 +753,17 @@ class Builder:
                 if not name:
                     continue
                 loot = []
-                for item_id in array(boss.i):
+                pool = array(boss.i)
+                # Recipes the journal leaves out but this boss is known to drop.
+                unlisted = sorted(item_id for item_id, chances in recipe_drops.items() if item_id not in pool
+                                  and max(chances.get(npc, 0) for npc in npc_ids or [0]) >= MIN_TRASH_CHANCE)
+                for item_id in pool + unlisted:
                     if self.relevant(item_id, wanted):
                         known = drops.get(item_id) or self.chances("drop", item_id)
                         chance = max([known.get(npc, 0) for npc in npc_ids] or [0])
-                        # A zero marks a shared loot pool nobody has seen this boss drop.
-                        if chance > 0 and self.item(item_id):
+                        row = self.db.row("item", item_id)
+                        # A zero is a drop nobody has seen: worth listing only for a recipe.
+                        if (chance > 0 or row is not None and row[5] == RECIPE_CLASS) and self.item(item_id):
                             loot += [item_id, chance]
                 bosses.append(self.boss_entry(name, npc_ids, loot, skins))
             if bosses:

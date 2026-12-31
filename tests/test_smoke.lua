@@ -145,6 +145,9 @@ local methods = {
     CreateTexture = widget,
     CreateFontString = widget,
     CreateMaskTexture = widget,
+    CreateAnimationGroup = widget,
+    CreateAnimation = widget,
+    Play = function() end,
     GetDisplayInfo = function()
         return 123
     end,
@@ -857,6 +860,19 @@ local water = ns.Format.source(catalog, catalog:itemSources(bass)[1])
 assert(water.location.map and not water.location.x and water.text:find(catalog:mapName(water.location.map), 1, true))
 openTab(3)
 choose(L.PROFESSION_QUESTS, L.MATERIALS)
+-- The search only finds what the player's professions use: the bass needs Fishing.
+search(catalog:item(bass).n)
+assert(not pcall(row, catalog:item(bass).n), "another profession's material is not listed")
+local professions, professionInfo = GetProfessions, GetProfessionInfo
+function GetProfessions() return 1, nil, 3, 4, nil end
+function GetProfessionInfo(index)
+    if index == 4 then
+        return "Pesca", 134400, 10, 75, 0, 0, 356, 0
+    end
+    return professionInfo(index)
+end
+loader:Fire("OnEvent", "SKILL_LINES_CHANGED")
+runTimers()
 search(catalog:item(bass).n)
 row(catalog:item(bass).n):Fire("OnClick")
 runTimers()
@@ -864,6 +880,9 @@ row(water.text):Fire("OnClick")
 runTimers()
 find(function(frame) return frame.text == L.BACK end, "back"):Fire("OnClick")
 search("")
+GetProfessions, GetProfessionInfo = professions, professionInfo
+loader:Fire("OnEvent", "SKILL_LINES_CHANGED")
+runTimers()
 
 -- Gathering: a looted vein is noted, listed and drawn on the map unless turned off.
 function GetNumLootItems() return 1 end
@@ -918,14 +937,13 @@ search(deadmines)
 row(deadmines).button:Fire("OnClick")
 find(function(frame) return frame.title end, "entrance pin")
 press(L.LOOT_BUTTON)
-choose(L.FILTER_EVERYTHING, L.FILTER_RECIPES)
+choose(L.FILTER_MINE, L.FILTER_RECIPES)
 local loot = find(function(frame) return frame.entry and frame.entry.share end, "dungeon item")
 chat = nil
 loot.share:Fire("OnClick")
 menuButtons[L.SHARE_RECIPE]()
 assert(chat and #chat <= 255)
 choose(L.FILTER_RECIPES, L.FILTER_MINE)
-choose(L.FILTER_MINE, L.FILTER_EVERYTHING)
 local boss = find(function(frame)
     return frame.entry and frame.entry.portrait and frame.entry.onClick
 end, "boss")

@@ -37,15 +37,16 @@ function Dungeons.matches(dungeon, query)
     return false
 end
 
-local function wanted(found, mode)
-    if mode == "recipes" then
-        return found.recipe ~= nil
+-- Only what the player's professions can use; without any profession there is nothing to narrow by.
+local function wanted(item, found, query)
+    if next(query.skills) and not found.mine then
+        return false
     end
-    return mode ~= "mine" or found.mine
+    return query.mode ~= "recipes" or found.recipe ~= nil or item.c == 9
 end
 
 -- Profession loot of a boss or of a plain item list, most useful first.
--- query: { skills, known, mode = "all"|"mine"|"recipes" }.
+-- query: { skills, known, mode = "mine"|"recipes" }.
 function Dungeons.loot(catalog, query, drops, skins)
     local found = catalog:loot(drops, query.skills, query.known)
     catalog:loot(skins, query.skills, query.known, true, found)
@@ -53,18 +54,18 @@ function Dungeons.loot(catalog, query, drops, skins)
     for _, entry in ipairs(found) do
         local item = catalog:item(entry.id)
         -- Class books drop too, but belong to no profession.
-        if item and (item.c ~= 9 or #entry.professions > 0) and wanted(entry, query.mode) then
+        if item and (item.c ~= 9 or #entry.professions > 0) and wanted(item, entry, query) then
             kept[#kept + 1] = entry
         end
     end
     return catalog.sortLoot(kept)
 end
 
--- Things the player could use and has not learnt.
+-- Things the player could use and has not learnt. A zero chance is a drop nobody has confirmed.
 function Dungeons.countForYou(loot)
     local count = 0
     for _, entry in ipairs(loot) do
-        count = count + (entry.mine and not entry.known and 1 or 0)
+        count = count + (entry.mine and not entry.known and entry.chance ~= 0 and 1 or 0)
     end
     return count
 end

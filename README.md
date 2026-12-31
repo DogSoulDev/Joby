@@ -104,7 +104,9 @@ propio juego junto a tu posición.
 
 - Pulsa un resultado para ver todos los sitios conocidos, con el nombre de la zona y las
   coordenadas sobre el mapa.
-- El buscador ignora las tildes y busca en los materiales de todas las profesiones.
+- El buscador ignora las tildes y busca solo en los materiales de tus profesiones.
+- Las **misiones de profesión** destacan: la lista dice la zona y el punto del mapa es más grande,
+  con un halo dorado que parpadea.
 - Cada mapa lleva el emblema de la **Alianza**, de la **Horda** o de **zona en disputa** (posible
   JcJ), según las tablas del cliente.
 - En pesca se muestran los bancos y las aguas abiertas. Las zonas de aguas abiertas solo salen de
@@ -117,12 +119,14 @@ propio juego junto a tu posición.
 
 ### Mazmorras y Bandas
 
-Cada mazmorra y banda con su imagen, nivel y zona, sus jefes y **solo lo que interesa para las
-profesiones**.
+Cada mazmorra y banda con su imagen, nivel y zona, sus jefes y **solo lo que sirve a tus
+profesiones** (si todavía no tienes ninguna, se muestra todo).
 
 - «6 para ti» indica cuántas cosas pueden servir a tus profesiones.
-- En cada jefe aparece primero lo que puedes usar y aún no has aprendido. Lo de otras profesiones
-  sale atenuado, con la etiqueta «Para Herrería», «Para Alquimia», etc.
+- En cada jefe aparece primero lo que aún no has aprendido; con «Solo recetas» se ocultan los
+  materiales.
+- Las recetas que el juego pone en un jefe pero nadie ha visto caer todavía salen al final como
+  **«Posible: sin % confirmado»** y no cuentan en «para ti».
 - Al pulsar un objeto, el mapa muestra la entrada de la mazmorra con sus coordenadas.
 - También lo demás que hay dentro (otros enemigos, desuello, recolección, instructores y
   recompensas de misión) y la entrada en el mapa. El juego no incluye mapas interiores.

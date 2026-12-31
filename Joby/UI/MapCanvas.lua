@@ -8,6 +8,8 @@ MapCanvas.__index = MapCanvas
 ns.MapCanvas = MapCanvas
 
 local PIN_SIZE, BIG_PIN_SIZE = 16, 26
+-- Quest givers are few and easy to miss: larger, with a pulsing gold halo.
+local QUEST_SCALE, HALO_SCALE = 1.6, 2.2
 -- Who a zone belongs to, drawn with the game's PvP emblems.
 local EMBLEMS = {
     A = { texture = "Interface\\TargetingFrame\\UI-PVP-Alliance", color = { 0.45, 0.75, 1 } },
@@ -58,6 +60,17 @@ function MapCanvas.new(parent)
         pin.edge = pin:CreateTexture(nil, "ARTWORK")
         pin.edge:SetPoint("TOPLEFT", -3, 3)
         pin.edge:SetPoint("BOTTOMRIGHT", 3, -3)
+        pin.halo = pin:CreateTexture(nil, "BACKGROUND")
+        pin.halo:SetPoint("CENTER")
+        pin.halo:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+        pin.halo:SetBlendMode("ADD")
+        pin.halo:SetVertexColor(1, 0.82, 0)
+        pin.pulse = pin.halo:CreateAnimationGroup()
+        pin.pulse:SetLooping("BOUNCE")
+        local fade = pin.pulse:CreateAnimation("Alpha")
+        fade:SetFromAlpha(1)
+        fade:SetToAlpha(0.35)
+        fade:SetDuration(0.8)
         Widgets.tooltip(pin, function()
             return pin.title
         end, function()
@@ -206,7 +219,14 @@ function MapCanvas:draw()
     self:drawExplored(scale, layer)
     for _, data in ipairs(self.pins) do
         local pin = self.markers.next()
-        pin:SetSize(Widgets.bigPins and BIG_PIN_SIZE or PIN_SIZE, Widgets.bigPins and BIG_PIN_SIZE or PIN_SIZE)
+        local size = (Widgets.bigPins and BIG_PIN_SIZE or PIN_SIZE) * (data.quest and QUEST_SCALE or 1)
+        pin:SetSize(size, size)
+        pin:SetFrameLevel(self.sheet:GetFrameLevel() + (data.quest and 3 or 2))
+        pin.halo:SetSize(size * HALO_SCALE, size * HALO_SCALE)
+        pin.halo:SetShown(data.quest == true)
+        if data.quest then
+            pin.pulse:Play()
+        end
         pin.icon:SetTexture(data.icon)
         pin.title, pin.detail = data.title, data.detail
         pin.edge:SetShown(data.color ~= nil)

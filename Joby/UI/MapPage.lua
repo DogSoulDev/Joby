@@ -33,6 +33,7 @@ local function pinsFor(catalog, sources)
                         x = x,
                         y = y,
                         icon = icon,
+                        quest = source.icon == Format.SOURCE_ICONS.quest,
                         title = source.title,
                         detail = Format.coords({ x = x, y = y }),
                     })
@@ -255,9 +256,10 @@ function MapPage.create(parent, app, catalog)
                     or Format.SOURCE_ICONS.node, { spot = resource.key, name = resource.name })
             end
         elseif mode == "materials" then
-            -- A search looks everywhere: the item may belong to another profession.
+            -- A search looks in all the player's professions, not only the selected one.
             local searching = (search:GetText() or "") ~= ""
-            for _, id in ipairs(searching and catalog:allMaterials() or catalog:materials(skill)) do
+            for _, id in ipairs(searching and catalog:materialsOf(ns.Dungeons.skills(app.professions))
+                or catalog:materials(skill)) do
                 local item = catalog:item(id)
                 add(item.n, nil, ns.Game.itemIcon(id), { item = id }, nil, Format.quality(item))
             end
@@ -271,7 +273,12 @@ function MapPage.create(parent, app, catalog)
         else
             for _, id in ipairs(catalog:quests(skill)) do
                 local quest = catalog:section("quests")[id]
-                add(quest.n, L.QUEST_REQUIREMENT:format(quest.l, quest.sv or 0), Format.SOURCE_ICONS.quest,
+                local sub = L.QUEST_REQUIREMENT:format(quest.l, quest.sv or 0)
+                local location = quest.g and catalog:location(catalog:entity(quest.g[1]))
+                if location and location.zone then
+                    sub = Format.color("ffffd100", location.zone) .. " · " .. sub
+                end
+                add(quest.n, sub, Format.SOURCE_ICONS.quest,
                     { quest = id, kind = "quest", key = quest.g and quest.g[1] })
             end
         end

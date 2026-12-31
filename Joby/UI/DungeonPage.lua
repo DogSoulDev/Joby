@@ -130,7 +130,6 @@ function DungeonPage.create(parent, app, catalog)
     following:SetPoint("LEFT", previous, "RIGHT", 2, 0)
 
     local filter = Controls.choice(detailBox, 170, {
-        { key = "all", text = L.FILTER_EVERYTHING },
         { key = "mine", text = L.FILTER_MINE },
         { key = "recipes", text = L.FILTER_RECIPES },
     }, refresh)
@@ -217,6 +216,8 @@ function DungeonPage.create(parent, app, catalog)
         end
         if found.chance and found.chance > 0 then
             detail[#detail + 1] = L.CHANCE:format(found.chance)
+        elseif found.chance == 0 and not extra then
+            detail[#detail + 1] = L.UNCONFIRMED_DROP
         end
         local sub = table.concat(detail, " · ")
         local mark = ""
@@ -285,11 +286,14 @@ function DungeonPage.create(parent, app, catalog)
         return rows
     end
 
-    local function gatheringRows(dungeon)
-        local rows = {}
+    local function gatheringRows(own, dungeon)
+        local rows, kinds = {}, {}
+        for skill in pairs(own.skills) do
+            kinds[ns.Catalog.GATHER_KIND[skill] or ""] = true
+        end
         for _, objectId in ipairs(dungeon.g or {}) do
             local object = catalog:entity("o" .. objectId)
-            if object then
+            if object and (not next(own.skills) or kinds[object.k]) then
                 rows[#rows + 1] = {
                     text = object.n,
                     sub = object.sk and object.sk > 0 and L.SKILL_NEEDED:format(object.sk) or nil,
@@ -300,11 +304,16 @@ function DungeonPage.create(parent, app, catalog)
         return rows
     end
 
-    local function trainerRows(dungeon)
-        local rows = {}
+    local function trainerRows(own, dungeon)
+        local rows, teachers = {}, {}
+        for skill in pairs(own.skills) do
+            for _, npcId in ipairs(catalog:trainers(skill)) do
+                teachers[npcId] = true
+            end
+        end
         for _, npcId in ipairs(dungeon.tr or {}) do
             local npc = catalog:entity("c" .. npcId)
-            if npc then
+            if npc and (not next(own.skills) or teachers[npcId]) then
                 rows[#rows + 1] = { text = npc.n, sub = npc.s, icon = Format.SOURCE_ICONS.trainer }
             end
         end
@@ -321,8 +330,8 @@ function DungeonPage.create(parent, app, catalog)
         end
         add("trash", L.TRASH, Format.SOURCE_ICONS.container, itemRows(gather(own, dungeon.t)))
         add("skin", L.SOURCE_SKIN, Format.SOURCE_ICONS.skin, itemRows(gather(own, nil, dungeon.s)))
-        add("gather", L.GATHERING, Format.SOURCE_ICONS.node, gatheringRows(dungeon))
-        add("trainers", L.TRAINERS, Format.SOURCE_ICONS.trainer, trainerRows(dungeon))
+        add("gather", L.GATHERING, Format.SOURCE_ICONS.node,         gatheringRows(own, dungeon))
+                add("trainers", L.TRAINERS, Format.SOURCE_ICONS.trainer, trainerRows(own, dungeon))
         add("quests", L.PROFESSION_REWARDS, Format.SOURCE_ICONS.quest, questRows(own, dungeon))
         return extras
     end

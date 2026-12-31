@@ -237,7 +237,26 @@ local function shows(kind, band, text)
 end
 assert(shows("all", 0, "") and shows("dungeon", 1, "Cleef"))
 assert(not shows("raid", 0, "") and not shows("all", 2, "") and not shows("all", 0, "Onyxia"))
-assert(ns.Dungeons.countForYou({ { mine = true }, { mine = true, known = true }, {} }) == 1)
+assert(ns.Dungeons.countForYou({ { mine = true }, { mine = true, known = true }, {},
+    { mine = true, chance = 0 } }) == 1, "an unconfirmed drop is not counted")
+
+-- With professions only their things show; without any, everything does.
+local books = { [1] = { n = "Cloth", c = 7 }, [2] = { n = "Ore", c = 7 } }
+local stub = {
+    loot = function(_, drops, _, _, _, into)
+        local list = into or {}
+        for index = 1, #(drops or {}), 2 do
+            list[#list + 1] = { id = drops[index], mine = drops[index] == 1, professions = {} }
+        end
+        return list
+    end,
+    item = function(_, id) return books[id] end,
+    sortLoot = function(list) return list end,
+}
+local function looted(skills)
+    return #ns.Dungeons.loot(stub, { skills = skills, known = {}, mode = "mine" }, { 1, 5, 2, 5 })
+end
+assert(looted({ [197] = true }) == 1 and looted({}) == 2)
 
 -- Architecture, checked on the files the game loads: the core never reaches for the interface or
 -- the game, the interface asks the adapters about the game and never writes the application state,
