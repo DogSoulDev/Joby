@@ -4,6 +4,7 @@ local _, ns = ...
 local L = {
     ADDON_NAME = "Joby",
 
+    TAB_HOME = "Inicio",
     TAB_MAP = "Mapa",
     TAB_INFO = "Info",
     TAB_RECIPES = "Recetas",

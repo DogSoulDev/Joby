@@ -9,6 +9,7 @@ ns.Window = Window
 local FRAME_NAME = "JobyWindow"
 
 local TABS = {
+    { key = "home", text = L.TAB_HOME },
     { key = "map", text = L.TAB_MAP },
     { key = "info", text = L.TAB_INFO },
     { key = "recipes", text = L.TAB_RECIPES },

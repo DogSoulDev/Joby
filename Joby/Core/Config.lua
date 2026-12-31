@@ -10,7 +10,7 @@ Config.OPACITY_MIN, Config.OPACITY_MAX = 0.4, 1.0
 local OFFSET_LIMIT = 10000
 
 local VIEWS = { compact = true, expanded = true }
-local TABS = { map = true, info = true, recipes = true, thanks = true }
+local TABS = { home = true, map = true, info = true, recipes = true, thanks = true }
 local ANCHORS = {
     TOPLEFT = true, TOP = true, TOPRIGHT = true,
     LEFT = true, CENTER = true, RIGHT = true,
@@ -78,7 +78,7 @@ function Config.sanitize(raw)
     local clean = {
         version = Config.VERSION,
         view = choice(raw.view, VIEWS, "expanded"),
-        tab = choice(raw.tab, TABS, "map"),
+        tab = choice(raw.tab, TABS, "home"),
         scale = number(raw.scale, Config.SCALE_MIN, Config.SCALE_MAX, 1),
         opacity = number(raw.opacity, Config.OPACITY_MIN, Config.OPACITY_MAX, 1),
         locked = boolean(raw.locked, false),

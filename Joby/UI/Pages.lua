@@ -157,6 +157,23 @@ local function createThanks(parent, app)
     return page
 end
 
+-- Cover picture, as large as the window allows while staying square.
+local function createHome(parent)
+    local page = CreateFrame("Frame", nil, parent)
+    page:SetAllPoints()
+
+    local cover = page:CreateTexture(nil, "ARTWORK")
+    cover:SetPoint("CENTER")
+    cover:SetTexture(Widgets.COVER)
+
+    page:SetScript("OnSizeChanged", function(_, width, height)
+        local side = math.max(1, math.min(width, height) - 12)
+        cover:SetSize(side, side)
+    end)
+    page.update = function() end
+    return page
+end
+
 local function createCompact(parent)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
@@ -168,6 +185,7 @@ function Pages.create(parent, app)
     local catalog = ns.Catalog.new(ns.Data)
     return {
         compact = createCompact(parent),
+        home = createHome(parent),
         map = ns.MapPage.create(parent, app, catalog),
         info = ns.InfoPage.create(parent, app, catalog),
         recipes = ns.RecipesPage.create(parent, app, catalog),

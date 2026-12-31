@@ -352,7 +352,11 @@ local icon = JobyMinimapButton
 assert(icon:IsShown() and icon.parent == Minimap)
 
 icon:Fire("OnClick", "LeftButton")
-assert(window:IsShown() and window.selectedTab == 3)
+assert(window:IsShown() and window.selectedTab == 4)
+
+-- The cover must point at a file that ships inside the addon folder.
+local coverFile = ns.Widgets.COVER:gsub("^Interface\\AddOns\\", ""):gsub("\\", "/")
+assert(io.open(coverFile, "rb"), "missing cover texture"):close()
 
 for _, tab in ipairs(window.Tabs) do
     tab:Fire("OnClick")
@@ -460,7 +464,7 @@ for _, entry in ipairs(catalog:recipesFor(197)) do
 end
 assert(recipe, "the data must contain a locatable tailoring recipe")
 
-openTab(1)
+openTab(2)
 local material = catalog:materials(197)[1]
 search(catalog:item(material).n)
 row(catalog:item(material).n):Fire("OnClick")
@@ -472,7 +476,7 @@ find(function(frame) return frame.title end, "map pin"):Fire("OnEnter")
 find(function(frame) return frame.text == L.BACK end, "back"):Fire("OnClick")
 choose(L.TRAINERS, L.PROFESSION_QUESTS)
 
-openTab(3)
+openTab(4)
 search(recipe.n)
 row(recipe.n):Fire("OnClick")
 local share = row(recipe.n)
@@ -490,7 +494,7 @@ find(function(frame) return frame.entry and frame.entry.right == L.MAP_SHORT end
 assert(JobyDB.tab == "map", "a source opens the map")
 find(function(frame) return frame.title end, "source pin")
 
-openTab(2)
+openTab(3)
 local updateButton = find(function(frame) return frame.text == L.UPDATE_PRICES end, "update prices")
 updateButton:Fire("OnClick")
 assert(not JobyDB.prices["Reino-Alliance"], "no scan without the auction house")
@@ -529,7 +533,7 @@ spellbook[recipeId] = true
 loader:Fire("OnEvent", "SPELLS_CHANGED")
 assert(JobyCharDB.known[recipeId] and JobyCharDB.read[197] and not JobyCharDB.read[186])
 JobyCharDB.known[recipeId], JobyCharDB.read[197] = nil, nil
-openTab(4)
+openTab(5)
 find(function(frame) return frame.text == L.REFRESH end, "refresh"):Fire("OnClick")
 assert(JobyCharDB.known[recipeId], "the button reads the game again")
 JobyCharDB.known[recipeId], JobyCharDB.read[197] = nil, nil
@@ -546,7 +550,7 @@ assert(ns.Config.sanitizeDiscovered(JobyDB.discovered).recipes[990000].re[2] == 
 assert(JobyCharDB.known[recipeId] and JobyCharDB.read[197] and JobyCharDB.yields[recipeId] == 2)
 assert(JobyCharDB.sources[recipeId] == "Vendedor: Ana · Precio: 5", "game text without markup")
 loader:Fire("OnEvent", "BAG_UPDATE_DELAYED")
-openTab(3)
+openTab(4)
 choose(L.FILTER_MISSING, L.FILTER_KNOWN)
 search(recipe.n)
 row(recipe.n)

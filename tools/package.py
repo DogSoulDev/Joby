@@ -21,9 +21,11 @@ def main() -> int:
     target = ROOT / "dist" / f"Joby-{version}.zip"
     target.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
-        # Only what the TOC loads is shipped, so development files can never leak in.
+        # Only what the TOC loads and the textures are shipped, so development files can never leak in.
         for name in ["Joby.toc", *listed]:
             archive.write(ADDON / name, f"Joby/{name}")
+        for texture in sorted((ADDON / "Art").glob("*.tga")):
+            archive.write(texture, f"Joby/Art/{texture.name}")
         archive.write(ROOT / "LICENSE", "Joby/LICENSE")
         for notice in sorted((ADDON / "Data").glob("LICENSE-*.txt")):
             archive.write(notice, f"Joby/Data/{notice.name}")

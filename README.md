@@ -10,6 +10,7 @@ Created by Sentsumoto Inspotify, guild Haribo Boys.
 Both the compact and expanded views can be resized from the bottom right corner; list rows grow to
 show their full text and the map panel follows the window width.
 
+- **Inicio**: the cover picture (`assets\cover.jpg`; run `tools\build_art.ps1` after changing it).
 - **Mapa**: materials, trainers and profession quests of each of your professions, drawn on the
   game's own maps with your position. Click a result to see every known spot.
 - **Info**: cost, sale price, profit and verdict of every recipe, "craft or buy", disenchant

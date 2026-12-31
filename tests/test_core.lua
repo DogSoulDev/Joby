@@ -20,7 +20,7 @@ local clean = ns.Config.sanitize({
     compactPosition = { point = "CENTER", relativePoint = "TOP", x = 1e9, y = -5, extra = 1 },
     expandedSize = { width = "900", height = 500 },
 })
-assert(clean.view == "expanded" and clean.tab == "map")
+assert(clean.view == "expanded" and clean.tab == "home")
 assert(clean.scale == ns.Config.SCALE_MAX and clean.opacity == 1 and clean.locked == false)
 assert(clean.injected == nil and clean.iconPosition == nil and clean.expandedSize == nil)
 assert(clean.compactPosition.x == 10000 and clean.compactPosition.extra == nil)
