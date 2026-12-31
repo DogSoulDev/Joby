@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency: release
 
@@ -19,6 +20,11 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
+      # GitHub switches off schedules after 60 days without activity; this resets that timer.
+      - run: gh workflow enable release.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:

@@ -5,7 +5,7 @@ The interface is in Spanish and everything is done with the mouse; no chat comma
 
 Created by Sentsumoto Inspotify, guild Haribo Boys.
 
-## Features (0.6.0)
+## Features
 
 - **Mapa**: materials, trainers and profession quests of each of your professions, drawn on the
   game's own maps with your position. Click a result to see every known spot.
