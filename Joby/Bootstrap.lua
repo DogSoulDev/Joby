@@ -68,16 +68,8 @@ frame:SetScript("OnEvent", function(self, event, arg1)
         local known, yields, skills, texts, found =
             ns.Game.readRecipes(ns.Data.get("recipes"), ns.Data.get("items"))
         if known then
-            local added = false
-            for id, recipe in pairs(found.recipes) do
-                added = added or not JobyDB.discovered.recipes[id]
-                JobyDB.discovered.recipes[id] = recipe
-            end
-            for id, item in pairs(found.items) do
-                JobyDB.discovered.items[id] = item
-            end
             learn(found)
-            app:onRecipesRead(known, yields, skills, texts, added)
+            app:onRecipesRead(known, yields, skills, texts, app:onDiscovered(found))
         end
     else
         app:render()

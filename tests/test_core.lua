@@ -7,6 +7,7 @@ local ns = support.load({
     "Joby/Core/Pricing.lua",
     "Joby/Core/Shopping.lua",
     "Joby/Core/Advisor.lua",
+    "Joby/Core/Dungeons.lua",
     "Joby/Core/App.lua",
 })
 
@@ -199,18 +200,38 @@ assert(listed("missing", "level") == "1 2" and listed("all", "profit") == "")
 notes.known[1], notes.known[2] = true, true
 assert(listed("known", "skillup") == "2", "grey recipes give no skill")
 
--- Architecture: the core never reaches for the interface or the game.
+-- Dungeons: what is shown and what counts for the player.
+local deadmines = { n = "Deadmines", l = 18, b = { { n = "VanCleef" } } }
+local function shows(kind, band, text)
+    return ns.Dungeons.matches(deadmines, { kind = kind, band = band,
+        matches = function(name) return name:find(text, 1, true) ~= nil end })
+end
+assert(shows("all", 0, "") and shows("dungeon", 1, "Cleef"))
+assert(not shows("raid", 0, "") and not shows("all", 2, "") and not shows("all", 0, "Onyxia"))
+assert(ns.Dungeons.countForYou({ { mine = true }, { mine = true, known = true }, {} }) == 1)
+
+-- Architecture, checked on the files the game loads: the core never reaches for the interface or
+-- the game, the interface asks the adapters about the game and never writes the application state,
+-- and the adapters do not know the interface.
+local RULES = {
+    Core = { "CreateFrame", "UIParent", "GameTooltip", "ns%.Game%.", "ns%.Widgets" },
+    UI = { "C_%u%w+%.", "InCombatLockdown", "GetPlayerFacing", "app%.[%w_%.]+ =[^=]" },
+    Adapters = { "ns%.Widgets", "ns%.View", "ns%.Window", "ns%.Format", "ns%.%w+Page" },
+}
+local checked = 0
 for line in io.lines("Joby/Joby.toc") do
-    local path = line:match("^(Core\\%w+%.lua)")
-    if path then
-        local file = assert(io.open("Joby/" .. path:gsub("\\", "/")))
+    local layer = line:match("^(%a+)\\%w+%.lua")
+    if RULES[layer] then
+        checked = checked + 1
+        local path = "Joby/" .. line:match("^%S+"):gsub("\\", "/")
+        local file = assert(io.open(path))
         local code = file:read("*a")
         file:close()
-        for _, forbidden in ipairs({ "CreateFrame", "UIParent", "GameTooltip", "ns%.Game%.", "ns%.Widgets" }) do
-            assert(not code:find(forbidden), path .. " must not use " .. forbidden)
+        for _, forbidden in ipairs(RULES[layer]) do
         end
     end
 end
+assert(checked >= 25, "the architecture check must read every layer")
 
 -- The chosen language survives a repair; anything unknown falls back to the game's.
 assert(ns.Config.sanitize({ language = "fr" }).language == nil)

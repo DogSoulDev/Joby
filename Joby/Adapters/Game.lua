@@ -135,6 +135,44 @@ function Game.playerMap()
     return C_Map.GetBestMapForUnit("player")
 end
 
+function Game.mapName(uiMap)
+    local info = C_Map.GetMapInfo and C_Map.GetMapInfo(uiMap)
+    return info and info.name
+end
+
+-- Position of the player on that map in percentages, or nil when elsewhere.
+function Game.playerPosition(uiMap)
+    local position = C_Map.GetPlayerMapPosition(uiMap, "player")
+    if position then
+        local x, y = position:GetXY()
+        return x * 100, y * 100
+    end
+end
+
+-- Nil when the client has no way to tell where the player looks.
+function Game.playerFacing()
+    if GetPlayerFacing then
+        return GetPlayerFacing() or 0
+    end
+end
+
+function Game.mapLayer(uiMap)
+    local layers = C_Map.GetMapArtLayers(uiMap)
+    return layers and layers[1]
+end
+
+function Game.mapTiles(uiMap)
+    return C_Map.GetMapArtLayerTextures(uiMap, 1) or {}
+end
+
+function Game.exploredTiles(uiMap)
+    return C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures(uiMap) or {}
+end
+
+function Game.inCombat()
+    return InCombatLockdown()
+end
+
 -- Version of the running game, like "1.60.1.71619".
 function Game.build()
     local version, build = GetBuildInfo()

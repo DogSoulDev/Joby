@@ -42,7 +42,7 @@ local function languageDropdown(app, frame, anchor)
             return
         end
         wanted = language
-        if InCombatLockdown() then
+        if ns.Game.inCombat() then
             app:setLanguage(language)
             print("|cffffd100" .. L.LANGUAGE_PENDING .. "|r")
             return

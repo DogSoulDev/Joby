@@ -104,7 +104,7 @@ function MapPage.create(parent, app, catalog)
             end)
         end
         menu:CreateButton(L.MY_ZONE, function()
-            shownMap = C_Map.GetBestMapForUnit("player")
+            shownMap = ns.Game.playerMap()
             render()
         end)
     end)
@@ -175,7 +175,7 @@ function MapPage.create(parent, app, catalog)
         target, focus = new, nil
         local lines = sourcesOf()
         byMap, order = pinsFor(catalog, lines)
-        local here = C_Map.GetBestMapForUnit("player")
+        local here = ns.Game.playerMap()
         shownMap = byMap[here] and here or order[1] or shownMap
         if target.key then
             local location = catalog:location(catalog:entity(target.key))
@@ -235,7 +235,7 @@ function MapPage.create(parent, app, catalog)
             lastRequest = app.mapTarget
             open(app.mapTarget)
         end
-        shownMap = shownMap or C_Map.GetBestMapForUnit("player")
+        shownMap = shownMap or ns.Game.playerMap()
 
         local entries, empty = {}, L.NOTHING_FOUND
         if target then
@@ -263,13 +263,12 @@ function MapPage.create(parent, app, catalog)
         local showing = target or mode
         list:set(entries, empty, showing == lastList)
         lastList = showing
-        local name = shownMap and catalog:mapName(shownMap)
-        local mapInfo = not name and shownMap and C_Map.GetMapInfo and C_Map.GetMapInfo(shownMap)
-        zone:OverrideText(name or mapInfo and mapInfo.name or L.ZONE)
+        local name = shownMap and (catalog:mapName(shownMap) or ns.Game.mapName(shownMap))
+        zone:OverrideText(name or L.ZONE)
         local pins = target and byMap[shownMap] or {}
         local point = focus and focus.map == shownMap and focus or pins[1]
         canvas:show(shownMap, pins, {
-            title = name or mapInfo and mapInfo.name,
+            title = name,
             sub = point and (point.title .. " · " .. point.detail),
         })
     end

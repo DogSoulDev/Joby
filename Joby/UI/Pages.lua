@@ -212,7 +212,7 @@ local function createThanks(parent, app)
 
     local confirm, status
     local button = Widgets.button(body, L.REFRESH, 130, function()
-        if InCombatLockdown() then
+        if ns.Game.inCombat() then
             status:SetText(L.REPAIR_COMBAT)
             return
         end
@@ -245,7 +245,7 @@ local function createThanks(parent, app)
             ask:Hide()
             link:Hide()
         end
-        if confirm and confirm:IsShown() and not InCombatLockdown() then
+        if confirm and confirm:IsShown() and not ns.Game.inCombat() then
             confirm:Hide()
         end
     end

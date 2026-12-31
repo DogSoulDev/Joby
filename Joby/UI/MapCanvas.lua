@@ -115,10 +115,8 @@ function MapCanvas:cursor()
 end
 
 function MapCanvas:playerPosition()
-    local position = self.map and C_Map.GetPlayerMapPosition(self.map, "player")
-    if position then
-        local x, y = position:GetXY()
-        return x * 100, y * 100
+    if self.map then
+        return ns.Game.playerPosition(self.map)
     end
 end
 
@@ -129,14 +127,15 @@ function MapCanvas:movePlayer()
         self.player:ClearAllPoints()
         self.player:SetPoint("CENTER", self.sheet, "TOPLEFT",
             x / 100 * self.sheet:GetWidth(), -y / 100 * self.sheet:GetHeight())
-        if GetPlayerFacing then
-            self.player:SetRotation(GetPlayerFacing() or 0)
+        local facing = ns.Game.playerFacing()
+        if facing then
+            self.player:SetRotation(facing)
         end
     end
 end
 
 function MapCanvas:drawArt(scale, layer)
-    local textures = C_Map.GetMapArtLayerTextures(self.map, 1) or {}
+    local textures = ns.Game.mapTiles(self.map)
     local columns = math.ceil(layer.layerWidth / layer.tileWidth)
     for index, texture in ipairs(textures) do
         local column = (index - 1) % columns
@@ -151,7 +150,7 @@ end
 
 -- Explored areas are drawn over the parchment, as the game's own map does.
 function MapCanvas:drawExplored(scale, layer)
-    local explored = C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures(self.map) or {}
+    local explored = ns.Game.exploredTiles(self.map)
     local tileWidth, tileHeight = layer.tileWidth, layer.tileHeight
     local function fileSize(pixels)
         local size = 16
@@ -191,8 +190,7 @@ function MapCanvas:draw()
     self.tiles.reset()
     self.overlays.reset()
     self.markers.reset()
-    local layers = self.map and C_Map.GetMapArtLayers(self.map)
-    local layer = layers and layers[1]
+    local layer = self.map and ns.Game.mapLayer(self.map)
     local width, height = self.frame:GetWidth(), self.frame:GetHeight()
     if not layer or not width or width <= 0 or height <= 0 then
         self.player:Hide()

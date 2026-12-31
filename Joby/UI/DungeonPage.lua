@@ -2,6 +2,8 @@ local _, ns = ...
 
 local L, Widgets, Format, Controls, Browser = ns.L, ns.Widgets, ns.Format, ns.Controls, ns.Browser
 
+local Dungeons = ns.Dungeons
+
 local DungeonPage = {}
 ns.DungeonPage = DungeonPage
 
@@ -11,7 +13,7 @@ local ENTRANCE_ICON = Format.ENTRANCE_ICON
 local BOSS_ICON = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 local GREEN, GREY, BLUE = "ff20ff20", "ff9d9d9d", "ff00ccff"
 
-local LEVEL_BANDS = { { 10, 24 }, { 25, 39 }, { 40, 54 }, { 55, 60 } }
+local LEVEL_BANDS = Dungeons.LEVEL_BANDS
 -- Orgrimmar, Thunder Bluff and Undercity.
 local HORDE_CITIES = { [1454] = true, [1456] = true, [1458] = true }
 
@@ -183,45 +185,12 @@ function DungeonPage.create(parent, app, catalog)
         loot:draw()
     end)
 
-    local function mine()
-        local skills = {}
-        for _, profession in ipairs(app.professions) do
-            if profession.skillLine then
-                skills[profession.skillLine] = true
-            end
-        end
-        return skills
+    local function query()
+        return { skills = Dungeons.skills(app.professions), known = app.character.known, mode = filter.value() }
     end
 
-    local function wanted(found)
-        local mode = filter.value()
-        if mode == "recipes" then
-            return found.recipe ~= nil
-        end
-        return mode ~= "mine" or found.mine
-    end
-
-    -- Profession loot of a boss or of a plain item list, filtered and most useful first.
     local function gather(own, drops, skins)
-        local found = catalog:loot(drops, own, app.character.known)
-        catalog:loot(skins, own, app.character.known, true, found)
-        local kept = {}
-        for _, entry in ipairs(found) do
-            local item = catalog:item(entry.id)
-            -- Class books drop too, but belong to no profession.
-            if item and (item.c ~= 9 or #entry.professions > 0) and wanted(entry) then
-                kept[#kept + 1] = entry
-            end
-        end
-        return catalog.sortLoot(kept)
-    end
-
-    local function countMine(list)
-        local count = 0
-        for _, entry in ipairs(list) do
-            count = count + (entry.mine and not entry.known and 1 or 0)
-        end
-        return count
+        return Dungeons.loot(catalog, own, drops, skins)
     end
 
     local function forYou(count)
@@ -370,7 +339,7 @@ function DungeonPage.create(parent, app, catalog)
         for index, boss in ipairs(dungeon.b or {}) do
             rows[#rows + 1] = {
                 text = boss.n,
-                sub = join(bossLevel(boss), forYou(countMine(gather(own, boss.i, boss.s)))),
+                sub = join(bossLevel(boss), forYou(Dungeons.countForYou(gather(own, boss.i, boss.s)))),
                 icon = BOSS_ICON,
                 portrait = portraitOf(boss),
                 selected = not mapView and pick == index,
@@ -429,25 +398,6 @@ function DungeonPage.create(parent, app, catalog)
         return rows
     end
 
-    local function matches(dungeon)
-        local wantedKind, band = kind.value(), LEVEL_BANDS[levels.value()]
-        if wantedKind == "raid" and not dungeon.raid or wantedKind == "dungeon" and dungeon.raid then
-            return false
-        end
-        if band and (dungeon.l < band[1] or dungeon.l > band[2]) then
-            return false
-        end
-        if search.matches(dungeon.n) then
-            return true
-        end
-        for _, boss in ipairs(dungeon.b or {}) do
-            if search.matches(boss.n) then
-                return true
-            end
-        end
-        return false
-    end
-
     local function zone(dungeon)
         local map = dungeon.x and dungeon.x[1]
         local name = map and catalog:mapName(map)
@@ -463,14 +413,11 @@ function DungeonPage.create(parent, app, catalog)
 
     local function overview(own)
         local rows = {}
+        local shown = { kind = kind.value(), band = levels.value(), matches = search.matches }
         for _, found in ipairs(catalog:dungeons()) do
             local id, dungeon = found.id, found.dungeon
-            if matches(dungeon) then
-                local count = 0
-                for _, boss in ipairs(dungeon.b or {}) do
-                    count = count + countMine(catalog:loot(boss.s, own, app.character.known, true,
-                        catalog:loot(boss.i, own, app.character.known)))
-                end
+            if Dungeons.matches(dungeon, shown) then
+                local count = Dungeons.totalForYou(catalog, own, dungeon)
                 local art, crop = artOf(dungeon)
                 rows[#rows + 1] = {
                     text = dungeon.n,
@@ -493,7 +440,7 @@ function DungeonPage.create(parent, app, catalog)
     local function showMap(dungeon)
         local points = dungeon.x
         if not points then
-            local here = C_Map.GetBestMapForUnit("player")
+            local here = ns.Game.playerMap()
             return canvas:show(here, {}, { title = here and catalog:mapName(here), sub = L.NO_ENTRANCE })
         end
         local first = (math.min(entrance, #points / 3) - 1) * 3 + 1
@@ -512,7 +459,7 @@ function DungeonPage.create(parent, app, catalog)
 
     function render()
         local dungeon = selected and catalog:section("dungeons")[selected]
-        local own = mine()
+        local own = query()
         overviewBox:SetShown(dungeon == nil)
         detailBox:SetShown(dungeon ~= nil)
         if not dungeon then

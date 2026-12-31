@@ -302,9 +302,9 @@ function RecipesPage.create(parent, app, catalog)
         if skill ~= lastSkill then
             lastSkill, selected = skill, nil
         end
-        if app.recipeFilter then
-            filter.select(app.recipeFilter)
-            app.recipeFilter = nil
+        local asked = app:takeRecipeFilter()
+        if asked then
+            filter.select(asked)
         end
         local calculator = Browser.pricing(app, catalog)
         local open = app.listOpen

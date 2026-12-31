@@ -64,6 +64,13 @@ function App:showProfession(skill, view, filter)
     self:render()
 end
 
+-- The filter a page was asked to show, handed out once.
+function App:takeRecipeFilter()
+    local filter = self.recipeFilter
+    self.recipeFilter = nil
+    return filter
+end
+
 function App:showList(open)
     self.listOpen = open
     if open then
@@ -95,6 +102,19 @@ end
 function App:toggleFavorite(recipeId)
     self.character.favorites[recipeId] = not self.character.favorites[recipeId] or nil
     self:render()
+end
+
+-- Keeps what the client knows and the shipped data does not; true when a recipe is new.
+function App:onDiscovered(found)
+    local discovered, added = self.settings.discovered, false
+    for id, recipe in pairs(found.recipes) do
+        added = added or not discovered.recipes[id]
+        discovered.recipes[id] = recipe
+    end
+    for id, item in pairs(found.items) do
+        discovered.items[id] = item
+    end
+    return added
 end
 
 function App:onRecipesRead(known, yields, skills, texts, added)
