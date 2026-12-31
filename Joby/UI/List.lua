@@ -37,7 +37,7 @@ local function leftSpace(entry, listWidth)
 end
 
 local function rightSpace(entry)
-    return (entry.share and 28 or 4) + (entry.button and BUTTON_WIDTH + 4 or 0)
+    return (entry.share and 28 or 4) + (entry.button and BUTTON_WIDTH * Widgets.textScale() + 4 or 0)
 end
 
 local function createRow(list)
@@ -76,6 +76,8 @@ local function createRow(list)
         label:SetJustifyH("LEFT")
         label:SetWordWrap(true)
     end
+    row.right:SetJustifyH("RIGHT")
+    row.right:SetWordWrap(true)
 
     row:SetScript("OnEnter", function(self)
         local entry = self.entry
@@ -110,7 +112,7 @@ local function createRow(list)
     return row
 end
 
-local function fill(row, entry, width, listWidth)
+local function fill(row, entry, width, listWidth, rightWidth)
     row.entry = entry
     local iconWidth, iconHeight = iconSize(entry, listWidth)
     row.icon:SetShown(iconWidth > 0)
@@ -141,6 +143,7 @@ local function fill(row, entry, width, listWidth)
     local left = leftSpace(entry, listWidth)
     row.right:ClearAllPoints()
     row.right:SetPoint("RIGHT", -rightSpace(entry), 0)
+    row.right:SetWidth(rightWidth)
     row.right:SetText(entry.right or "")
 
     local twoLines = entry.sub ~= nil and entry.sub ~= ""
@@ -210,11 +213,17 @@ function List:textSize(font, text, width)
     return self.measure:GetStringWidth()
 end
 
-function List:textWidth(entry)
-    local right = 0
-    if entry.right and entry.right ~= "" then
-        right = self:textSize("GameFontHighlightSmall", entry.right)
+-- The right column wraps rather than squeezing the name out of the row.
+function List:rightWidth(entry)
+    if not entry.right or entry.right == "" then
+        return 0
     end
+    local width = math.ceil(self:textSize("GameFontHighlightSmall", entry.right)) + 1
+    return math.min(width, math.max(60, math.floor((self.frame:GetWidth() or 0) * 0.4)))
+end
+
+function List:textWidth(entry)
+    local right = self:rightWidth(entry)
     local used = SCROLL_SPACE + leftSpace(entry, self.frame:GetWidth()) + rightSpace(entry) + right + 4
     return math.max(40, (self.frame:GetWidth() or 0) - used)
 end
@@ -224,6 +233,10 @@ function List:rowHeight(entry)
     local height = self:textSize(entry.header and "GameFontNormal" or "GameFontHighlight", entry.text, width)
     if entry.sub and entry.sub ~= "" then
         height = height + LINE_GAP + self:textSize("GameFontDisableSmall", entry.sub, width)
+    end
+    local right = self:rightWidth(entry)
+    if right > 0 then
+        height = math.max(height, self:textSize("GameFontHighlightSmall", entry.right, right))
     end
     local _, iconHeight = iconSize(entry, self.frame:GetWidth())
     return math.max(ROW_HEIGHT, iconHeight + 4, math.ceil(height) + PADDING)
@@ -281,7 +294,7 @@ function List:draw()
         row:SetPoint("TOPLEFT", 0, -top)
         row:SetPoint("TOPRIGHT", -SCROLL_SPACE, -top)
         row:SetHeight(height)
-        fill(row, entry, self:textWidth(entry), self.frame:GetWidth())
+        fill(row, entry, self:textWidth(entry), self.frame:GetWidth(), self:rightWidth(entry))
         top = top + height
     end
     for index = shown + 1, #self.rows do

@@ -50,7 +50,7 @@ end
 -- Options popup shown inside the Joby window.
 function Options.createPopup(app, window)
     -- Has to fit inside the compact window too.
-    local popup = Widgets.popup(window, 290, 390, L.OPTIONS_TITLE)
+    local popup = Widgets.popup(window, 276, 390, L.OPTIONS_TITLE)
 
     local close = CreateFrame("Button", nil, popup, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -8, -8)

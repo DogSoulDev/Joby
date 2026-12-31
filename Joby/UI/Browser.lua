@@ -12,18 +12,21 @@ function Browser.create(parent, app, top)
     page.bar = Controls.professionBar(page, app)
 
     page.status = Widgets.text(page, "GameFontHighlightSmall")
-    page.status:SetPoint("TOPLEFT", 8, -top + 18)
-    page.status:SetPoint("TOPRIGHT", -8, -top + 18)
     page.status:SetJustifyH("LEFT")
     page.status:SetWordWrap(false)
 
     page.list = ns.List.new(page)
-    page.list.frame:SetPoint("TOPLEFT", 6, -top)
     page.list.frame:SetPoint("BOTTOMRIGHT", page, "BOTTOM", -4, 6)
 
     page.detail = ns.List.new(page)
-    page.detail.frame:SetPoint("TOPLEFT", page, "TOP", 4, -top)
     page.detail.frame:SetPoint("BOTTOMRIGHT", -6, 6)
+
+    Widgets.responsive(function(scale)
+        page.status:SetPoint("TOPLEFT", 8, (18 - top) * scale)
+        page.status:SetPoint("TOPRIGHT", -8, (18 - top) * scale)
+        page.list.frame:SetPoint("TOPLEFT", 6, -top * scale)
+        page.detail.frame:SetPoint("TOPLEFT", page, "TOP", 4, -top * scale)
+    end)
     return page
 end
 

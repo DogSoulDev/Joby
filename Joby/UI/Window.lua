@@ -56,7 +56,7 @@ local function languageDropdown(app, frame, anchor)
         confirm:Show()
     end
 
-    local dropdown = Widgets.dropdown(frame, 100, function(_, menu)
+    local dropdown = Widgets.dropdown(frame, 90, function(_, menu)
         for _, language in ipairs({ "es", "en" }) do
             menu:CreateRadio(L["LANGUAGE_" .. language:upper()], function()
                 return ns.language == language
@@ -66,7 +66,6 @@ local function languageDropdown(app, frame, anchor)
         end
     end)
     dropdown:SetScale(0.8)
-    dropdown:SetWidth(90)
     dropdown:SetPoint("RIGHT", anchor, "LEFT", -4, 0)
     dropdown:SetFrameLevel(frame.CloseButton:GetFrameLevel())
     Widgets.tooltip(dropdown, L.LANGUAGE_HELP)
@@ -82,6 +81,14 @@ local function createTabs(app, frame, content)
         button:SetScript("OnClick", function()
             ns.Game.playSound("IG_CHARACTER_INFO_TAB")
             app:selectTab(tab.key)
+        end)
+        button:SetNormalFontObject(Widgets.font("GameFontNormalSmall"))
+        button:SetHighlightFontObject(Widgets.font("GameFontHighlightSmall"))
+        button:SetDisabledFontObject(Widgets.font("GameFontHighlightSmall"))
+        Widgets.responsive(function()
+            if PanelTemplates_TabResize then
+                PanelTemplates_TabResize(button, 0)
+            end
         end)
         frame.Tabs[index] = button
     end
@@ -102,7 +109,9 @@ function Window.create(app)
     frame:SetTitle(L.ADDON_NAME)
     -- The title centres in what the header buttons leave free.
     if frame.TitleContainer then
-        frame.TitleContainer:SetPoint("TOPRIGHT", -150, -1)
+        Widgets.responsive(function(scale)
+            frame.TitleContainer:SetPoint("TOPRIGHT", -78 - 72 * scale, -1)
+        end)
     end
     frame:SetPortraitToAsset(Widgets.ICON)
     table.insert(UISpecialFrames, FRAME_NAME)
@@ -210,10 +219,11 @@ function Window.create(app)
 
         -- Game events redraw the window; they must not move it while the player is dragging it.
         if not frame.busy then
+            local text = Widgets.textScale()
             resize.minWidth, resize.minHeight, resize.maxWidth, resize.maxHeight =
-                Layout.bounds(width, height, settings.scale, compact)
+                Layout.bounds(width, height, settings.scale, compact, text)
             local saved = compact and settings.compactSize or not compact and settings.expandedSize or nil
-            frame:SetSize(Layout.size(saved, width, height, settings.scale, compact))
+            frame:SetSize(Layout.size(saved, width, height, settings.scale, compact, text))
             local position = settings[positionKey()]
             frame:ClearAllPoints()
             if position then

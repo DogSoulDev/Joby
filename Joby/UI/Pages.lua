@@ -60,20 +60,31 @@ local function createProfessionList(parent, top)
     header:SetPoint("TOPLEFT")
 
     local empty = Widgets.text(container, "GameFontHighlight", L.PROFESSIONS_EMPTY)
-    empty:SetPoint("TOPLEFT", 0, -28)
-    empty:SetPoint("TOPRIGHT", 0, -28)
     empty:SetJustifyH("LEFT")
 
     local rows = {}
+    local function arrange(row, index, scale)
+        local y = -(28 + (index - 1) * (ROW_HEIGHT + 4)) * scale
+        row:SetPoint("TOPLEFT", 0, y)
+        row:SetPoint("TOPRIGHT", 0, y)
+        row:SetHeight(ROW_HEIGHT * scale)
+        row.icon:SetSize(32 * scale, 32 * scale)
+        row.bar:SetHeight(14 * scale)
+    end
+    Widgets.responsive(function(scale)
+        empty:SetPoint("TOPLEFT", 0, -28 * scale)
+        empty:SetPoint("TOPRIGHT", 0, -28 * scale)
+        for index, row in ipairs(rows) do
+            arrange(row, index, scale)
+        end
+    end)
     return function(professions)
         empty:SetShown(#professions == 0)
         for index, profession in ipairs(professions) do
             local row = rows[index]
             if not row then
                 row = createRow(container)
-                local y = -28 - (index - 1) * (ROW_HEIGHT + 4)
-                row:SetPoint("TOPLEFT", 0, y)
-                row:SetPoint("TOPRIGHT", 0, y)
+                arrange(row, index, Widgets.textScale())
                 rows[index] = row
             end
             row.icon:SetTexture(profession.icon)
@@ -226,10 +237,7 @@ local function createThanks(parent, app)
         end, L.YES, L.NO)
         link:Hide()
         ask:Show()
-    end)
-    developer:SetHeight(18)
-    developer:SetNormalFontObject("GameFontNormalSmall")
-    developer:SetHighlightFontObject("GameFontHighlightSmall")
+    end, 18, "GameFontNormalSmall")
     developer:SetPoint("BOTTOM", 0, 14)
 
     local function dismiss()

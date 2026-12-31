@@ -115,8 +115,14 @@ end
 
 function Controls.search(parent, width, onChange)
     local box = CreateFrame("EditBox", nil, parent, "SearchBoxTemplate")
-    box:SetSize(width, 20)
     box:SetAutoFocus(false)
+    box:SetFontObject(Widgets.font("GameFontHighlightSmall"))
+    if box.Instructions then
+        box.Instructions:SetFontObject(Widgets.font("GameFontDisableSmall"))
+    end
+    Widgets.responsive(function(scale)
+        box:SetSize(width * scale, 20 * scale)
+    end)
     box:SetMaxLetters(40)
     box:HookScript("OnTextChanged", function()
         onChange()

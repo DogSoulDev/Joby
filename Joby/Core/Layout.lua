@@ -27,22 +27,31 @@ function Layout.orbit(angle, radius)
     return math.cos(radians) * radius, math.sin(radians) * radius
 end
 
+-- Larger lettering needs a larger window, so it only grows while that window fits the screen.
+function Layout.textScale(wanted, screenWidth, screenHeight, scale)
+    local fits = math.min(screenWidth / scale / EXPANDED.min.width, screenHeight / scale / EXPANDED.min.height)
+    return clamp(wanted, 1, math.max(1, fits))
+end
+
 -- Size limits of a view, in its own (scaled) units, so the window always fits the screen.
-function Layout.bounds(screenWidth, screenHeight, scale, compact)
+function Layout.bounds(screenWidth, screenHeight, scale, compact, text)
     local limits = compact and COMPACT or EXPANDED
     local maxWidth = math.min(limits.max.width, math.floor(screenWidth / scale))
     local maxHeight = math.min(limits.max.height, math.floor(screenHeight / scale))
-    return math.min(limits.min.width, maxWidth), math.min(limits.min.height, maxHeight),
+    return math.min(math.floor(limits.min.width * (text or 1)), maxWidth),
+        math.min(math.floor(limits.min.height * (text or 1)), maxHeight),
         maxWidth, maxHeight
 end
 
-function Layout.size(saved, screenWidth, screenHeight, scale, compact)
+function Layout.size(saved, screenWidth, screenHeight, scale, compact, text)
     local wanted = saved or (compact and COMPACT or EXPANDED).default
-    local minWidth, minHeight, maxWidth, maxHeight = Layout.bounds(screenWidth, screenHeight, scale, compact)
+    local minWidth, minHeight, maxWidth, maxHeight =
+        Layout.bounds(screenWidth, screenHeight, scale, compact, text)
     return clamp(wanted.width, minWidth, maxWidth), clamp(wanted.height, minHeight, maxHeight)
 end
 
--- Width of the list beside the map, growing with the window.
-function Layout.sidePanel(pageWidth)
-    return clamp(math.floor(pageWidth * 0.32), 236, 380)
+-- Width of the list beside the map, growing with the window and the lettering.
+function Layout.sidePanel(pageWidth, text)
+    text = text or 1
+    return clamp(math.floor(pageWidth * 0.32), math.floor(236 * text), math.floor(380 * text))
 end

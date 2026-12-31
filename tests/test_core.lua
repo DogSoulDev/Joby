@@ -30,6 +30,11 @@ local readable = ns.Config.sanitize({ textScale = 9, contrast = "yes", bigPins =
 assert(readable.textScale == ns.Config.TEXT_MAX and readable.contrast == false and readable.bigPins)
 assert(ns.Config.sanitize({}).textScale == 1)
 
+-- Larger text needs a larger window, and only grows while that window fits the screen.
+assert(ns.Layout.textScale(1.3, 1920, 1080, 1) == 1.3)
+assert(ns.Layout.textScale(1.3, 1024, 768, 1.6) == 1, "a tiny screen keeps the normal text")
+assert(ns.Layout.bounds(1920, 1080, 1, false, 1.3) == 910)
+
 -- The window always fits the screen, even a tiny one at a large scale.
 local compactWidth, compactHeight = ns.Layout.size({ width = 5000, height = 10 }, 1920, 1080, 1, true)
 assert(compactWidth == 480 and compactHeight == 400, "the compact view resizes within its own limits")

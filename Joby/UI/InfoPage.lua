@@ -36,7 +36,9 @@ function InfoPage.create(parent, app, catalog)
             end)
         end
     end)
-    update:SetPoint("TOPLEFT", 6, -38)
+    ns.Widgets.responsive(function(scale)
+        update:SetPoint("TOPLEFT", 6, -38 * scale)
+    end)
 
     local order = Controls.choice(page, 130, {
         { key = "level", text = L.SORT_LEVEL },
@@ -50,7 +52,9 @@ function InfoPage.create(parent, app, catalog)
     search:SetPoint("LEFT", order, "RIGHT", 16, 0)
 
     local priceTime = Widgets.text(page, "GameFontDisableSmall")
-    priceTime:SetPoint("TOPLEFT", 8, -66)
+    ns.Widgets.responsive(function(scale)
+        priceTime:SetPoint("TOPLEFT", 8, -66 * scale)
+    end)
 
     local function priceStatus()
         local scan = app.scan

@@ -54,15 +54,39 @@ function Widgets.font(name)
     return own
 end
 
+-- Sizes and offsets that follow the lettering, applied again whenever it changes.
+local responders = {}
+
+function Widgets.responsive(apply)
+    responders[#responders + 1] = apply
+    apply(textScale)
+end
+
 function Widgets.accessibility(settings)
     Widgets.bigPins = settings.bigPins
-    if settings.textScale == textScale and settings.contrast == highContrast then
+    local wanted = ns.Layout.textScale(settings.textScale, UIParent:GetWidth(), UIParent:GetHeight(),
+        settings.scale or 1)
+    if wanted == textScale and settings.contrast == highContrast then
         return
     end
-    textScale, highContrast = settings.textScale, settings.contrast
+    textScale, highContrast = wanted, settings.contrast
     for name in pairs(fonts) do
         applyFont(name)
     end
+    for _, apply in ipairs(responders) do
+        apply(textScale)
+    end
+end
+
+-- Popups are zoomed as a whole, so what they hold keeps the game's own sizes.
+local function zoomed(frame)
+    while frame do
+        if frame.jobyZoomed then
+            return true
+        end
+        frame = frame:GetParent()
+    end
+    return false
 end
 
 function Widgets.textScale()
@@ -74,7 +98,7 @@ function Widgets.highContrast()
 end
 
 function Widgets.text(parent, font, text)
-    local label = parent:CreateFontString(nil, "OVERLAY", Widgets.font(font))
+    local label = parent:CreateFontString(nil, "OVERLAY", zoomed(parent) and font or Widgets.font(font))
     label:SetText(text or "")
     return label
 end
@@ -88,11 +112,20 @@ function Widgets.inset(parent, region)
     return inset
 end
 
-function Widgets.button(parent, text, width, onClick)
+function Widgets.button(parent, text, width, onClick, height, font)
     local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    button:SetSize(width, 24)
+    height, font = height or 24, font or "GameFontNormal"
+    button:SetSize(width, height)
     button:SetText(text)
     button:SetScript("OnClick", onClick)
+    if not zoomed(parent) then
+        button:SetNormalFontObject(Widgets.font(font))
+        button:SetHighlightFontObject(Widgets.font((font:gsub("Normal", "Highlight"))))
+        button:SetDisabledFontObject(Widgets.font((font:gsub("Normal", "Disable"))))
+        Widgets.responsive(function(scale)
+            button:SetSize(width * scale, height * scale)
+        end)
+    end
     return button
 end
 
@@ -100,12 +133,22 @@ function Widgets.dropdown(parent, width, generator)
     local dropdown = CreateFrame("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
     dropdown:SetWidth(width)
     dropdown:SetupMenu(generator)
+    if dropdown.Text then
+        dropdown.Text:SetFontObject(Widgets.font("GameFontHighlight"))
+    end
+    Widgets.responsive(function(scale)
+        dropdown:SetSize(width * scale, 25 * scale)
+    end)
     return dropdown
 end
 
 -- Dialog styled like the game's own, used for the options and confirmation popups.
 function Widgets.popup(parent, width, height, title)
     local popup = CreateFrame("Frame", nil, parent)
+    popup.jobyZoomed = true
+    Widgets.responsive(function(scale)
+        popup:SetScale(scale)
+    end)
     popup:SetSize(width, height)
     popup:SetPoint("CENTER")
     popup:SetFrameStrata("DIALOG")

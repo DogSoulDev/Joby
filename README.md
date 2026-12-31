@@ -28,6 +28,8 @@ La ventana se mueve arrastrándola y cambia de tamaño desde la esquina inferior
 arriba la reduce a una vista compacta con tus profesiones y su nivel, y el engranaje abre las
 opciones: tamaño, opacidad, bloquear la posición y mostrar el icono. Para leer y ver mejor, también
 permite agrandar el texto (hasta un 130 %), activar el alto contraste y agrandar los puntos del mapa.
+Al agrandar el texto crecen con él los botones, las pestañas, las listas, los avisos y el tamaño mínimo
+de la ventana; si no cabe en tu pantalla, el aumento se limita solo.
 
 ### Idioma
 

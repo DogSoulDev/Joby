@@ -315,8 +315,8 @@ local function font()
     object.CopyFontObject = function() end
     return object
 end
-for _, name in ipairs({ "Normal", "NormalLarge", "NormalHuge", "Highlight", "HighlightSmall", "HighlightLarge",
-    "Disable", "DisableSmall", "WhiteTiny" }) do
+for _, name in ipairs({ "Normal", "NormalSmall", "NormalLarge", "NormalHuge", "Highlight", "HighlightSmall",
+    "HighlightLarge", "Disable", "DisableSmall", "WhiteTiny" }) do
     _G["GameFont" .. name] = font()
 end
 function CreateFont(name)
@@ -692,6 +692,20 @@ ns.Widgets.accessibility({ textScale = 1.3, contrast = true })
 assert(_G[ns.Widgets.font("GameFontHighlight")].size == 12 * 1.3, "Joby's own fonts grow")
 assert(_G.GameFontHighlight.size == nil, "the game's fonts are left alone")
 ns.Widgets.accessibility(JobyDB)
+
+-- With the largest text the whole window is laid out again: every tab, and both views.
+JobyDB.textScale = 1.3
+menuButtons[L.VIEW_EXPANDED]()
+for index = 1, #window.Tabs do
+    openTab(index)
+end
+assert(ns.Widgets.textScale() == 1.3 and window:GetWidth() >= 700 * 1.3 and window:GetHeight() >= 440 * 1.3,
+    "the window grows with the text")
+menuButtons[L.VIEW_COMPACT]()
+assert(window:GetWidth() >= 280 * 1.3)
+menuButtons[L.VIEW_EXPANDED]()
+JobyDB.textScale = 1
+openTab(1)
 
 -- Zones are marked with who they belong to.
 local factions = ns.Data.get("factions")

@@ -53,7 +53,9 @@ function MapPage.create(parent, app, catalog)
     local render
 
     local panel = CreateFrame("Frame", nil, page)
-    panel:SetPoint("TOPRIGHT", -6, -40)
+    Widgets.responsive(function(scale)
+        panel:SetPoint("TOPRIGHT", -6, -40 * scale)
+    end)
     panel:SetPoint("BOTTOMRIGHT", -6, 6)
     panel:SetWidth(PANEL_WIDTH)
 
@@ -79,15 +81,17 @@ function MapPage.create(parent, app, catalog)
             render()
         end
     end)
-    search:SetPoint("TOPLEFT", 8, -28)
 
     local list = ns.List.new(panel)
-    list.frame:SetPoint("TOPLEFT", 0, -52)
     list.frame:SetPoint("BOTTOMRIGHT")
 
     local canvas = ns.MapCanvas.new(page)
-    canvas.frame:SetPoint("TOPLEFT", 6, -62)
-    canvas.frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMLEFT", -6, 18)
+    Widgets.responsive(function(scale)
+        search:SetPoint("TOPLEFT", 8, -28 * scale)
+        list.frame:SetPoint("TOPLEFT", 0, -52 * scale)
+        canvas.frame:SetPoint("TOPLEFT", 6, -62 * scale)
+        canvas.frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMLEFT", -6, 18 * scale)
+    end)
 
     local zone = Widgets.dropdown(page, 200, function(_, menu)
         menu:CreateTitle(L.ZONES_WITH_RESULTS)
@@ -104,16 +108,26 @@ function MapPage.create(parent, app, catalog)
             render()
         end)
     end)
-    zone:SetPoint("TOPLEFT", 8, -36)
+    Widgets.responsive(function(scale)
+        zone:SetPoint("TOPLEFT", 8, -36 * scale)
+    end)
 
     local coords = Widgets.text(page, "GameFontHighlightSmall")
     coords:SetPoint("BOTTOMLEFT", 8, 6)
 
-    page:SetScript("OnSizeChanged", function(_, width)
-        local side = ns.Layout.sidePanel(width)
+    local function fit(width)
+        local scale = Widgets.textScale()
+        local side = ns.Layout.sidePanel(width, scale)
         panel:SetWidth(side)
-        modes:SetWidth(side - 92)
+        modes:SetWidth(side - 80 * scale - 12)
         search:SetWidth(side - 12)
+    end
+    page:SetScript("OnSizeChanged", function(_, width)
+        fit(width)
+    end)
+    -- Registered after the dropdown and the search box, whose own widths it replaces.
+    Widgets.responsive(function()
+        fit(page:GetWidth() or 0)
     end)
 
     local elapsed = 0

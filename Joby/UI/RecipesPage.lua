@@ -19,7 +19,9 @@ function RecipesPage.create(parent, app, catalog)
         { key = "known", text = L.FILTER_KNOWN },
         { key = "all", text = L.FILTER_ALL },
     }, refresh)
-    filter:SetPoint("TOPLEFT", 8, -36)
+    ns.Widgets.responsive(function(scale)
+        filter:SetPoint("TOPLEFT", 8, -36 * scale)
+    end)
     local search = Controls.search(page, 170, refresh)
     search:SetPoint("LEFT", filter, "RIGHT", 16, 0)
 
