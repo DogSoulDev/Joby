@@ -105,7 +105,7 @@ end
 function List.new(parent)
     local self = setmetatable({ rows = {}, entries = {}, offset = 0 }, List)
     self.frame = CreateFrame("Frame", nil, parent)
-
+    Widgets.inset(parent, self.frame)
     self.frame:SetClipsChildren(true)
     self.measure = Widgets.text(self.frame, "GameFontHighlight")
     self.measure:Hide()

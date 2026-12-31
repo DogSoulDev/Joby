@@ -49,7 +49,7 @@ end
 
 -- Options popup shown inside the Joby window.
 function Options.createPopup(app, window)
-    local popup = Widgets.popup(window, 300, 320, L.OPTIONS_TITLE)
+    local popup = Widgets.popup(window, 276, 320, L.OPTIONS_TITLE)
 
     local close = CreateFrame("Button", nil, popup, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -8, -8)

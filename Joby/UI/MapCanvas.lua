@@ -30,6 +30,7 @@ end
 function MapCanvas.new(parent)
     local self = setmetatable({ pins = {} }, MapCanvas)
     self.frame = CreateFrame("Frame", nil, parent)
+    Widgets.inset(parent, self.frame)
 
     self.sheet = CreateFrame("Frame", nil, self.frame)
     self.sheet:SetPoint("CENTER")

@@ -29,6 +29,15 @@ function Widgets.text(parent, font, text)
     return label
 end
 
+-- The sunken panel Blizzard windows use behind lists and maps.
+function Widgets.inset(parent, region)
+    local inset = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
+    inset:SetFrameLevel(parent:GetFrameLevel())
+    inset:SetPoint("TOPLEFT", region, "TOPLEFT", -3, 3)
+    inset:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", 3, -3)
+    return inset
+end
+
 function Widgets.button(parent, text, width, onClick)
     local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     button:SetSize(width, 24)
@@ -59,12 +68,12 @@ function Widgets.popup(parent, width, height, title)
 end
 
 function Widgets.confirm(parent, message, onAccept)
-    local popup = Widgets.popup(parent, 340, 150, ns.L.ADDON_NAME)
+    local popup = Widgets.popup(parent, 276, 160, ns.L.ADDON_NAME)
     popup:SetFrameLevel(popup:GetFrameLevel() + 20)
 
     local label = Widgets.text(popup, "GameFontHighlight", message)
     label:SetPoint("TOP", 0, -48)
-    label:SetWidth(290)
+    label:SetWidth(232)
 
     local accept = Widgets.button(popup, ns.L.ACCEPT, 110, function()
         popup:Hide()
