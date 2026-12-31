@@ -4,7 +4,7 @@
 ## Notes-esES: Asistente de profesiones para World of Warcraft: Forever.
 ## Notes-esMX: Asistente de profesiones para World of Warcraft: Forever.
 ## Author: Sentsumoto Inspotify
-## Version: 0.7.20
+## Version: 0.7.21
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
 ## SavedVariables: JobyDB
 ## SavedVariablesPerCharacter: JobyCharDB
