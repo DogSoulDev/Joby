@@ -705,7 +705,6 @@ box.text = "ópalo"
 assert(box.matches("Ópalo negro") and not box.matches("Perla"))
 box.text = "cuero de nucleo"
 assert(box.matches("Cuero del Núcleo") and not box.matches("Cuero basto"))
--- An item of a raid that has not opened says so instead of showing nothing.
 -- Names carry the game's rarity colour: that of the product, or of the teaching item.
 local made = ns.Catalog.new({ get = function()
     return { [1] = { n = "Blade", q = 4 }, [2] = { n = "Formula", q = 3 } }
@@ -714,9 +713,12 @@ assert(ns.Format.recipeName(made, { n = "R", m = 1 }) == "|cffa335eeR|r")
 assert(ns.Format.recipeName(made, { n = "E", i = { 2 } }) == "|cff0070ddE|r")
 assert(ns.Format.recipeName(made, { n = "Plain" }) == "Plain")
 assert(ns.Format.recipeInfo(made, { n = "R", m = 1, l = 0 }) == "|cffa335ee" .. ns.L.RARITY_4 .. "|r")
--- An item of a raid that has not opened says so instead of showing nothing.
-local closed = catalog:itemSources(17012)
-assert(closed[1].kind == "unavailable" and ns.Format.source(catalog, closed[1]).text:find(closed[1].place, 1, true))
+-- Materials without a place of their own say how they are got.
+local lotus = catalog:itemSources(248822)
+assert(lotus[1].kind == "note" and ns.Format.source(catalog, lotus[1]).text:find(ns.L.HOW_LOTUS, 1, true))
+for _, source in ipairs(lotus) do assert(source.kind ~= "node") end
+-- What only a closed raid gives, and what was never finished, is not listed.
+for _, id in ipairs({ 17010, 18562, 19726, 23567, 239016 }) do assert(not catalog:item(id), id) end
 
 -- Open water fish belong to Fishing and lead to their zones, which have no single point.
 local bass = 13756

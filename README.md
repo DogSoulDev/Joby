@@ -58,7 +58,9 @@ propio juego junto a tu posición.
 - El buscador ignora las tildes y busca en los materiales de todas las profesiones.
 - En pesca se muestran los bancos y las aguas abiertas. Las zonas de aguas abiertas solo salen de
   datos de Classic y están marcadas como una única fuente sin contrastar.
-- Si algo solo sale en una banda que todavía no está abierta, Joby lo avisa.
+- Joby solo es para **WoW: Forever** y la **Alianza**: no muestra lo que solo sale en bandas clásicas
+  todavía cerradas (Núcleo de Magma, Guarida Alanegra, Zul'Gurub, Ahn'Qiraj o Naxxramas), las recetas
+  que lo necesitan, ni restos de pruebas de los desarrolladores.
 
 ![Pestaña Mapa](assets/screenshots/mapa.png)
 

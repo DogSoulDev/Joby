@@ -34,7 +34,7 @@ Format.SOURCE_ICONS = {
     craft = "Interface\\Icons\\Trade_BlackSmithing",
     disenchant = "Interface\\Icons\\Trade_Engraving",
     auction = "Interface\\MoneyFrame\\UI-GoldIcon",
-    unavailable = "Interface\\Buttons\\UI-GroupLoot-Pass-Up",
+    note = "Interface\\Icons\\INV_Misc_Note_01",
 }
 
 function Format.color(code, text)
@@ -126,8 +126,8 @@ function Format.source(catalog, source)
         name = L.WORLD_DROP:format(source.count)
     elseif kind == "water" then
         name = catalog:mapName(source.map)
-    elseif kind == "unavailable" then
-        name = L.NOT_OPEN_YET:format(source.place)
+    elseif kind == "note" then
+        name = L["HOW_" .. source.note]
     elseif kind == "auction" then
         name = Format.quality(catalog:item(source.item))
     elseif kind == "craft" then

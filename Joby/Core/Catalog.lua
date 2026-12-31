@@ -392,9 +392,6 @@ local function add(list, kind, key, extra)
 end
 
 function Catalog:addDrops(list, item)
-    if item.na then
-        add(list, "unavailable", nil, { place = item.na })
-    end
     local drops = item.d or {}
     if #drops == 0 then
         return
@@ -449,6 +446,9 @@ function Catalog:itemSources(itemId)
     local list = {}
     if not item then
         return list
+    end
+    if item.how then
+        add(list, "note", nil, { note = item.how })
     end
     self:addVendors(list, item)
     for _, objectId in ipairs(item.g or {}) do

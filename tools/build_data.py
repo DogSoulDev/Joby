@@ -61,6 +61,18 @@ FIRST_NEW_INSTANCE = 2950
 MAX_BOSS_LEVEL = 63
 # Classic raids: unobtainable for as long as Forever does not list them among its instances.
 CLASSIC_RAIDS = {309, 409, 469, 509, 531, 533}
+# Zul'Gurub materials the community database places outdoors.
+CLOSED_ITEMS = {19726: 309, 19774: 309}
+# Developer leftovers the client still carries.
+NOT_IN_GAME = re.compile(r"DEPRECATED|TESTING|\bTEST\b|Fishing Location")
+# Season of Discovery materials with no way to get them in Forever, and a deprecated one.
+LEFTOVER_ITEMS = {23567, 213370, 213373, 213378, 213381, 239016, 239017}
+# Ways to get a material that no source table records (HOW_* in the locales).
+BONUS_FINDS = (249274, 249391, 249399, 249424, 249425, 249426, 249427, 249428, 249429)
+HOW = {**{item_id: "BONUS" for item_id in BONUS_FINDS},
+       15409: "SALT", 15410: "ONYXIA", 248822: "LOTUS", 274030: "ESSENCE"}
+# Nodes the database leaves in English, and the herb that names them.
+NODE_HERBS = {657410: 248821, 657411: 248823}
 
 
 class Database:
@@ -217,6 +229,11 @@ class Builder:
             if row is None:
                 return None
             entry = {"n": self.db.name("obj", object_id, row[1])}
+            if NOT_IN_GAME.search(row[1]) or NOT_IN_GAME.search(entry["n"]):
+                return None
+            herb = self.official.items.get(NODE_HERBS.get(object_id))
+            if herb:
+                entry["n"] = herb["n"]
             positions = self.positions("o%d" % object_id, MAX_POINTS)
             if positions:
                 entry["p"] = positions
@@ -290,7 +307,7 @@ class Builder:
             row = self.db.row("item", item_id)
             client = self.official.items.get(item_id)
             # What the current client does not describe is no longer (or not yet) in the game.
-            if client is None or not client["n"]:
+            if client is None or not client["n"] or item_id in LEFTOVER_ITEMS or NOT_IN_GAME.search(client["n"]):
                 return None
             if row is None:
                 # Too new for the community database: the client alone describes it.
@@ -338,27 +355,57 @@ class Builder:
             entry["sk"] = sorted(skin, key=lambda s: -s[1])[:MAX_DROPS]
         nodes = [node for node in self.gathered.get(item_id, []) if self.object(node)]
         nodes.sort(key=lambda node: (not self.objects[node].get("p"), node))
-        if nodes:
+        # Death Lotus has no node of its own: the listed ones would mislead.
+        if nodes and HOW.get(item_id) != "LOTUS":
             unique = {}
             for node in nodes:
                 unique.setdefault(self.objects[node]["n"], node)
             entry["g"] = list(unique.values())[:MAX_NODES]
         if item_id in self.fished:
             entry["fz"] = self.fished[item_id]
-        if not any(field in entry for field in ("v", "d", "sk", "g", "fz")):
-            raid = self.closed_raid(item_id)
-            if raid:
-                entry["na"] = raid
+        if item_id in HOW:
+            entry["how"] = HOW[item_id]
+        reachable = any(self.objects[node].get("p") or self.objects[node].get("dg") for node in nodes)
+        if not reachable and not any(field in entry for field in ("v", "d", "sk", "fz", "how")):
+            if self.only_in_closed_raids(item_id):
+                entry["na"] = True
+        if item_id in CLOSED_ITEMS:
+            entry["na"] = True
 
-    def closed_raid(self, item_id):
-        """Name of the raid when every known source of an item is one that has not opened."""
+    def only_in_closed_raids(self, item_id):
+        """Whether every known source of an item is in a raid that has not opened."""
         keys = ["%s%d" % (kind, source)
                 for table, kind in (("drop", "c"), ("skin", "c"), ("odrop", "o"))
                 for source in array(self.db.row(table, item_id))[::2]]
+        keys += ["o%d" % node for node in self.gathered.get(item_id, [])]
         places = {spawn[1] for key in keys for spawn in array(self.db.row("spw", key))}
-        if not places or not places <= CLASSIC_RAIDS or places & set(self.instances):
-            return None
-        return self.official.map_names.get(min(places))
+        return bool(places) and places <= CLASSIC_RAIDS and not places & set(self.instances)
+
+    def prune_closed(self):
+        """Drops what only a closed raid gives, and the recipes that cannot be made without it."""
+        closed = {item_id for item_id, entry in self.items.items() if entry.get("na")}
+        while True:
+            dead = [spell for spell, recipe in self.recipes.items()
+                    if closed.intersection(recipe.get("re", ())[::2])
+                    or (recipe.get("i") and closed.issuperset(recipe["i"])
+                        and not recipe.get("t") and not recipe.get("k"))]
+            if not dead:
+                break
+            for spell in dead:
+                product = self.recipes.pop(spell).get("m")
+                entry = self.items.get(product)
+                if (entry and not any(field in entry for field in ("v", "d", "sk", "g", "fz", "how"))
+                        and all(other.get("m") != product for other in self.recipes.values())):
+                    closed.add(product)
+                self.stats["recipes of closed raids, dropped"] += 1
+        for recipe in self.recipes.values():
+            if "i" in recipe:
+                recipe["i"] = [item_id for item_id in recipe["i"] if item_id not in closed]
+                if not recipe["i"]:
+                    del recipe["i"]
+        for item_id in closed:
+            del self.items[item_id]
+        self.stats["items of closed raids, dropped"] = len(closed)
 
     # --- recipes, quests, disenchanting ---
 
@@ -723,6 +770,7 @@ class Builder:
             self.item(item_id)
         self.build_recipes()
         self.build_client_recipes()
+        self.prune_closed()
         rules, loot = self.build_disenchant()
         self.build_quests()
         ranks = self.build_ranks()
@@ -788,10 +836,6 @@ def translate(data, builder):
 
     collect("recipes", data["recipes"], recipe)
     collect("items", data["items"], lambda key: fields(builder.item(key, with_sources=False), "n"))
-    # Where an item drops from a closed raid, the raid is named too.
-    for key, entry in data["items"].items():
-        if "na" in entry:
-            names["en_items"].setdefault(key, {})["na"] = builder.closed_raid(key)
     collect("npcs", data["npcs"], lambda key: fields(builder.npc(key), "n", "s", "dg"))
     # A title nobody has written in this language is hidden rather than left in the other one.
     for key, entry in data["npcs"].items():
