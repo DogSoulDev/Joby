@@ -301,6 +301,28 @@ C_Spell = {
         return "|cff71d5ff|Hspell:" .. id .. "|h[Hechizo " .. id .. "]|h|r"
     end,
 }
+local function font()
+    local object = widget()
+    object.GetFont = function(self)
+        return "font.ttf", self.size or 12, ""
+    end
+    object.SetFont = function(self, _, size)
+        self.size = size
+    end
+    object.GetTextColor = function()
+        return 0.5, 0.5, 0.5
+    end
+    object.CopyFontObject = function() end
+    return object
+end
+for _, name in ipairs({ "Normal", "NormalLarge", "NormalHuge", "Highlight", "HighlightSmall", "HighlightLarge",
+    "Disable", "DisableSmall", "WhiteTiny" }) do
+    _G["GameFont" .. name] = font()
+end
+function CreateFont(name)
+    _G[name] = font()
+    return _G[name]
+end
 local inCombat = false
 function InCombatLockdown()
     return inCombat
@@ -655,6 +677,25 @@ reload:Fire("PreClick")
 assert(JobyDB.repaired and JobyCharDB.favorites[recipeId])
 JobyDB.repaired = nil
 popup:Hide()
+
+-- Accessibility: larger text, clearer greys and bigger map markers, applied at once.
+menuButtons[L.OPTIONS]()
+local function option(text)
+    return find(function(frame) return frame.Text and frame.Text.text == text end, text)
+end
+for _, text in ipairs({ L.OPTION_CONTRAST, L.OPTION_PINS }) do
+    option(text):SetChecked(true)
+    option(text):Fire("OnClick")
+end
+assert(JobyDB.contrast and JobyDB.bigPins and ns.Widgets.bigPins)
+ns.Widgets.accessibility({ textScale = 1.3, contrast = true })
+assert(_G[ns.Widgets.font("GameFontHighlight")].size == 12 * 1.3, "Joby's own fonts grow")
+assert(_G.GameFontHighlight.size == nil, "the game's fonts are left alone")
+ns.Widgets.accessibility(JobyDB)
+
+-- Zones are marked with who they belong to.
+local factions = ns.Data.get("factions")
+assert(factions[1453] == "A" and factions[1454] == "H" and factions[1434] == "C")
 
 -- Another language asks for a reload and is saved by the same secure click.
 assert(ns.language == (SMOKE_LOCALE and "en" or "es"), "the game's language is the default")

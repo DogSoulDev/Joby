@@ -5,7 +5,8 @@ local App = {}
 App.__index = App
 ns.App = App
 
-local OPTIONS = { scale = true, opacity = true, locked = true, iconShown = true }
+local OPTIONS = { scale = true, opacity = true, locked = true, iconShown = true,
+    textScale = true, contrast = true, bigPins = true }
 
 function App.new(settings, game, view, character, priceBook)
     return setmetatable({

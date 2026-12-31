@@ -7,7 +7,13 @@ local MapCanvas = {}
 MapCanvas.__index = MapCanvas
 ns.MapCanvas = MapCanvas
 
-local PIN_SIZE = 16
+local PIN_SIZE, BIG_PIN_SIZE = 16, 26
+-- Who a zone belongs to, drawn with the game's PvP emblems.
+local EMBLEMS = {
+    A = { texture = "Interface\\TargetingFrame\\UI-PVP-Alliance", color = { 0.45, 0.75, 1 } },
+    H = { texture = "Interface\\TargetingFrame\\UI-PVP-Horde", color = { 1, 0.35, 0.3 } },
+    C = { texture = "Interface\\TargetingFrame\\UI-PVP-FFA", color = { 1, 0.82, 0 } },
+}
 
 local function pool(create)
     local items, used = {}, 0
@@ -83,6 +89,12 @@ function MapCanvas.new(parent)
     self.title = line("GameFontNormalHuge", banner, "TOPLEFT", -6)
     self.subtitle = line("GameFontHighlight", self.title, "BOTTOMLEFT", -2)
     self.subtitle:SetTextColor(0.1, 1, 0.1)
+    self.territory = line("GameFontHighlight", self.subtitle, "BOTTOMLEFT", -2)
+    self.emblem = banner:CreateTexture(nil, "ARTWORK")
+    self.emblem:SetSize(40, 40)
+    self.emblem:SetPoint("TOPLEFT", 6, -6)
+    -- The PvP emblems sit in the top left corner of their files.
+    self.emblem:SetTexCoord(0, 0.65, 0, 0.65)
 
     self.frame:SetScript("OnSizeChanged", function()
         self:draw()
@@ -192,12 +204,15 @@ function MapCanvas:draw()
     self:drawExplored(scale, layer)
     for _, data in ipairs(self.pins) do
         local pin = self.markers.next()
+        pin:SetSize(Widgets.bigPins and BIG_PIN_SIZE or PIN_SIZE, Widgets.bigPins and BIG_PIN_SIZE or PIN_SIZE)
         pin.icon:SetTexture(data.icon)
         pin.title, pin.detail = data.title, data.detail
         pin:ClearAllPoints()
         pin:SetPoint("CENTER", self.sheet, "TOPLEFT",
             data.x / 100 * layer.layerWidth * scale, -data.y / 100 * layer.layerHeight * scale)
     end
+    local arrow = Widgets.bigPins and 40 or 28
+    self.player:SetSize(arrow, arrow)
     self:movePlayer()
 end
 
@@ -205,6 +220,15 @@ function MapCanvas:show(uiMap, pins, caption)
     self.map, self.pins = uiMap, pins
     self.title:SetText(caption and caption.title or "")
     self.subtitle:SetText(caption and caption.sub or "")
-    self.banner:SetShown(caption ~= nil and caption.title ~= nil)
+    local side = uiMap and ns.Data.get("factions")[uiMap]
+    local emblem = side and EMBLEMS[side]
+    self.emblem:SetShown(emblem ~= nil)
+    self.territory:SetText(emblem and ns.L["FACTION_" .. side] or "")
+    if emblem then
+        self.emblem:SetTexture(emblem.texture)
+        self.territory:SetTextColor(unpack(emblem.color))
+    end
+    self.banner:SetHeight((emblem and 66 or 48) * Widgets.textScale())
+    self.banner:SetShown(caption ~= nil and caption.title ~= nil or emblem ~= nil)
     self:draw()
 end

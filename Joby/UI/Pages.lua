@@ -108,7 +108,7 @@ local function createScrollPage(parent, contentHeight, onWidth)
             onWidth(width)
         end
         if scroll.ScrollBar then
-            scroll.ScrollBar:SetShown(contentHeight > height)
+            scroll.ScrollBar:SetShown(content:GetHeight() > height)
         end
     end)
     return page, content
@@ -242,7 +242,13 @@ local function createThanks(parent, app)
         end
     end
     page:SetScript("OnHide", dismiss)
-    page.update = dismiss
+    page.update = function()
+        dismiss()
+        -- Larger lettering needs a taller card.
+        local extra = (Widgets.textScale() - 1) * 300
+        body:SetHeight(560 + extra)
+        content:SetHeight(576 + extra)
+    end
     return page
 end
 

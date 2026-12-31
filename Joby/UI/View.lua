@@ -10,6 +10,7 @@ function View.new()
 
     function view.render(app)
         if not components then
+            ns.Widgets.accessibility(app.settings)
             local window = ns.Window.create(app)
             components = {
                 window,
@@ -18,6 +19,7 @@ function View.new()
             }
             ns.Options.createGamePanel(app)
         end
+        ns.Widgets.accessibility(app.settings)
         for _, component in ipairs(components) do
             component.render()
         end

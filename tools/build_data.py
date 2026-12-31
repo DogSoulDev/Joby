@@ -30,6 +30,7 @@ CACHE = ROOT / ".tools" / "data"
 OUTPUT = ROOT / "Joby" / "Data"
 ADDON = OUTPUT.parent
 BASELINE = ROOT / "tools" / "baseline_client_spells.json"
+SPANISH_NAMES = ROOT / "tools" / "names_esES.json"
 
 # How much a "where to get it" fact can be trusted.
 UNVERIFIED, CONTRASTED, SEEN_IN_GAME = 0, 1, 2
@@ -66,11 +67,20 @@ CLOSED_ITEMS = {19726: 309, 19774: 309}
 # Developer leftovers the client still carries.
 NOT_IN_GAME = re.compile(r"DEPRECATED|TESTING|\bTEST\b|Fishing Location")
 # Season of Discovery materials with no way to get them in Forever, and a deprecated one.
-LEFTOVER_ITEMS = {23567, 213370, 213373, 213378, 213381, 239016, 239017}
+LEFTOVER_ITEMS = {23567, 213370, 213373, 213378, 213381, 239016, 239017,
+                  # Dreamscale: skinned from the Emerald Dragons, which are not in Forever.
+                  20381}
+# Aisarra Praderanoche trades the patterns of these sets for essences or a seal.
+SET_VENDOR = 264797
+SET_PATTERN = re.compile(r"^(?:Pattern|Plans): .*\b(?:Justice|Glory|Conviction|Grimstitch|Spiritcaller|"
+                         r"Wildstalker's|Manaflare|Grovekeeper|Demonheart)\b")
+# Catches the classic database does not know: item -> zone maps.
+FOREVER_FISHING = {251524: [1433]}
 # Ways to get a material that no source table records (HOW_* in the locales).
 BONUS_FINDS = (249274, 249391, 249399, 249424, 249425, 249426, 249427, 249428, 249429)
 HOW = {**{item_id: "BONUS" for item_id in BONUS_FINDS},
-       15409: "SALT", 15410: "ONYXIA", 248822: "LOTUS", 274030: "ESSENCE"}
+       15409: "SALT", 15410: "ONYXIA", 248822: "LOTUS", 274030: "ESSENCE",
+       273295: "STEAKS", 251524: "WHIMSYFIN", 266138: "UNKNOWN", 266141: "UNKNOWN"}
 # Nodes the database leaves in English, and the herb that names them.
 NODE_HERBS = {657410: 248821, 657411: 248823}
 
@@ -309,9 +319,11 @@ class Builder:
             # What the current client does not describe is no longer (or not yet) in the game.
             if client is None or not client["n"] or item_id in LEFTOVER_ITEMS or NOT_IN_GAME.search(client["n"]):
                 return None
+            if row is not None and item_id in self.official.untranslated:
+                client = dict(client, n=self.db.name("item", item_id, client["n"]))
             if row is None:
                 # Too new for the community database: the client alone describes it.
-                entry = {"n": client["n"], "q": client["q"], "l": client["l"], "c": 0, "sc": 0}
+                entry = {"n": client["n"], "q": client["q"], "l": client["l"], "c": client["c"], "sc": client["sc"]}
                 if client["sell"]:
                     entry["sell"] = client["sell"]
             else:
@@ -327,6 +339,8 @@ class Builder:
                 if (value or field == "q") and value != entry.get(field):
                     self.stats["item %s corrected by the client" % field] += 1
                     entry[field] = value
+            if client["bop"]:
+                entry["bop"] = True
             self.items[item_id] = entry
         if with_sources and not entry.get("_done"):
             entry["_done"] = True
@@ -416,6 +430,8 @@ class Builder:
 
     def index_fishing(self):
         """Zones where open water gives each fish. The community database has none of this."""
+        for item_id, maps in FOREVER_FISHING.items():
+            self.fished[item_id] = [ui_map for ui_map in maps if self.map_name(ui_map)]
         if self.classic is None:
             return
         zones = {}
@@ -503,7 +519,8 @@ class Builder:
             BASELINE.write_text(json.dumps(sorted(candidates)) + "\n", encoding="utf-8")
         for spell in sorted(candidates - set(json.loads(BASELINE.read_text(encoding="utf-8")))):
             data = self.official.recipes[spell]
-            name = self.official.spell_names.get(spell)
+            product = self.official.items.get(data.get("m"))
+            name = self.official.spell_names.get(spell) or product and product["n"]
             reagents = [value for item_id, count in sorted(data["re"].items())
                         if self.item(item_id) for value in (item_id, count)]
             if not name or len(reagents) != 2 * len(data["re"]) or data.get("m") and not self.item(data["m"]):
@@ -517,8 +534,36 @@ class Builder:
             trainers, levels = self.friendly_offers("trainers", spell, [])
             if trainers:
                 entry["t"], entry["tx"] = trainers, levels
+            taught_by = [item_id for item_id in sorted(self.official.taught_by.get(spell, ())) if self.item(item_id)]
+            if taught_by:
+                entry["i"] = taught_by
             self.recipes[spell] = entry
             self.stats["recipes added from the client"] += 1
+
+    def mark_set_vendor(self):
+        if not self.friendly_npc(SET_VENDOR):
+            return
+        for recipe in self.recipes.values():
+            for item_id in recipe.get("i", ()):
+                if SET_PATTERN.match(self.official.english_names.get(item_id, "")):
+                    entry = self.items[item_id]
+                    entry["v"], entry["vx"], entry["how"] = [SET_VENDOR], [CONTRASTED], "SET"
+
+    def boss_sources(self, dungeons):
+        """Materials only the dungeon journal places on a boss get that boss as their source."""
+        reagents = {item_id for recipe in self.recipes.values() for item_id in recipe.get("re", ())[::2]}
+        for dungeon in dungeons.values():
+            for boss in dungeon.get("b", ()):
+                for item_id, chance in zip(boss.get("i", ())[::2], boss.get("i", ())[1::2]):
+                    entry = self.items.get(item_id)
+                    if (item_id not in reagents or not entry or "c" not in boss
+                            or any(field in entry for field in ("v", "d", "sk", "g", "fz", "how"))):
+                        continue
+                    npc = self.npc(boss["c"])
+                    if npc is None:
+                        continue
+                    npc.setdefault("dg", dungeon["n"])
+                    entry["d"], entry["dn"] = [["c%d" % boss["c"], chance, UNVERIFIED]], 1
 
     def build_ranks(self):
         """Where each profession is learnt and raised: {skill: {step: rank}}.
@@ -771,15 +816,19 @@ class Builder:
         self.build_recipes()
         self.build_client_recipes()
         self.prune_closed()
+        self.mark_set_vendor()
         rules, loot = self.build_disenchant()
         self.build_quests()
         ranks = self.build_ranks()
         dungeons = self.build_dungeons()
+        self.boss_sources(dungeons)
         for entry in self.items.values():
             entry.pop("_done", None)
+        factions = {ui_map: self.official.zone_factions[ui_map] for ui_map in self.maps
+                    if ui_map in self.official.zone_factions}
         return {"recipes": self.recipes, "items": self.items, "npcs": self.npcs, "objects": self.objects,
                 "quests": self.quests, "maps": self.maps, "deRules": dict(enumerate(rules, 1)), "deLoot": loot,
-                "dungeons": dungeons, "ranks": ranks, "meta": {"build": self.official.build}}
+                "dungeons": dungeons, "ranks": ranks, "factions": factions, "meta": {"build": self.official.build}}
 
 
 def lua_value(value):
@@ -818,6 +867,9 @@ def translate(data, builder):
     """The names of `data` as `builder` (another language) gives them, by section."""
     builder.recipes = data["recipes"]
     names = {}
+    # First, so that bosses placed by the journal carry their dungeon's name below.
+    dungeons = builder.build_dungeons()
+    builder.boss_sources(dungeons)
 
     def collect(section, ids, fields_of):
         found = {}
@@ -844,8 +896,6 @@ def translate(data, builder):
     collect("objects", data["objects"], lambda key: fields(builder.object(key), "n", "dg"))
     collect("quests", data["quests"], lambda key: fields(builder.quest(key), "n"))
     collect("maps", data["maps"], builder.map_name)
-
-    dungeons = builder.build_dungeons()
 
     def dungeon(key):
         other = dungeons.get(key)
@@ -875,6 +925,13 @@ def main():
             report.append("classic database unreadable, skipped (%s)" % error)
     builder = Builder(Database(source), official, classic)
     data = builder.build()
+    spanish = sources.item_names(SPANISH_NAMES, official.untranslated & set(data["items"]), report)
+    for recipe in data["recipes"].values():
+        product = recipe.get("m")
+        if product in spanish and recipe["n"] == data["items"][product]["n"]:
+            recipe["n"] = spanish[product]
+    for item_id in official.untranslated & set(spanish) & set(data["items"]):
+        data["items"][item_id]["n"] = spanish[item_id]
     report += ["%6d  %s" % (count, label) for label, count in sorted(builder.stats.items())]
     print("\n".join(report))
     (CACHE / "build_report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")

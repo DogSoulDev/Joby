@@ -49,7 +49,8 @@ end
 
 -- Options popup shown inside the Joby window.
 function Options.createPopup(app, window)
-    local popup = Widgets.popup(window, 276, 320, L.OPTIONS_TITLE)
+    -- Has to fit inside the compact window too.
+    local popup = Widgets.popup(window, 290, 390, L.OPTIONS_TITLE)
 
     local close = CreateFrame("Button", nil, popup, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -8, -8)
@@ -60,26 +61,33 @@ function Options.createPopup(app, window)
     local scale = slider(popup, L.OPTION_SCALE, Config.SCALE_MIN, Config.SCALE_MAX, function(value)
         app:setOption("scale", value)
     end)
-    scale:SetPoint("TOP", 0, -74)
+    scale:SetPoint("TOP", 0, -60)
 
     local opacity = slider(popup, L.OPTION_OPACITY, Config.OPACITY_MIN, Config.OPACITY_MAX, function(value)
         app:setOption("opacity", value)
     end)
-    opacity:SetPoint("TOP", 0, -126)
+    opacity:SetPoint("TOP", 0, -108)
 
-    local lock = checkbox(popup, L.OPTION_LOCK, function(checked)
-        app:setOption("locked", checked)
+    local textSize = slider(popup, L.OPTION_TEXT, Config.TEXT_MIN, Config.TEXT_MAX, function(value)
+        app:setOption("textScale", value)
     end)
-    lock:SetPoint("TOPLEFT", 36, -160)
+    textSize:SetPoint("TOP", 0, -156)
 
-    local icon = checkbox(popup, L.OPTION_ICON, function(checked)
-        app:setOption("iconShown", checked)
-    end)
-    icon:SetPoint("TOPLEFT", 36, -188)
+    local function option(text, key, y)
+        local button = checkbox(popup, text, function(checked)
+            app:setOption(key, checked)
+        end)
+        button:SetPoint("TOPLEFT", 30, y)
+        return button
+    end
+    local contrast = option(L.OPTION_CONTRAST, "contrast", -178)
+    local bigPins = option(L.OPTION_PINS, "bigPins", -204)
+    local lock = option(L.OPTION_LOCK, "locked", -230)
+    local icon = option(L.OPTION_ICON, "iconShown", -256)
 
     local help = Widgets.text(popup, "GameFontHighlightSmall", L.ICON_HIDDEN_HELP)
-    help:SetPoint("TOP", 0, -220)
-    help:SetWidth(240)
+    help:SetPoint("TOP", 0, -288)
+    help:SetWidth(250)
 
     local confirm = Widgets.confirm(window, L.RESET_CONFIRM, function()
         app:resetLayout()
@@ -88,7 +96,7 @@ function Options.createPopup(app, window)
     local reset = Widgets.button(popup, L.OPTION_RESET, 190, function()
         confirm:Show()
     end)
-    reset:SetPoint("BOTTOM", 0, 24)
+    reset:SetPoint("BOTTOM", 0, 20)
 
     local function render()
         popup:SetShown(app.optionsShown)
@@ -98,6 +106,9 @@ function Options.createPopup(app, window)
         end
         scale:Load(app.settings.scale)
         opacity:Load(app.settings.opacity)
+        textSize:Load(app.settings.textScale)
+        contrast:SetChecked(app.settings.contrast)
+        bigPins:SetChecked(app.settings.bigPins)
         lock:SetChecked(app.settings.locked)
         icon:SetChecked(app.settings.iconShown)
     end

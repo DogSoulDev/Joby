@@ -49,6 +49,12 @@ ns.Locales.en = {
 
     OPTIONS_TITLE = "Joby options",
     OPTION_SCALE = "Interface size",
+    OPTION_TEXT = "Text size",
+    OPTION_CONTRAST = "High-contrast text",
+    OPTION_PINS = "Large map markers",
+    FACTION_A = "Alliance territory",
+    FACTION_H = "Horde territory: beware!",
+    FACTION_C = "Contested zone: possible PvP",
     OPTION_OPACITY = "Opacity",
     OPTION_LOCK = "Lock position",
     OPTION_ICON = "Show icon",
@@ -82,6 +88,10 @@ ns.Locales.en = {
     HOW_ESSENCE = "Disenchant gear from Hyjal Summit or the Barrow Deeps.",
     HOW_SALT = "Refine Deeprock Salt with the Salt Shaker.",
     HOW_ONYXIA = "Dropped by Onyxia, in Onyxia's Lair.",
+    HOW_SET = "Aisarra Nightmeadow (Mount Hyjal) trades it for Malleable Essences of Nature or a Seal of Armorcrafting. Needs reputation with the Guardians of Hyjal and, for leg pieces, the quest \"Friendly Advice\".",
+    HOW_STEAKS = "Use the Chef's Knife on Raw Winter Squid or Raw Summer Bass (reported by player guides).",
+    HOW_WHIMSYFIN = "Fished from pools in Redridge Mountains: around 60.8, 69.9 and 74.4, 62.4.",
+    HOW_UNKNOWN = "Nobody has published where it comes from yet.",
     QUEST_REQUIREMENT = "Level %d · Skill %d",
 
     SOURCE_TRAINER = "Trainer",

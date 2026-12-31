@@ -430,12 +430,18 @@ function Catalog:recipeSources(recipeId)
     for _, itemId in ipairs(recipe.i or {}) do
         local item = self:item(itemId)
         if item then
+            if item.how then
+                add(list, "note", nil, { note = item.how })
+            end
             self:addVendors(list, item)
             for _, questId in ipairs(item.qr or {}) do
                 add(list, "quest", nil, { quest = questId })
             end
             self:addDrops(list, item)
-            add(list, "auction", nil, { item = itemId })
+            -- What binds when picked up is never for sale.
+            if not item.bop then
+                add(list, "auction", nil, { item = itemId })
+            end
         end
     end
     return list

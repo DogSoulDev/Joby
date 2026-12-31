@@ -4,8 +4,9 @@ local Config = {}
 ns.Config = Config
 
 Config.VERSION = 1
-Config.SCALE_MIN, Config.SCALE_MAX = 0.6, 1.4
+Config.SCALE_MIN, Config.SCALE_MAX = 0.6, 1.6
 Config.OPACITY_MIN, Config.OPACITY_MAX = 0.4, 1.0
+Config.TEXT_MIN, Config.TEXT_MAX = 1.0, 1.3
 
 local OFFSET_LIMIT = 10000
 
@@ -84,6 +85,9 @@ function Config.sanitize(raw)
         language = choice(raw.language, LANGUAGES, nil),
         scale = number(raw.scale, Config.SCALE_MIN, Config.SCALE_MAX, 1),
         opacity = number(raw.opacity, Config.OPACITY_MIN, Config.OPACITY_MAX, 1),
+        textScale = number(raw.textScale, Config.TEXT_MIN, Config.TEXT_MAX, 1),
+        contrast = boolean(raw.contrast, false),
+        bigPins = boolean(raw.bigPins, false),
         locked = boolean(raw.locked, false),
         iconShown = boolean(raw.iconShown, true),
         iconAngle = number(raw.iconAngle, 0, 360, DEFAULT_ICON_ANGLE),

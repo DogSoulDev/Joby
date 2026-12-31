@@ -26,6 +26,10 @@ assert(clean.injected == nil and clean.iconPosition == nil and clean.expandedSiz
 assert(clean.compactPosition.x == 10000 and clean.compactPosition.extra == nil)
 assert(ns.Config.sanitize("corrupt").iconShown == true)
 
+local readable = ns.Config.sanitize({ textScale = 9, contrast = "yes", bigPins = true })
+assert(readable.textScale == ns.Config.TEXT_MAX and readable.contrast == false and readable.bigPins)
+assert(ns.Config.sanitize({}).textScale == 1)
+
 -- The window always fits the screen, even a tiny one at a large scale.
 local compactWidth, compactHeight = ns.Layout.size({ width = 5000, height = 10 }, 1920, 1080, 1, true)
 assert(compactWidth == 480 and compactHeight == 400, "the compact view resizes within its own limits")

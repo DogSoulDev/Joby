@@ -147,7 +147,7 @@ local function fill(row, entry, width, listWidth)
     row.text:ClearAllPoints()
     row.text:SetPoint(twoLines and "TOPLEFT" or "LEFT", left, twoLines and -PADDING / 2 or 0)
     row.text:SetWidth(width)
-    row.text:SetFontObject(entry.header and "GameFontNormal" or "GameFontHighlight")
+    row.text:SetFontObject(Widgets.font(entry.header and "GameFontNormal" or "GameFontHighlight"))
     row.text:SetText(entry.text)
     row.sub:ClearAllPoints()
     row.sub:SetPoint("TOPLEFT", row.text, "BOTTOMLEFT", 0, -LINE_GAP)
@@ -156,9 +156,10 @@ local function fill(row, entry, width, listWidth)
     row.sub:SetShown(twoLines)
     -- Rows are reused, so dimming is always set both ways.
     row.icon:SetDesaturated(entry.dim == true)
-    row.icon:SetAlpha(entry.dim and 0.5 or 1)
-    row.text:SetAlpha(entry.dim and 0.55 or 1)
-    row.sub:SetAlpha(entry.dim and 0.7 or 1)
+    local boost = Widgets.highContrast() and 0.25 or 0
+    row.icon:SetAlpha(entry.dim and 0.5 + boost or 1)
+    row.text:SetAlpha(entry.dim and 0.55 + boost or 1)
+    row.sub:SetAlpha(entry.dim and 0.7 + boost or 1)
     row:Show()
 end
 
@@ -200,7 +201,7 @@ end
 
 -- Size of a text: its height when wrapped to a width, otherwise its width on one line.
 function List:textSize(font, text, width)
-    self.measure:SetFontObject(font)
+    self.measure:SetFontObject(Widgets.font(font))
     self.measure:SetWidth(width or 0)
     self.measure:SetText(text)
     if width then

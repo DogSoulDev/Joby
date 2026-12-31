@@ -32,6 +32,7 @@ Data\DeRules.lua
 Data\DeLoot.lua
 Data\Dungeons.lua
 Data\Ranks.lua
+Data\Factions.lua
 Data\Meta.lua
 Data\EnRecipes.lua
 Data\EnItems.lua

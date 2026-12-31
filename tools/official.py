@@ -5,6 +5,9 @@ import math
 CREATE_ITEM = "24"
 LEARN_SPELL = "36"
 SKILL_RANK = "118"
+# Item effect that teaches a spell, and binding when picked up.
+TEACHES_ON_USE, BIND_ON_PICKUP = "6", "1"
+ZONE_FACTIONS = {"0": "C", "2": "A", "4": "H"}
 
 
 def _rows(folder, table):
@@ -60,12 +63,37 @@ class Official:
             while int(row["ParentAreaID"]) in areas:
                 row = areas[int(row["ParentAreaID"])]
             self.area_zones[area_id] = row["AreaName_lang"]
-        for row in _rows(names, "ItemSparse"):
+        # Zone map -> who it belongs to: Alliance, Horde or contested.
+        zone_masks = {}
+        for row in sorted(areas.values(), key=lambda area: -int(area["ID"])):
+            if row["ParentAreaID"] == "0":
+                zone_masks[row["AreaName_lang"]] = row["FactionGroupMask"]
+        self.zone_factions = {ui_map: ZONE_FACTIONS[zone_masks[name]] for ui_map, name in self.zone_names.items()
+                              if zone_masks.get(name) in ZONE_FACTIONS}
+        classes = {int(row["ID"]): (int(row["ClassID"]), int(row["SubclassID"])) for row in _rows(folder, "Item")}
+        # Hotfixed items reach the English tables before the other languages.
+        english = {int(row["ID"]): row for row in _rows(folder / "enUS", "ItemSparse")}
+        rows = {int(row["ID"]): row for row in _rows(names, "ItemSparse")}
+        self.untranslated = set(english) - set(rows)
+        self.english_names = {item_id: row["Display_lang"] for item_id, row in english.items()}
+        for item_id, row in {**english, **rows}.items():
             stack = max(1, int(row["VendorStackCount"]))
-            self.items[int(row["ID"])] = {
+            item_class, subclass = classes.get(item_id, (0, 0))
+            self.items[item_id] = {
                 "n": row["Display_lang"],
                 "q": int(row["OverallQualityID"]),
                 "l": int(row["ItemLevel"]),
                 "sell": int(row["SellPrice"]),
                 "buy": math.ceil(int(row["BuyPrice"]) / stack),
+                "c": item_class,
+                "sc": subclass,
+                "bop": row["Bonding"] == BIND_ON_PICKUP,
             }
+        # Recipe spell -> items that teach it.
+        effects = {row["ID"]: int(row["SpellID"]) for row in _rows(folder, "ItemEffect")
+                   if row["TriggerType"] == TEACHES_ON_USE}
+        self.taught_by = {}
+        for row in _rows(folder, "ItemXItemEffect"):
+            spell = effects.get(row["ItemEffectID"])
+            if spell in self.recipes:
+                self.taught_by.setdefault(spell, []).append(int(row["ItemID"]))

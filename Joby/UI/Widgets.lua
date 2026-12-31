@@ -26,8 +26,55 @@ function Widgets.tooltip(owner, title, ...)
     end)
 end
 
+-- Joby's own copies of the game fonts, so that text can be enlarged without touching the game's.
+local fonts, textScale, highContrast = {}, 1, false
+local GREY = { GameFontDisableSmall = true, GameFontDisable = true }
+
+local function applyFont(name)
+    local font, base = fonts[name], _G[name]
+    local file, size, flags = base:GetFont()
+    font:SetFont(file, size * textScale, flags)
+    if GREY[name] then
+        if highContrast then
+            font:SetTextColor(0.9, 0.9, 0.9)
+        else
+            font:SetTextColor(base:GetTextColor())
+        end
+    end
+end
+
+-- Name of the Joby font matching a game font.
+function Widgets.font(name)
+    local own = "Joby" .. name
+    if not fonts[name] then
+        fonts[name] = CreateFont(own)
+        fonts[name]:CopyFontObject(_G[name])
+        applyFont(name)
+    end
+    return own
+end
+
+function Widgets.accessibility(settings)
+    Widgets.bigPins = settings.bigPins
+    if settings.textScale == textScale and settings.contrast == highContrast then
+        return
+    end
+    textScale, highContrast = settings.textScale, settings.contrast
+    for name in pairs(fonts) do
+        applyFont(name)
+    end
+end
+
+function Widgets.textScale()
+    return textScale
+end
+
+function Widgets.highContrast()
+    return highContrast
+end
+
 function Widgets.text(parent, font, text)
-    local label = parent:CreateFontString(nil, "OVERLAY", font)
+    local label = parent:CreateFontString(nil, "OVERLAY", Widgets.font(font))
     label:SetText(text or "")
     return label
 end

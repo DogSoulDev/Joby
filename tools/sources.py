@@ -10,7 +10,8 @@ import urllib.request
 import zipfile
 
 WAGO_BUILDS = "https://wago.tools/api/builds"
-WAGO_TABLE = "https://wago.tools/db2/{table}/csv?build={build}&locale={locale}"
+# With hotfixes: Blizzard adds items and recipes that way without releasing a new client.
+WAGO_TABLE = "https://wago.tools/db2/{table}/csv?build={build}&locale={locale}&useHotfixes=true"
 PRODUCT = "wowf"
 TABLES = {
     "SkillLineAbility": ("Spell", "SkillLine", "MinSkillLineRank", "TrivialSkillLineRankLow",
@@ -19,14 +20,22 @@ TABLES = {
     "SpellEffect": ("SpellID", "Effect", "EffectItemType", "EffectBasePointsF", "EffectTriggerSpell"),
     "SpellName": ("ID", "Name_lang"),
     "ItemSparse": ("ID", "Display_lang", "SellPrice", "BuyPrice", "VendorStackCount",
-                   "OverallQualityID", "ItemLevel"),
+                   "OverallQualityID", "ItemLevel", "Bonding"),
+    "Item": ("ID", "ClassID", "SubclassID"),
+    "ItemEffect": ("ID", "TriggerType", "SpellID"),
+    "ItemXItemEffect": ("ItemEffectID", "ItemID"),
     "Map": ("ID", "MapName_lang", "LoadingScreenID"),
     "UiMap": ("ID", "Name_lang"),
-    "AreaTable": ("ID", "AreaName_lang", "ParentAreaID"),
+    "AreaTable": ("ID", "AreaName_lang", "ParentAreaID", "FactionGroupMask"),
     "LoadingScreens": ("ID", "NarrowScreenFileDataID", "MainImageFileDataID"),
 }
 # Tables whose names are also needed in English, kept in an "enUS" folder beside the others.
 ENGLISH_TABLES = ("SpellName", "ItemSparse", "Map", "UiMap", "AreaTable")
+# Tables without names, taken from the English client: it receives the hotfixes first.
+NAMELESS_TABLES = ("SkillLineAbility", "SpellReagents", "SpellEffect", "Item", "ItemEffect",
+                   "ItemXItemEffect", "LoadingScreens")
+# Names of hotfixed items the Spanish tables do not carry yet.
+NAME_URL = "https://nether.wowhead.com/forever/tooltip/item/{id}?locale=6"
 # Tables with fewer rows than the usual sanity limit.
 SMALL_TABLES = {"Map": 40, "UiMap": 40, "LoadingScreens": 40}
 
@@ -83,7 +92,7 @@ def _latest_build(data):
 def _files():
     """(file inside a build folder, table, locale) of every client table."""
     for table in TABLES:
-        yield table + ".csv", table, "esES"
+        yield table + ".csv", table, "enUS" if table in NAMELESS_TABLES else "esES"
     for table in ENGLISH_TABLES:
         yield "enUS/%s.csv" % table, table, "enUS"
 
@@ -108,6 +117,25 @@ def official(cache, report):
     newest = max(complete, key=lambda folder: int(folder.name.rsplit(".", 1)[-1]))
     report.append("using the cached build %s" % newest.name)
     return newest
+
+
+def item_names(path, ids, report):
+    """Spanish names of `ids`, remembered in `path` so each is asked for only once."""
+    names = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    for item_id in sorted(ids):
+        if str(item_id) in names:
+            continue
+        try:
+            request = urllib.request.Request(NAME_URL.format(id=item_id), headers={"User-Agent": "Joby-data-build"})
+            with urllib.request.urlopen(request, timeout=30) as response:
+                name = json.loads(response.read())["name"]
+        except Exception as error:  # the English name stays until a later build finds it
+            report.append("no Spanish name for item %d (%s)" % (item_id, error))
+            continue
+        names[str(item_id)] = name
+    path.write_text(json.dumps(names, ensure_ascii=False, indent=0, sort_keys=True) + "\n",
+                    encoding="utf-8", newline="\n")
+    return {int(key): value for key, value in names.items()}
 
 
 def _check_forever(data):

@@ -26,7 +26,8 @@ Creado por **Sentsumoto Inspotify**, hermandad **Haribo Boys**.
 
 La ventana se mueve arrastrándola y cambia de tamaño desde la esquina inferior derecha. La flecha de
 arriba la reduce a una vista compacta con tus profesiones y su nivel, y el engranaje abre las
-opciones: tamaño, opacidad, bloquear la posición y mostrar el icono.
+opciones: tamaño, opacidad, bloquear la posición y mostrar el icono. Para leer y ver mejor, también
+permite agrandar el texto (hasta un 130 %), activar el alto contraste y agrandar los puntos del mapa.
 
 ### Idioma
 
@@ -56,6 +57,8 @@ propio juego junto a tu posición.
 - Pulsa un resultado para ver todos los sitios conocidos, con el nombre de la zona y las
   coordenadas sobre el mapa.
 - El buscador ignora las tildes y busca en los materiales de todas las profesiones.
+- Cada mapa lleva el emblema de la **Alianza**, de la **Horda** o de **zona en disputa** (posible
+  JcJ), según las tablas del cliente.
 - En pesca se muestran los bancos y las aguas abiertas. Las zonas de aguas abiertas solo salen de
   datos de Classic y están marcadas como una única fuente sin contrastar.
 - Joby solo es para **WoW: Forever** y la **Alianza**: no muestra lo que solo sale en bandas clásicas
@@ -148,7 +151,7 @@ es gratuito y no está afiliado a Blizzard.
 
 | Source | Used for | If it fails |
 |---|---|---|
-| Game client tables of the newest `wowf` build, through [wago.tools](https://wago.tools) | Names, reagents, skill thresholds, yields, item prices (official: they win) | Last cached build |
+| Game client tables of the newest `wowf` build, through [wago.tools](https://wago.tools) | Names, reagents, skill thresholds, yields, item prices, zone factions; Blizzard's hotfixes included (official: they win) | Last cached build |
 | [ForeverDB](https://github.com/foreverfraddons/forever-db) (GPL-3.0) | Where recipes and materials are found | Cached copy |
 | [cMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0) | Second opinion on vendors, trainers, drops and skinning; open water fishing zones | Cached copy; skipped when there is none |
 
@@ -159,6 +162,9 @@ client offers its own "where to learn it" text, it is shown first.
 ForeverDB builds on QuestieDB, VMaNGOS, cMaNGOS, pfQuest, AllTheThings, Drop Tables (CC BY-SA 4.0;
 includes data from Efficient Games, CC BY 4.0, and Everloot, CC BY-SA 4.0) and others. Full
 notices: `Joby/Data/LICENSE-*.txt`. Blizzard names and game data belong to Blizzard.
+
+Items added by hotfix have no Spanish name in the client tables; it is taken from
+[Wowhead](https://www.wowhead.com) and cached in `tools/names_esES.json`.
 
 The game gives addons no internet access, so data is refreshed here and shipped with each release:
 

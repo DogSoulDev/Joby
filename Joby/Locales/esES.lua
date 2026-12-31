@@ -49,6 +49,12 @@ local L = {
 
     OPTIONS_TITLE = "Opciones de Joby",
     OPTION_SCALE = "Tamaño de la interfaz",
+    OPTION_TEXT = "Tamaño de la letra",
+    OPTION_CONTRAST = "Alto contraste en los textos",
+    OPTION_PINS = "Marcadores grandes en el mapa",
+    FACTION_A = "Territorio de la Alianza",
+    FACTION_H = "Territorio de la Horda: ¡cuidado!",
+    FACTION_C = "Zona en disputa: posible JcJ",
     OPTION_OPACITY = "Opacidad",
     OPTION_LOCK = "Bloquear posición",
     OPTION_ICON = "Mostrar icono",
@@ -82,6 +88,10 @@ local L = {
     HOW_ESSENCE = "Desencanta equipo de Cima Hyjal o de las Cavernas del Túmulo.",
     HOW_SALT = "Refina sal de roca con el salero.",
     HOW_ONYXIA = "Botín de Onyxia, en la Guarida de Onyxia.",
+    HOW_SET = "Aisarra Praderanoche (Monte Hyjal) lo cambia por Esencias maleables de la Naturaleza o por un Sello de fabricación de armaduras. Exige reputación con los Guardianes de Hyjal y, para las perneras, la misión «Consejo de amigo».",
+    HOW_STEAKS = "Usa el Cuchillo de chef sobre Calamar de invierno crudo o Lubina cruda (según guías de jugadores).",
+    HOW_WHIMSYFIN = "Se pesca en los bancos de Montañas Crestagrana: cerca de 60.8, 69.9 y 74.4, 62.4.",
+    HOW_UNKNOWN = "Nadie ha publicado todavía de dónde sale.",
     QUEST_REQUIREMENT = "Nivel %d · Habilidad %d",
 
     SOURCE_TRAINER = "Instructor",
