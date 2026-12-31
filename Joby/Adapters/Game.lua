@@ -1,0 +1,199 @@
+local _, ns = ...
+
+local Game = {}
+ns.Game = Game
+
+local EVENTS = {
+    "SKILL_LINES_CHANGED", "TRADE_SKILL_LIST_UPDATE", "BAG_UPDATE_DELAYED",
+    "SPELLS_CHANGED", "NEW_RECIPE_LEARNED",
+}
+
+local eventFrame
+
+function Game.bindEvents(frame)
+    eventFrame = frame
+end
+
+function Game.watch(enabled)
+    for _, event in ipairs(EVENTS) do
+        if enabled then
+            eventFrame:RegisterEvent(event)
+        else
+            eventFrame:UnregisterEvent(event)
+        end
+    end
+end
+
+-- A recipe the shipped data does not know, described with what the client says.
+-- Returns nothing while the client is still loading one of its item names.
+local function describe(api, id, info, professions, itemData, items)
+    local line, _, parent = api.GetTradeSkillLineForRecipe(id)
+    local skill = professions[line] and line or professions[parent] and parent
+    local schematic = api.GetRecipeSchematic(id, false)
+    if not skill or not schematic or not info.name then
+        return
+    end
+    local complete = true
+    local function register(itemId)
+        local known = itemData[itemId]
+        local name = known and known.n or C_Item.GetItemNameByID(itemId)
+        if name then
+            items[itemId] = { n = name, q = known and known.q or C_Item.GetItemQualityByID(itemId) or 1,
+                l = 0, c = 0, sc = 0, new = true }
+        else
+            C_Item.RequestLoadItemDataByID(itemId)
+            complete = false
+        end
+    end
+    local recipe = { n = info.name, s = skill, l = 0, y = 0, g = 0, r = 0, new = true }
+    local reagents = {}
+    for _, slot in ipairs(schematic.reagentSlotSchematics or {}) do
+        local reagent = slot.reagents and slot.reagents[1]
+        if slot.reagentType == Enum.CraftingReagentType.Basic and reagent and reagent.itemID
+            and (slot.quantityRequired or 0) > 0 then
+            register(reagent.itemID)
+            reagents[#reagents + 1] = reagent.itemID
+            reagents[#reagents + 1] = slot.quantityRequired
+        end
+    end
+    recipe.re = #reagents > 0 and reagents or nil
+    if schematic.outputItemID then
+        register(schematic.outputItemID)
+        recipe.m = schematic.outputItemID
+        recipe.c = (schematic.quantityMin or 0) > 1 and schematic.quantityMin or nil
+    end
+    return complete and recipe or nil
+end
+
+-- Recipes of the open profession window (nil for linked or guild windows).
+function Game.readRecipes(recipeData, itemData)
+    local api = C_TradeSkillUI
+    if not api or (api.IsTradeSkillLinked and api.IsTradeSkillLinked())
+        or (api.IsTradeSkillGuild and api.IsTradeSkillGuild())
+        or (api.IsNPCCrafting and api.IsNPCCrafting()) then
+        return nil
+    end
+    local getIds = api.GetAllRecipeIDs or api.GetFilteredRecipeIDs
+    local known, yields, skills, texts = {}, {}, {}, {}
+    local found, professions = { recipes = {}, items = {} }, {}
+    for _, profession in ipairs(Game.readProfessions()) do
+        professions[profession.skillLine or 0] = true
+    end
+    for _, id in ipairs(getIds and getIds() or {}) do
+        local info = api.GetRecipeInfo(id)
+        local recipe = recipeData[id]
+        if info and (not recipe or recipe.new) then
+            local ok, described = pcall(describe, api, id, info, professions, itemData, found.items)
+            if ok and described then
+                recipe, found.recipes[id] = described, described
+            end
+        end
+        if info and recipe then
+            skills[recipe.s] = true
+            -- The game's own "where to learn it" text, when this client offers it.
+            if api.GetRecipeSourceText then
+                local ok, text = pcall(api.GetRecipeSourceText, id)
+                texts[id] = ok and text or nil
+            end
+            if info.learned then
+                known[id] = true
+                local schematic = api.GetRecipeSchematic and api.GetRecipeSchematic(id, false)
+                if schematic and (schematic.quantityMin or 0) > 1 then
+                    yields[id] = schematic.quantityMin
+                end
+            end
+        end
+    end
+    return known, yields, skills, texts, found
+end
+
+-- Recipes the spellbook reports for these professions, without opening any window.
+-- Returns { [recipeId] = skillLine }; empty when the client cannot tell.
+function Game.knownRecipes(skills)
+    local api = C_SpellBook
+    local known = {}
+    if not (api and api.IsSpellKnown and next(skills)) then
+        return known
+    end
+    for id, recipe in pairs(ns.Data.get("recipes")) do
+        if skills[recipe.s] then
+            local ok, isKnown = pcall(api.IsSpellKnown, id)
+            if ok and isKnown then
+                known[id] = recipe.s
+            end
+        end
+    end
+    return known
+end
+
+-- Bags plus bank.
+function Game.itemCount(itemId)
+    return C_Item.GetItemCount(itemId, true) or 0
+end
+
+function Game.itemIcon(itemId)
+    return C_Item.GetItemIconByID(itemId)
+end
+
+function Game.realmKey()
+    return (GetRealmName() or "?") .. "-" .. (UnitFactionGroup("player") or "?")
+end
+
+function Game.now()
+    return time()
+end
+
+function Game.formatTime(timestamp)
+    return date("%d/%m %H:%M", timestamp)
+end
+
+-- Optional: use Auctionator's last known price when Joby has none.
+function Game.externalPrice(itemId)
+    local api = Auctionator and Auctionator.API and Auctionator.API.v1
+    if api and api.GetAuctionPriceByItemID then
+        local ok, price = pcall(api.GetAuctionPriceByItemID, "Joby", itemId)
+        if ok and type(price) == "number" and price > 0 then
+            return price
+        end
+    end
+end
+
+-- Only writes into the chat box: the player decides whether to send it.
+function Game.writeChat(text)
+    text = text:sub(1, 255)
+    if not ChatFrameUtil.InsertLink(text) then
+        ChatFrameUtil.OpenChat(text)
+    end
+end
+
+function Game.shiftDown()
+    return IsShiftKeyDown()
+end
+
+function Game.readProfessions()
+    local list = {}
+    local indices = { GetProfessions() }
+    -- The number of slots differs between game versions and empty slots are nil.
+    for slot = 1, select("#", GetProfessions()) do
+        local index = indices[slot]
+        if index then
+            local name, icon, rank, maxRank, _, _, skillLine, bonus = GetProfessionInfo(index)
+            list[#list + 1] = {
+                name = name,
+                icon = icon,
+                rank = rank,
+                maxRank = maxRank,
+                skillLine = skillLine,
+                bonus = bonus,
+            }
+        end
+    end
+    return list
+end
+
+function Game.playSound(name)
+    local sound = SOUNDKIT and SOUNDKIT[name]
+    if sound then
+        PlaySound(sound)
+    end
+end

@@ -1,0 +1,182 @@
+local _, ns = ...
+
+local Widgets = ns.Widgets
+
+-- Draws a world map with the game's own art, plus pins and the player position.
+local MapCanvas = {}
+MapCanvas.__index = MapCanvas
+ns.MapCanvas = MapCanvas
+
+local PIN_SIZE = 16
+
+local function pool(create)
+    local items, used = {}, 0
+    return {
+        reset = function()
+            for index = 1, used do
+                items[index]:Hide()
+            end
+            used = 0
+        end,
+        next = function()
+            used = used + 1
+            items[used] = items[used] or create()
+            items[used]:Show()
+            return items[used]
+        end,
+    }
+end
+
+function MapCanvas.new(parent)
+    local self = setmetatable({ pins = {} }, MapCanvas)
+    self.frame = CreateFrame("Frame", nil, parent)
+
+    self.sheet = CreateFrame("Frame", nil, self.frame)
+    self.sheet:SetPoint("CENTER")
+    self.sheet:SetClipsChildren(true)
+
+    self.tiles = pool(function()
+        return self.sheet:CreateTexture(nil, "BACKGROUND")
+    end)
+    self.overlays = pool(function()
+        return self.sheet:CreateTexture(nil, "ARTWORK")
+    end)
+    self.markers = pool(function()
+        local pin = CreateFrame("Button", nil, self.sheet)
+        pin:SetSize(PIN_SIZE, PIN_SIZE)
+        pin:SetFrameLevel(self.sheet:GetFrameLevel() + 2)
+        pin.icon = pin:CreateTexture(nil, "OVERLAY")
+        pin.icon:SetAllPoints()
+        Widgets.tooltip(pin, function()
+            return pin.title
+        end, function()
+            return pin.detail
+        end)
+        return pin
+    end)
+
+    self.player = self.sheet:CreateTexture(nil, "OVERLAY", nil, 7)
+    self.player:SetSize(28, 28)
+    self.player:SetTexture("Interface\\Minimap\\MinimapArrow")
+
+    self.frame:SetScript("OnSizeChanged", function()
+        self:draw()
+    end)
+    return self
+end
+
+-- Cursor position over the map in percentages, or nil when outside.
+function MapCanvas:cursor()
+    local left, top = self.sheet:GetLeft(), self.sheet:GetTop()
+    if not left or not top or not self.sheet:IsMouseOver() then
+        return nil
+    end
+    local x, y = GetCursorPosition()
+    local scale = self.sheet:GetEffectiveScale()
+    local width, height = self.sheet:GetWidth(), self.sheet:GetHeight()
+    return (x / scale - left) / width * 100, (top - y / scale) / height * 100
+end
+
+function MapCanvas:playerPosition()
+    local position = self.map and C_Map.GetPlayerMapPosition(self.map, "player")
+    if position then
+        local x, y = position:GetXY()
+        return x * 100, y * 100
+    end
+end
+
+function MapCanvas:movePlayer()
+    local x, y = self:playerPosition()
+    self.player:SetShown(x ~= nil)
+    if x then
+        self.player:ClearAllPoints()
+        self.player:SetPoint("CENTER", self.sheet, "TOPLEFT",
+            x / 100 * self.sheet:GetWidth(), -y / 100 * self.sheet:GetHeight())
+        if GetPlayerFacing then
+            self.player:SetRotation(GetPlayerFacing() or 0)
+        end
+    end
+end
+
+function MapCanvas:drawArt(scale, layer)
+    local textures = C_Map.GetMapArtLayerTextures(self.map, 1) or {}
+    local columns = math.ceil(layer.layerWidth / layer.tileWidth)
+    for index, texture in ipairs(textures) do
+        local column = (index - 1) % columns
+        local row = math.floor((index - 1) / columns)
+        local tile = self.tiles.next()
+        tile:SetTexture(texture)
+        tile:SetSize(layer.tileWidth * scale, layer.tileHeight * scale)
+        tile:ClearAllPoints()
+        tile:SetPoint("TOPLEFT", column * layer.tileWidth * scale, -row * layer.tileHeight * scale)
+    end
+end
+
+-- Explored areas are drawn over the parchment, as the game's own map does.
+function MapCanvas:drawExplored(scale, layer)
+    local explored = C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures(self.map) or {}
+    local tileWidth, tileHeight = layer.tileWidth, layer.tileHeight
+    local function fileSize(pixels)
+        local size = 16
+        while size < pixels do
+            size = size * 2
+        end
+        return size
+    end
+    for _, info in ipairs(explored) do
+        local columns = math.ceil(info.textureWidth / tileWidth)
+        local rows = math.ceil(info.textureHeight / tileHeight)
+        for row = 1, rows do
+            local height, fileHeight = tileHeight, tileHeight
+            if row == rows and info.textureHeight % tileHeight > 0 then
+                height = info.textureHeight % tileHeight
+                fileHeight = fileSize(height)
+            end
+            for column = 1, columns do
+                local width, fileWidth = tileWidth, tileWidth
+                if column == columns and info.textureWidth % tileWidth > 0 then
+                    width = info.textureWidth % tileWidth
+                    fileWidth = fileSize(width)
+                end
+                local texture = self.overlays.next()
+                texture:SetTexture(info.fileDataIDs[(row - 1) * columns + column])
+                texture:SetSize(width * scale, height * scale)
+                texture:SetTexCoord(0, width / fileWidth, 0, height / fileHeight)
+                texture:ClearAllPoints()
+                texture:SetPoint("TOPLEFT", (info.offsetX + tileWidth * (column - 1)) * scale,
+                    -(info.offsetY + tileHeight * (row - 1)) * scale)
+            end
+        end
+    end
+end
+
+function MapCanvas:draw()
+    self.tiles.reset()
+    self.overlays.reset()
+    self.markers.reset()
+    local layers = self.map and C_Map.GetMapArtLayers(self.map)
+    local layer = layers and layers[1]
+    local width, height = self.frame:GetWidth(), self.frame:GetHeight()
+    if not layer or not width or width <= 0 or height <= 0 then
+        self.player:Hide()
+        return
+    end
+    local scale = math.min(width / layer.layerWidth, height / layer.layerHeight)
+    self.sheet:SetSize(layer.layerWidth * scale, layer.layerHeight * scale)
+    self:drawArt(scale, layer)
+    self:drawExplored(scale, layer)
+    for _, data in ipairs(self.pins) do
+        local pin = self.markers.next()
+        pin.icon:SetTexture(data.icon)
+        pin.title, pin.detail = data.title, data.detail
+        pin:ClearAllPoints()
+        pin:SetPoint("CENTER", self.sheet, "TOPLEFT",
+            data.x / 100 * layer.layerWidth * scale, -data.y / 100 * layer.layerHeight * scale)
+    end
+    self:movePlayer()
+end
+
+function MapCanvas:show(uiMap, pins)
+    self.map, self.pins = uiMap, pins
+    self:draw()
+end

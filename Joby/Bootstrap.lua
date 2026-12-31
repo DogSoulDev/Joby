@@ -1,0 +1,53 @@
+local addonName, ns = ...
+
+local frame = CreateFrame("Frame")
+local app
+
+local function learn(found)
+    ns.Data.extend("items", found.items)
+    ns.Data.extend("recipes", found.recipes)
+end
+
+frame:RegisterEvent("ADDON_LOADED")
+frame:SetScript("OnEvent", function(self, event, arg1)
+    if event == "ADDON_LOADED" then
+        if arg1 ~= addonName then
+            return
+        end
+        self:UnregisterEvent("ADDON_LOADED")
+        local prices = ns.Config.sanitizePrices(type(JobyDB) == "table" and JobyDB.prices)
+        local discovered = ns.Config.sanitizeDiscovered(type(JobyDB) == "table" and JobyDB.discovered)
+        JobyDB = ns.Config.sanitize(JobyDB)
+        JobyDB.prices, JobyDB.discovered = prices, discovered
+        learn(discovered)
+        JobyCharDB = ns.Config.sanitizeCharacter(JobyCharDB)
+        ns.Game.bindEvents(self)
+        app = ns.App.new(JobyDB, ns.Game, ns.View.new(), JobyCharDB, prices)
+        self:RegisterEvent("PLAYER_LOGIN")
+    elseif event == "PLAYER_LOGIN" then
+        self:RegisterEvent("DISPLAY_SIZE_CHANGED")
+        self:RegisterEvent("UI_SCALE_CHANGED")
+        app:start()
+    elseif event == "SKILL_LINES_CHANGED" then
+        app:onProfessionsChanged()
+    elseif event == "SPELLS_CHANGED" or event == "NEW_RECIPE_LEARNED" then
+        app:onSpellsChanged()
+    elseif event == "TRADE_SKILL_LIST_UPDATE" then
+        local known, yields, skills, texts, found =
+            ns.Game.readRecipes(ns.Data.get("recipes"), ns.Data.get("items"))
+        if known then
+            local added = false
+            for id, recipe in pairs(found.recipes) do
+                added = added or not JobyDB.discovered.recipes[id]
+                JobyDB.discovered.recipes[id] = recipe
+            end
+            for id, item in pairs(found.items) do
+                JobyDB.discovered.items[id] = item
+            end
+            learn(found)
+            app:onRecipesRead(known, yields, skills, texts, added)
+        end
+    else
+        app:render()
+    end
+end)

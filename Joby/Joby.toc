@@ -1,0 +1,49 @@
+## Interface: 16001
+## Title: Joby
+## Notes: Asistente de profesiones para World of Warcraft: Forever.
+## Author: Sentsumoto Inspotify
+## Version: 0.6.0
+## IconTexture: Interface\Icons\INV_Misc_Book_09
+## SavedVariables: JobyDB
+## SavedVariablesPerCharacter: JobyCharDB
+## OptionalDeps: Auctionator
+## X-License: GPL-3.0-or-later
+
+Locales\esES.lua
+
+Core\Config.lua
+Core\Layout.lua
+Core\Professions.lua
+Core\Data.lua
+Core\Catalog.lua
+Core\Pricing.lua
+Core\App.lua
+
+Data\Recipes.lua
+Data\Items.lua
+Data\Npcs.lua
+Data\Objects.lua
+Data\Quests.lua
+Data\Maps.lua
+Data\DeRules.lua
+Data\DeLoot.lua
+
+Adapters\Game.lua
+Adapters\Auction.lua
+
+UI\Widgets.lua
+UI\Format.lua
+UI\List.lua
+UI\Controls.lua
+UI\MapCanvas.lua
+UI\MapPage.lua
+UI\Browser.lua
+UI\RecipesPage.lua
+UI\InfoPage.lua
+UI\Pages.lua
+UI\Icon.lua
+UI\Window.lua
+UI\Options.lua
+UI\View.lua
+
+Bootstrap.lua

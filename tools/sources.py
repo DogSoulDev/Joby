@@ -1,0 +1,144 @@
+"""Downloads the data sources. A source that is down or returns garbage never breaks the
+build: the next address is tried and, failing that, the last good copy is used.
+"""
+import csv
+import gzip
+import io
+import json
+import shutil
+import urllib.request
+import zipfile
+
+WAGO_BUILDS = "https://wago.tools/api/builds"
+WAGO_TABLE = "https://wago.tools/db2/{table}/csv?build={build}&locale=esES"
+PRODUCT = "wowf"
+TABLES = {
+    "SkillLineAbility": ("Spell", "SkillLine", "MinSkillLineRank", "TrivialSkillLineRankLow",
+                         "TrivialSkillLineRankHigh"),
+    "SpellReagents": ("SpellID", "Reagent_0", "ReagentCount_0"),
+    "SpellEffect": ("SpellID", "Effect", "EffectItemType", "EffectBasePointsF", "EffectTriggerSpell"),
+    "SpellName": ("ID", "Name_lang"),
+    "ItemSparse": ("ID", "Display_lang", "SellPrice", "BuyPrice", "VendorStackCount",
+                   "OverallQualityID", "ItemLevel"),
+}
+
+FOREVER_URLS = (
+    "https://codeload.github.com/foreverfraddons/forever-db/zip/refs/heads/main",
+    "https://github.com/foreverfraddons/forever-db/archive/refs/heads/main.zip",
+)
+
+CLASSIC_LISTING = "https://api.github.com/repos/cmangos/classic-db/contents/Full_DB"
+CLASSIC_FILES = (
+    "https://raw.githubusercontent.com/cmangos/classic-db/master/Full_DB/{name}",
+    "https://cdn.jsdelivr.net/gh/cmangos/classic-db@master/Full_DB/{name}",
+)
+CLASSIC_KNOWN_NAME = "ClassicDB_1_12_1_z2815.sql.gz"
+
+
+def fetch(path, urls, check, report):
+    """Refreshes the cached file at `path`; `check` raises when the content is not usable."""
+    for url in urls:
+        try:
+            request = urllib.request.Request(url, headers={"User-Agent": "Joby-data-build"})
+            with urllib.request.urlopen(request, timeout=600) as response:
+                data = response.read()
+            check(data)
+        except Exception as error:  # any network or format problem means "try elsewhere"
+            report.append("failed: %s (%s)" % (url, error))
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        partial = path.with_name(path.name + ".part")
+        partial.write_bytes(data)
+        partial.replace(path)
+        report.append("updated: %s" % path.name)
+        return path
+    if path.is_file():
+        report.append("using the cached copy of %s" % path.name)
+        return path
+    raise LookupError("no copy of %s available" % path.name)
+
+
+def _check_table(columns):
+    def check(data):
+        rows = csv.reader(io.StringIO(data.decode("utf-8-sig")))
+        header = next(rows)
+        missing = [column for column in columns if column not in header]
+        if missing or sum(1 for _ in rows) < 100:
+            raise ValueError("unexpected table, missing columns %s" % missing)
+    return check
+
+
+def _latest_build(data):
+    return max(json.loads(data)[PRODUCT], key=lambda build: build["created_at"])["version"]
+
+
+def official(cache, report):
+    """Folder with the client tables of the newest game build that is complete."""
+    root = cache / "wago"
+    try:
+        builds = fetch(root / "builds.json", [WAGO_BUILDS], _latest_build, report)
+        build = _latest_build(builds.read_bytes())
+        for table, columns in TABLES.items():
+            url = WAGO_TABLE.format(table=table, build=build)
+            fetch(root / build / (table + ".csv"), [url], _check_table(columns), report)
+        return root / build
+    except LookupError as error:
+        report.append(str(error))
+    complete = [folder for folder in root.glob("*")
+                if all((folder / (table + ".csv")).is_file() for table in TABLES)]
+    if not complete:
+        raise SystemExit("No official client data available: keeping the previous data.")
+    newest = max(complete, key=lambda folder: int(folder.name.rsplit(".", 1)[-1]))
+    report.append("using the cached build %s" % newest.name)
+    return newest
+
+
+def _check_forever(data):
+    names = zipfile.ZipFile(io.BytesIO(data)).namelist()
+    if not any(name.endswith("ForeverDB/ForeverDB.toc") for name in names):
+        raise ValueError("not a ForeverDB archive")
+
+
+def forever(cache, report):
+    """Folder with the extracted community database."""
+    target = cache / "forever-db-main"
+    try:
+        archive = fetch(cache / "forever-db.zip", FOREVER_URLS, _check_forever, report)
+    except LookupError as error:
+        if (target / "ForeverDB").is_dir():
+            report.append("using the extracted copy of ForeverDB")
+            return target
+        raise SystemExit("%s: keeping the previous data." % error)
+    shutil.rmtree(target, ignore_errors=True)
+    with zipfile.ZipFile(archive) as content:
+        for name in content.namelist():
+            parts = name.split("/")
+            if len(parts) > 1 and parts[1].startswith("ForeverDB") and ".." not in parts:
+                content.extract(name, cache)
+    return target
+
+
+def _check_classic(data):
+    with gzip.open(io.BytesIO(data), "rt", encoding="utf-8", errors="replace") as dump:
+        if "CREATE TABLE `npc_vendor`" not in dump.read():
+            raise ValueError("not a classic database dump")
+
+
+def classic(cache, report):
+    """Path of the classic-era server database dump, or None: it is only a second opinion."""
+    name = CLASSIC_KNOWN_NAME
+
+    def latest(data):
+        return max(entry["name"] for entry in json.loads(data) if entry["name"].endswith(".sql.gz"))
+
+    try:
+        listing = fetch(cache / "classic" / "listing.json", [CLASSIC_LISTING], latest, report)
+        name = latest(listing.read_bytes())
+    except LookupError as error:
+        report.append(str(error))
+    urls = [url.format(name=name) for url in CLASSIC_FILES]
+    try:
+        return fetch(cache / "classic" / "classic-db.sql.gz", urls, _check_classic, report)
+    except LookupError as error:
+        report.append(str(error))
+        return None

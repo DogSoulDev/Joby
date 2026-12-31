@@ -1,0 +1,292 @@
+local _, ns = ...
+
+-- Read-only queries over the game data. Pure: the data tables are injected.
+local Catalog = {}
+Catalog.__index = Catalog
+ns.Catalog = Catalog
+
+local GATHER_KIND = { [182] = "h", [186] = "m", [356] = "f" }
+local SKINNING = 393
+local WORLD_DROP_SOURCES = 5
+local WORLD_DROP_CHANCE = 3
+local WORLD_DROP_EXAMPLES = 3
+local WEAPON, ARMOR = 2, 4
+
+function Catalog.new(data)
+    return setmetatable({ data = data, cache = {} }, Catalog)
+end
+
+function Catalog:section(name)
+    return self.data.get(name)
+end
+
+-- Derived lists, rebuilt when new data is learnt.
+function Catalog:derived()
+    if self.revision ~= self.data.revision then
+        self.cache, self.revision = {}, self.data.revision
+    end
+    return self.cache
+end
+
+function Catalog:item(id)
+    return self:section("items")[id]
+end
+
+function Catalog:recipe(id)
+    return self:section("recipes")[id]
+end
+
+function Catalog:mapName(uiMap)
+    return self:section("maps")[uiMap]
+end
+
+-- A creature ("c12"), object ("o34") or container item ("i56").
+function Catalog:entity(key)
+    local kind, id = key:sub(1, 1), tonumber(key:sub(2))
+    if kind == "c" then
+        return self:section("npcs")[id]
+    elseif kind == "o" then
+        return self:section("objects")[id]
+    end
+    return self:item(id)
+end
+
+-- First known position: zone name, uiMap and percentage coordinates.
+function Catalog:location(entity)
+    local spawn = entity and entity.p and entity.p[1]
+    if not spawn then
+        return nil
+    end
+    return { map = spawn[1], zone = self:mapName(spawn[1]), x = spawn[2] / 10, y = spawn[3] / 10 }
+end
+
+local function byLevelThenName(a, b)
+    if a.recipe.l ~= b.recipe.l then
+        return a.recipe.l < b.recipe.l
+    end
+    return a.recipe.n < b.recipe.n
+end
+
+function Catalog:recipesFor(skill)
+    local key = "recipes" .. skill
+    if not self:derived()[key] then
+        local list = {}
+        for id, recipe in pairs(self:section("recipes")) do
+            if recipe.s == skill then
+                list[#list + 1] = { id = id, recipe = recipe }
+            end
+        end
+        table.sort(list, byLevelThenName)
+        self.cache[key] = list
+    end
+    return self.cache[key]
+end
+
+function Catalog:producers(itemId)
+    local index = self:derived().producers
+    if not index then
+        index = {}
+        for id, recipe in pairs(self:section("recipes")) do
+            if recipe.m then
+                index[recipe.m] = index[recipe.m] or {}
+                table.insert(index[recipe.m], id)
+            end
+        end
+        for _, ids in pairs(index) do
+            table.sort(ids)
+        end
+        self.cache.producers = index
+    end
+    return index[itemId] or {}
+end
+
+-- Items the profession consumes, or produces from the world for gathering professions.
+function Catalog:materials(skill)
+    local key = "materials" .. skill
+    if not self:derived()[key] then
+        local found = {}
+        for _, entry in ipairs(self:recipesFor(skill)) do
+            local reagents = entry.recipe.re or {}
+            for index = 1, #reagents, 2 do
+                found[reagents[index]] = true
+            end
+        end
+        local kind = GATHER_KIND[skill]
+        for id, item in pairs(self:section("items")) do
+            if skill == SKINNING and item.sk then
+                found[id] = true
+            elseif kind then
+                for _, objectId in ipairs(item.g or {}) do
+                    local object = self:section("objects")[objectId]
+                    if object and object.k == kind then
+                        found[id] = true
+                    end
+                end
+            end
+        end
+        local list = {}
+        for id in pairs(found) do
+            if self:item(id) then
+                list[#list + 1] = id
+            end
+        end
+        table.sort(list, function(a, b)
+            return self:item(a).n < self:item(b).n
+        end)
+        self.cache[key] = list
+    end
+    return self.cache[key]
+end
+
+function Catalog:trainers(skill)
+    local found, list = {}, {}
+    for _, entry in ipairs(self:recipesFor(skill)) do
+        for _, npcId in ipairs(entry.recipe.t or {}) do
+            if not found[npcId] and self:section("npcs")[npcId] then
+                found[npcId] = true
+                list[#list + 1] = npcId
+            end
+        end
+    end
+    local npcs = self:section("npcs")
+    table.sort(list, function(a, b)
+        return npcs[a].n < npcs[b].n
+    end)
+    return list
+end
+
+function Catalog:quests(skill)
+    local list = {}
+    for id, quest in pairs(self:section("quests")) do
+        if quest.s == skill then
+            list[#list + 1] = id
+        end
+    end
+    local quests = self:section("quests")
+    table.sort(list, function(a, b)
+        if quests[a].sv ~= quests[b].sv then
+            return (quests[a].sv or 0) < (quests[b].sv or 0)
+        end
+        return a < b
+    end)
+    return list
+end
+
+function Catalog:disenchant(itemId)
+    local item = self:item(itemId)
+    if not item or (item.c ~= WEAPON and item.c ~= ARMOR) then
+        return nil
+    end
+    local rules = self:section("deRules")
+    for index = 1, #rules do
+        local class, subclass, quality, minimum, maximum, loot = unpack(rules[index])
+        if class == item.c and (subclass == -1 or subclass == item.sc) and quality == item.q
+            and item.l >= minimum and item.l <= maximum then
+            return self:section("deLoot")[loot]
+        end
+    end
+end
+
+-- Which kind of equipment gives the material when disenchanted: one entry per quality.
+function Catalog:disenchantedFrom(materialId)
+    local byQuality, list = {}, {}
+    local loot = self:section("deLoot")
+    for _, rule in ipairs(self:section("deRules")) do
+        for _, result in ipairs(loot[rule[6]] or {}) do
+            if result[1] == materialId then
+                local quality, minimum, maximum = rule[3], rule[4], rule[5]
+                local range = byQuality[quality]
+                if not range then
+                    range = { quality = quality, minimum = minimum, maximum = maximum }
+                    byQuality[quality] = range
+                    list[#list + 1] = range
+                end
+                range.minimum = math.min(range.minimum, minimum)
+                range.maximum = math.max(range.maximum, maximum)
+            end
+        end
+    end
+    return list
+end
+
+local function add(list, kind, key, extra)
+    extra = extra or {}
+    extra.kind, extra.key = kind, key
+    list[#list + 1] = extra
+end
+
+function Catalog:addDrops(list, item)
+    local drops = item.d or {}
+    if #drops == 0 then
+        return
+    end
+    local world = (item.dn or 0) > WORLD_DROP_SOURCES and drops[1][2] < WORLD_DROP_CHANCE
+    if world then
+        add(list, "world", nil, { count = item.dn })
+    end
+    for index, drop in ipairs(drops) do
+        if world and index > WORLD_DROP_EXAMPLES then
+            break
+        end
+        local entity = self:entity(drop[1])
+        if entity then
+            local kind = entity.dg and "dungeon" or (drop[1]:sub(1, 1) == "c" and "drop" or "container")
+            add(list, kind, drop[1], { chance = drop[2], level = drop[3] })
+        end
+    end
+end
+
+function Catalog:addVendors(list, item)
+    for index, npcId in ipairs(item.v or {}) do
+        add(list, "vendor", "c" .. npcId, { price = item.buy, level = item.vx and item.vx[index] })
+    end
+end
+
+function Catalog:recipeSources(recipeId)
+    local recipe = self:recipe(recipeId)
+    local list = {}
+    if not recipe then
+        return list
+    end
+    for index, npcId in ipairs(recipe.t or {}) do
+        add(list, "trainer", "c" .. npcId, { level = recipe.tx and recipe.tx[index] })
+    end
+    for _, itemId in ipairs(recipe.i or {}) do
+        local item = self:item(itemId)
+        if item then
+            self:addVendors(list, item)
+            for _, questId in ipairs(item.qr or {}) do
+                add(list, "quest", nil, { quest = questId })
+            end
+            self:addDrops(list, item)
+            add(list, "auction", nil, { item = itemId })
+        end
+    end
+    return list
+end
+
+function Catalog:itemSources(itemId)
+    local item = self:item(itemId)
+    local list = {}
+    if not item then
+        return list
+    end
+    self:addVendors(list, item)
+    for _, objectId in ipairs(item.g or {}) do
+        local object = self:section("objects")[objectId]
+        if object then
+            add(list, object.k == "f" and "fishing" or "node", "o" .. objectId, { skill = object.sk })
+        end
+    end
+    for _, skin in ipairs(item.sk or {}) do
+        add(list, "skin", "c" .. skin[1], { chance = skin[2], level = skin[3] })
+    end
+    for _, recipeId in ipairs(self:producers(itemId)) do
+        add(list, "craft", nil, { recipe = recipeId })
+    end
+    for _, range in ipairs(self:disenchantedFrom(itemId)) do
+        add(list, "disenchant", nil, range)
+    end
+    self:addDrops(list, item)
+    return list
+end

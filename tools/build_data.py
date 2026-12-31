@@ -1,0 +1,528 @@
+"""Builds Joby's bundled data files by contrasting several sources:
+
+* the game client tables (official; names, reagents, skill thresholds, yields, prices),
+* the ForeverDB community database (GPL-3.0; where things are found),
+* the cMaNGOS classic database (second opinion on vendors, trainers and drops).
+
+Only what the addon needs is extracted. Run from anywhere:
+
+    python tools/build_data.py [path-to-forever-db]
+
+Existing data files are only replaced when the new data passes validation.
+"""
+import json
+import re
+import shutil
+import sys
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / ".tools" / "py"))
+sys.path.insert(0, str(ROOT / "tools"))
+from lupa import lua51  # noqa: E402
+
+import sources  # noqa: E402
+from classic import Classic  # noqa: E402
+from official import Official  # noqa: E402
+
+CACHE = ROOT / ".tools" / "data"
+OUTPUT = ROOT / "Joby" / "Data"
+ADDON = OUTPUT.parent
+BASELINE = ROOT / "tools" / "baseline_client_spells.json"
+
+# How much a "where to get it" fact can be trusted.
+UNVERIFIED, CONTRASTED, SEEN_IN_GAME = 0, 1, 2
+CLASSIC_NOTICE = """Vendor, trainer, drop and skinning data is cross-checked against the
+cMaNGOS classic database, https://github.com/cmangos/classic-db, licensed under the
+GNU General Public License v3.0.
+"""
+
+SKILLS = {129, 164, 165, 171, 182, 185, 186, 197, 202, 333, 356, 393}
+MAX_DROPS = 8
+MAX_VENDORS = 8
+MAX_NODES = 6
+MAX_MAPS = 3
+MAX_POINTS = 24
+CHUNK = 200
+NOTICES = ("LICENSE-DATA.txt", "LICENSE-AllTheThings.txt", "LICENSE-pfQuest.txt", "LICENSE-DropTables.txt")
+MINIMUMS = {"recipes": 1500, "items": 2000, "npcs": 1000, "objects": 50, "maps": 30}
+
+
+class Database:
+    def __init__(self, source):
+        self.lua = lua51.LuaRuntime(unpack_returned_tuples=True)
+        self.run = self.lua.eval("function(code, name, ns) return assert(loadstring(code))(name, ns) end")
+        for folder in ("ForeverDB", "ForeverDB_Full", "ForeverDB_Locales"):
+            self._load(source / folder, folder)
+        lua_globals = self.lua.globals()
+        self.core = lua_globals.ForeverDB
+        self.full = lua_globals.ForeverDBFull
+        self.es = lua_globals.ForeverDBLocale.loc.esES
+
+    def _load(self, base, folder):
+        namespace = self.lua.table()
+        for line in next(base.glob("*.toc")).read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line.endswith(".lua") and "API" not in line:
+                code = (base / line.replace("\\", "/")).read_text(encoding="utf-8")
+                self.run(code, folder, namespace)
+
+    def row(self, table, key):
+        data = self.full[table] if self.full[table] is not None else self.core[table]
+        return data[key] if data is not None else None
+
+    def name(self, kind, key, fallback=None):
+        table = self.es[kind]
+        value = table[key] if table is not None else None
+        return value or fallback
+
+
+def array(table):
+    if table is None:
+        return []
+    return [table[i] for i in range(1, len(table) + 1)]
+
+
+def pairs_of(table):
+    values = array(table)
+    return list(zip(values[::2], values[1::2]))
+
+
+class Builder:
+    def __init__(self, db, official, classic=None):
+        self.db, self.official, self.classic = db, official, classic
+        self.stats = Counter()
+        self.recipes, self.items, self.npcs, self.objects = {}, {}, {}, {}
+        self.quests, self.maps, self.gathered = {}, {}, {}
+        self.instances = {key: value for key, value in db.core.inst.items()}
+
+    # --- world entities ---
+
+    def map_name(self, ui_map):
+        if ui_map not in self.maps:
+            row = self.db.row("uimap", ui_map)
+            fallback = row[1] if row is not None and not isinstance(row, str) else row
+            name = self.db.name("uimap", ui_map, fallback)
+            if not name:
+                return None
+            self.maps[ui_map] = name
+        return self.maps[ui_map]
+
+    def positions(self, key, limit):
+        spawns = self.db.row("spz", key)
+        if spawns is None:
+            return []
+        found = []
+        for ui_map, flat in spawns.items():
+            points = pairs_of(flat)
+            if points and self.map_name(ui_map):
+                found.append((len(points), ui_map, points))
+        found.sort(key=lambda entry: (-entry[0], entry[1]))
+        result = []
+        for _, ui_map, points in found[:MAX_MAPS]:
+            step = max(1, -(-len(points) // limit))
+            result.append([ui_map] + [value for point in points[::step] for value in point])
+        return result
+
+    def instance_of(self, key):
+        for spawn in array(self.db.row("spw", key)):
+            instance = self.instances.get(spawn[1])
+            if instance is not None:
+                return self.db.name("map", spawn[1], instance.n)
+        return None
+
+    def npc(self, npc_id, limit=MAX_POINTS):
+        if npc_id not in self.npcs:
+            row = self.db.row("npc", npc_id)
+            if row is None:
+                return None
+            key = "c%d" % npc_id
+            entry = {"n": self.db.name("npc", npc_id, row[1])}
+            sub = self.db.name("npcsub", npc_id, row[2])
+            if sub:
+                entry["s"] = sub
+            if row[3]:
+                entry["a"], entry["b"] = row[3], row[4] or row[3]
+            if row[5]:
+                entry["r"] = row[5]
+            friend = self.db.row("nfac", npc_id)
+            if friend:
+                entry["f"] = friend
+            positions = self.positions(key, limit)
+            if positions:
+                entry["p"] = positions
+            dungeon = self.instance_of(key)
+            if dungeon:
+                entry["dg"] = dungeon
+            self.npcs[npc_id] = entry
+        return self.npcs[npc_id]
+
+    def friendly_npc(self, npc_id):
+        """NPCs an Alliance player can talk to (vendors, trainers, quest givers)."""
+        friend = self.db.row("nfac", npc_id)
+        return friend != "H" and self.npc(npc_id) is not None
+
+    def level(self, kind, npc_id, key, seen=False):
+        """Reliability of "this creature offers `key`", where kind names a classic table."""
+        agrees = self.classic is not None and npc_id in getattr(self.classic, kind).get(key, ())
+        level = SEEN_IN_GAME if seen else CONTRASTED if agrees else UNVERIFIED
+        self.stats["%s level %d" % (kind, level)] += 1
+        return level
+
+    def friendly_offers(self, kind, key, listed, seen=False):
+        """Vendors or trainers with their reliability, most reliable first.
+
+        When the community database knows none, the classic one fills the gap.
+        """
+        npcs = [npc for npc in listed if self.friendly_npc(npc)]
+        if not npcs and self.classic is not None:
+            npcs = [npc for npc in getattr(self.classic, kind).get(key, ())
+                    if self.friendly_npc(npc) and self.npcs[npc].get("p")]
+            levels = dict.fromkeys(npcs, UNVERIFIED)
+            self.stats["%s filled from classic" % kind] += bool(npcs)
+        else:
+            levels = {npc: self.level(kind, npc, key, seen) for npc in npcs}
+        npcs.sort(key=lambda npc: (-levels[npc], not self.npcs[npc].get("p"), npc))
+        npcs = npcs[:MAX_VENDORS]
+        return npcs, [levels[npc] for npc in npcs]
+
+    def object(self, object_id):
+        if object_id not in self.objects:
+            row = self.db.row("obj", object_id)
+            if row is None:
+                return None
+            entry = {"n": self.db.name("obj", object_id, row[1])}
+            positions = self.positions("o%d" % object_id, MAX_POINTS)
+            if positions:
+                entry["p"] = positions
+            node = self.db.row("gnode", object_id)
+            if node is not None:
+                entry["k"] = node.k
+                if node.sk:
+                    entry["sk"] = node.sk
+            self.objects[object_id] = entry
+        return self.objects[object_id]
+
+    def quest(self, quest_id):
+        if quest_id not in self.quests:
+            row = self.db.row("quest", quest_id)
+            flags = self.db.row("qflag", quest_id) or ""
+            if row is None or "H" in flags or "u" in flags or self.db.row("qgone", quest_id):
+                return None
+            entry = {"n": self.db.name("quest", quest_id, row[1]), "l": row[2] or 0}
+            givers = []
+            for key in array(self.db.row("qg", quest_id)):
+                kind, number = key[0], int(key[1:])
+                if kind == "c" and self.friendly_npc(number):
+                    givers.append(key)
+                elif kind == "o" and self.object(number):
+                    givers.append(key)
+            if givers:
+                entry["g"] = givers[:3]
+            self.quests[quest_id] = entry
+        return self.quests[quest_id]
+
+    # --- items and their sources ---
+
+    def drops(self, item_id):
+        candidates = []
+        # The source data also lists vendors as droppers of their own stock.
+        vendors = set(array(self.db.row("vend", item_id)))
+        for table, kind in (("drop", "c"), ("odrop", "o"), ("idrop", "i")):
+            values = array(self.db.row(table, item_id))
+            for source, chance in zip(values[::2], values[1::2]):
+                if kind == "c" and source in vendors:
+                    continue
+                seen = self.db.row("seen", "%s%d" % (kind, source))
+                candidates.append((chance, seen is not None and seen[item_id] is not None, kind, source))
+        total = len(candidates)
+        candidates.sort(key=lambda c: (-c[0], not c[1], c[2], c[3]))
+        chosen = []
+        for chance, confirmed, kind, source in candidates:
+            if len(chosen) == MAX_DROPS:
+                break
+            if kind == "c":
+                entry = self.npc(source)
+            elif kind == "o":
+                entry = self.object(source)
+            else:
+                self.item(source, with_sources=False)
+                entry = self.items.get(source)
+            if entry is not None and (kind == "i" or entry.get("p") or entry.get("dg")):
+                if kind == "c":
+                    level = self.level("drops", source, item_id, confirmed)
+                else:
+                    level = SEEN_IN_GAME if confirmed else UNVERIFIED
+                chosen.append(["%s%d" % (kind, source), round(chance / 100, 1), level])
+        return chosen, total
+
+    def item(self, item_id, with_sources=True):
+        entry = self.items.get(item_id)
+        if entry is None:
+            row = self.db.row("item", item_id)
+            client = self.official.items.get(item_id)
+            if row is None:
+                if client is None or not client["n"]:
+                    return None
+                # Too new for the community database: the client alone describes it.
+                entry = {"n": client["n"], "q": client["q"], "l": client["l"], "c": 0, "sc": 0}
+                if client["sell"]:
+                    entry["sell"] = client["sell"]
+            else:
+                entry = {"n": self.db.name("item", item_id, row[1]), "q": row[2] or 1, "l": row[4] or 0,
+                         "c": row[5] or 0, "sc": row[6] or 0}
+                if row[8]:
+                    entry["ic"] = row[8]
+                price = self.db.row("iprice", item_id)
+                if price is not None and price[2]:
+                    entry["sell"] = price[2]
+            if client is not None:
+                for field in ("n", "q", "l", "sell"):
+                    value = client[field]
+                    if (value or field == "q") and value != entry.get(field):
+                        self.stats["item %s corrected by the client" % field] += 1
+                        entry[field] = value
+            self.items[item_id] = entry
+        if with_sources and not entry.get("_done"):
+            entry["_done"] = True
+            self.sources(item_id, entry)
+        return entry
+
+    def sources(self, item_id, entry):
+        vendors, levels = self.friendly_offers("vendors", item_id, array(self.db.row("vend", item_id)))
+        if vendors:
+            entry["v"], entry["vx"] = vendors, levels
+            price = self.db.row("iprice", item_id)
+            client = self.official.items.get(item_id)
+            if client is not None and client["buy"]:
+                entry["buy"] = client["buy"]
+            elif price is not None and price[1]:
+                entry["buy"] = -(-price[1] // (price[3] or 1))
+        drops, total = self.drops(item_id)
+        if drops:
+            entry["d"] = drops
+            entry["dn"] = total
+        skin = []
+        for npc, chance in pairs_of(self.db.row("skin", item_id)):
+            if self.npc(npc) and self.npcs[npc].get("p"):
+                skin.append([npc, round(chance / 100, 1), self.level("skins", npc, item_id)])
+        if skin:
+            entry["sk"] = sorted(skin, key=lambda s: -s[1])[:MAX_DROPS]
+        nodes = [node for node in self.gathered.get(item_id, []) if self.object(node)]
+        nodes.sort(key=lambda node: (not self.objects[node].get("p"), node))
+        if nodes:
+            unique = {}
+            for node in nodes:
+                unique.setdefault(self.objects[node]["n"], node)
+            entry["g"] = list(unique.values())[:MAX_NODES]
+
+    # --- recipes, quests, disenchanting ---
+
+    def index_nodes(self):
+        for object_id, node in self.db.core.gnode.items():
+            for item_id in array(node.i):
+                self.gathered.setdefault(item_id, []).append(object_id)
+
+    def index_rewards(self):
+        rewards = {}
+        for quest_id, row in self.db.core.qrw.items():
+            # {money, XP, choice item ids, fixed item ids}
+            for item_id in array(row[3]) + array(row[4]):
+                rewards.setdefault(item_id, set()).add(quest_id)
+        return rewards
+
+    def build_recipes(self):
+        rewards = self.index_rewards()
+        for spell, row in self.db.core.recipe.items():
+            if row.s not in SKILLS:
+                continue
+            client = self.official.recipes.get(spell)
+            if client is None:
+                self.stats["recipes not in the client, dropped"] += 1
+                continue
+            spell_row = self.db.row("spell", spell)
+            community = self.db.name("spell", spell, spell_row.n if spell_row is not None else None)
+            name = self.official.spell_names.get(spell) or community
+            if not name:
+                continue
+            self.stats["recipe names corrected by the client"] += name != community
+            entry = {"n": name, "s": row.s, "l": row.l or 0, "y": row.y or 0, "g": row.g or 0, "r": row.r or 0}
+            if client["r"] > 0:
+                self.stats["recipe thresholds corrected by the client"] += (
+                    (entry["y"], entry["r"]) != (client["y"], client["r"]))
+                entry["y"], entry["r"] = client["y"], client["r"]
+                entry["g"] = (client["y"] + client["r"]) // 2
+            if row.k:
+                entry["k"] = row.k
+            product = client.get("m") or row.m
+            if product and self.item(product):
+                entry["m"] = product
+                if client.get("c", 1) > 1:
+                    entry["c"] = client["c"]
+            listed = dict(row.re.items()) if row.re is not None else {}
+            wanted = client.get("re") or listed
+            self.stats["recipe reagents corrected by the client"] += wanted != listed
+            reagents = []
+            for item_id, count in sorted(wanted.items()):
+                if self.item(item_id):
+                    reagents += [item_id, count]
+            if reagents:
+                entry["re"] = reagents
+            trainers, levels = self.friendly_offers("trainers", spell, array(row.t), bool(row.k))
+            if trainers:
+                entry["t"], entry["tx"] = trainers, levels
+            taught_by = []
+            for item_id in array(row.i):
+                if self.item(item_id):
+                    taught_by.append(item_id)
+                    quests = [quest for quest in sorted(rewards.get(item_id, ())) if self.quest(quest)]
+                    if quests:
+                        self.items[item_id]["qr"] = quests[:3]
+            if taught_by:
+                entry["i"] = taught_by
+            self.recipes[spell] = entry
+
+    def build_client_recipes(self):
+        """Recipes a patch added that the community database does not list yet.
+
+        The client also carries unused recipes from other game versions, so only what
+        appeared after the baseline was taken counts.
+        """
+        candidates = {spell for spell, data in self.official.recipes.items()
+                      if spell not in self.recipes and data.get("re")}
+        if not BASELINE.is_file():
+            BASELINE.write_text(json.dumps(sorted(candidates)) + "\n", encoding="utf-8")
+        for spell in sorted(candidates - set(json.loads(BASELINE.read_text(encoding="utf-8")))):
+            data = self.official.recipes[spell]
+            name = self.official.spell_names.get(spell)
+            reagents = [value for item_id, count in sorted(data["re"].items())
+                        if self.item(item_id) for value in (item_id, count)]
+            if not name or len(reagents) != 2 * len(data["re"]):
+                continue
+            entry = {"n": name, "s": data["s"], "l": data["l"], "y": data["y"], "r": data["r"],
+                     "g": (data["y"] + data["r"]) // 2, "re": reagents}
+            if data.get("m") and self.item(data["m"]):
+                entry["m"] = data["m"]
+                if data["c"] > 1:
+                    entry["c"] = data["c"]
+            trainers, levels = self.friendly_offers("trainers", spell, [])
+            if trainers:
+                entry["t"], entry["tx"] = trainers, levels
+            self.recipes[spell] = entry
+            self.stats["recipes added from the client"] += 1
+
+    def build_quests(self):
+        result = []
+        for quest_id, row in self.db.core.qx.items():
+            required = row[14]
+            if required is not None and required[1] in SKILLS and self.quest(quest_id):
+                self.quests[quest_id]["s"] = required[1]
+                self.quests[quest_id]["sv"] = required[2]
+                result.append(quest_id)
+        return result
+
+    def build_disenchant(self):
+        rules, loot = [], {}
+        for _, rule in sorted(self.db.core.drule.items()):
+            values = array(rule)
+            rules.append(values[:6])
+            loot_id = values[5]
+            if loot_id in loot:
+                continue
+            results = []
+            for result in array(self.db.core.dloot[loot_id]):
+                item_id, chance, low, high = array(result)
+                if self.item(item_id):
+                    results.append([item_id, round(chance / 100, 1), low, high])
+            loot[loot_id] = results
+        return rules, loot
+
+    def build(self):
+        self.index_nodes()
+        self.build_recipes()
+        self.build_client_recipes()
+        rules, loot = self.build_disenchant()
+        self.build_quests()
+        for entry in self.items.values():
+            entry.pop("_done", None)
+        return {"recipes": self.recipes, "items": self.items, "npcs": self.npcs, "objects": self.objects,
+                "quests": self.quests, "maps": self.maps, "deRules": dict(enumerate(rules, 1)), "deLoot": loot}
+
+
+def lua_value(value):
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(int(value)) if value == int(value) else str(value)
+    if isinstance(value, str):
+        escaped = value.replace("\\", "\\\\").replace('"', '\\"').replace("\r", "").replace("\n", " ")
+        return '"%s"' % escaped.replace("|", "||")
+    if isinstance(value, list):
+        return "{%s}" % ",".join(lua_value(v) for v in value)
+    return "{%s}" % ",".join(
+        "%s=%s" % (k if isinstance(k, str) else "[%d]" % k, lua_value(v))
+        for k, v in value.items() if v is not None)
+
+
+def lua_file(section, entries):
+    # Each chunk is its own function: Lua 5.1 limits the constants of a single one.
+    lines = ["-- Generated by tools/build_data.py (client tables, ForeverDB, classic-db). Do not edit.",
+             "local _, ns = ...", ""]
+    keys = sorted(entries)
+    for start in range(0, len(keys), CHUNK):
+        chunk = {key: entries[key] for key in keys[start:start + CHUNK]}
+        lines.append('ns.Data.add("%s", function() return %s end)' % (section, lua_value(chunk)))
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    report = []
+    source = Path(sys.argv[1]) if len(sys.argv) > 1 else sources.forever(CACHE, report)
+    official = Official(sources.official(CACHE, report), SKILLS)
+    report.append("client build %s" % official.build)
+    classic = None
+    dump = sources.classic(CACHE, report)
+    if dump:
+        try:
+            classic = Classic(dump, official.teaches)
+        except Exception as error:  # the second opinion is optional
+            report.append("classic database unreadable, skipped (%s)" % error)
+    builder = Builder(Database(source), official, classic)
+    data = builder.build()
+    report += ["%6d  %s" % (count, label) for label, count in sorted(builder.stats.items())]
+    print("\n".join(report))
+    (CACHE / "build_report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
+    for section, minimum in MINIMUMS.items():
+        if len(data[section]) < minimum:
+            raise SystemExit("Only %d %s: keeping the previous data." % (len(data[section]), section))
+
+    staging = OUTPUT.with_name("Data.new")
+    staging.mkdir(parents=True, exist_ok=True)
+    for section, entries in data.items():
+        name = section[0].upper() + section[1:] + ".lua"
+        (staging / name).write_text(lua_file(section, entries), encoding="utf-8", newline="\n")
+        print("%-8s %5d entries %8d KB" % (section, len(entries), (staging / name).stat().st_size // 1024))
+    OUTPUT.mkdir(exist_ok=True)
+    for path in staging.iterdir():
+        path.replace(OUTPUT / path.name)
+    shutil.rmtree(staging)
+    # The data licences require their notices to travel with the data.
+    for name in NOTICES:
+        shutil.copyfile(source / "ForeverDB" / name, OUTPUT / name)
+    (OUTPUT / "LICENSE-ClassicDB.txt").write_text(CLASSIC_NOTICE, encoding="utf-8", newline="\n")
+    update_interface(official.build)
+
+
+def update_interface(build):
+    """Keeps the game from flagging Joby as out of date after a patch."""
+    major, minor, patch = (int(part) for part in build.split(".")[:3])
+    toc = ADDON / "Joby.toc"
+    text = toc.read_text(encoding="utf-8")
+    interface = major * 10000 + minor * 100 + patch
+    toc.write_text(re.sub(r"(?m)^## Interface: \d+", "## Interface: %d" % interface, text),
+                   encoding="utf-8", newline="\n")
+
+
+if __name__ == "__main__":
+    main()

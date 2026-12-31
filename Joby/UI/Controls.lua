@@ -1,0 +1,97 @@
+local _, ns = ...
+
+local L, Widgets = ns.L, ns.Widgets
+
+-- Toolbar pieces shared by the tabs.
+local Controls = {}
+ns.Controls = Controls
+
+-- Row of the player's professions; the chosen one is shared by every tab.
+function Controls.professionBar(parent, app)
+    local bar = CreateFrame("Frame", nil, parent)
+    bar:SetPoint("TOPLEFT", 8, -6)
+    bar:SetPoint("RIGHT", -8, 0)
+    bar:SetHeight(30)
+
+    local label = Widgets.text(bar, "GameFontNormal")
+    label:SetPoint("LEFT")
+    local buttons = {}
+
+    function bar.update()
+        local selected = app:selectedProfession()
+        for index, profession in ipairs(app.professions) do
+            local button = buttons[index]
+            if not button then
+                button = CreateFrame("Button", nil, bar)
+                button:SetSize(28, 28)
+                button:SetPoint("LEFT", (index - 1) * 32, 0)
+                button.icon = button:CreateTexture(nil, "ARTWORK")
+                button.icon:SetAllPoints()
+                button.glow = button:CreateTexture(nil, "OVERLAY")
+                button.glow:SetAllPoints()
+                button.glow:SetTexture("Interface\\Buttons\\CheckButtonHilight")
+                button.glow:SetBlendMode("ADD")
+                button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+                button:SetScript("OnClick", function(self)
+                    app:selectProfession(self.profession.skillLine)
+                end)
+                Widgets.tooltip(button, L.PROFESSION, function()
+                    return button.profession.name
+                end)
+                buttons[index] = button
+            end
+            button.profession = profession
+            button.icon:SetTexture(profession.icon)
+            button.glow:SetShown(profession == selected)
+            button:Show()
+        end
+        for index = #app.professions + 1, #buttons do
+            buttons[index]:Hide()
+        end
+        label:ClearAllPoints()
+        label:SetPoint("LEFT", #app.professions * 32 + 8, 0)
+        if selected then
+            label:SetText(("%s  %d/%d"):format(selected.name, selected.rank, selected.maxRank))
+        else
+            label:SetText(L.PROFESSIONS_EMPTY)
+        end
+        return selected
+    end
+    return bar
+end
+
+-- Button that opens a game style menu to pick one of several options.
+function Controls.choice(parent, width, options, onChange)
+    local current = options[1]
+    local button
+    button = Widgets.button(parent, current.text, width, function(self)
+        MenuUtil.CreateContextMenu(self, function(_, menu)
+            for _, option in ipairs(options) do
+                menu:CreateButton(option.text, function()
+                    current = option
+                    button:SetText(option.text)
+                    onChange()
+                end)
+            end
+        end)
+    end)
+    function button.value()
+        return current.key
+    end
+    return button
+end
+
+function Controls.search(parent, width, onChange)
+    local box = CreateFrame("EditBox", nil, parent, "SearchBoxTemplate")
+    box:SetSize(width, 20)
+    box:SetAutoFocus(false)
+    box:SetMaxLetters(40)
+    box:HookScript("OnTextChanged", function()
+        onChange()
+    end)
+    function box.matches(text)
+        local query = (box:GetText() or ""):lower()
+        return query == "" or text:lower():find(query, 1, true) ~= nil
+    end
+    return box
+end

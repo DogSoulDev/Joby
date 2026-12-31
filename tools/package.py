@@ -1,0 +1,35 @@
+"""Builds dist/Joby-<version>.zip with a single Joby/ folder, ready to extract into AddOns."""
+import re
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ADDON = ROOT / "Joby"
+
+
+def main() -> int:
+    toc = (ADDON / "Joby.toc").read_text(encoding="utf-8")
+    version = re.search(r"^## Version: ([\w.\-]+)$", toc, re.MULTILINE).group(1)
+    listed = [line.strip().replace("\\", "/") for line in toc.splitlines()
+              if line.strip() and not line.startswith("#")]
+    missing = [name for name in listed if not (ADDON / name).is_file()]
+    if missing:
+        print(f"Files listed in the TOC are missing: {missing}")
+        return 1
+
+    target = ROOT / "dist" / f"Joby-{version}.zip"
+    target.parent.mkdir(exist_ok=True)
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+        # Only what the TOC loads is shipped, so development files can never leak in.
+        for name in ["Joby.toc", *listed]:
+            archive.write(ADDON / name, f"Joby/{name}")
+        archive.write(ROOT / "LICENSE", "Joby/LICENSE")
+        for notice in sorted((ADDON / "Data").glob("LICENSE-*.txt")):
+            archive.write(notice, f"Joby/Data/{notice.name}")
+    print(f"Created {target.relative_to(ROOT)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,535 @@
+-- Loads the whole addon against a minimal WoW stub and drives the UI like a player would.
+-- It catches Lua errors and wiring mistakes, not visual problems: those need the game.
+local support = dofile("tests/support.lua")
+
+local frames = {}
+
+local Widget = {}
+
+local function widget()
+    local object = { shown = true, scripts = {}, events = {}, points = {}, width = 600, height = 900 }
+    return setmetatable(object, Widget)
+end
+
+local methods = {
+    SetText = function(self, text)
+        self.text = text
+    end,
+    GetText = function(self)
+        return self.text
+    end,
+    SetTexture = function(self, texture)
+        self.texture = texture
+    end,
+    GetLeft = function()
+        return 0
+    end,
+    GetTop = function()
+        return 600
+    end,
+    IsMouseOver = function()
+        return true
+    end,
+    GetEffectiveScale = function()
+        return 1
+    end,
+    SetScript = function(self, name, handler)
+        self.scripts[name] = handler
+    end,
+    GetScript = function(self, name)
+        return self.scripts[name]
+    end,
+    HookScript = function(self, name, handler)
+        local previous = self.scripts[name]
+        self.scripts[name] = function(...)
+            if previous then
+                previous(...)
+            end
+            handler(...)
+        end
+    end,
+    Fire = function(self, name, ...)
+        if self.scripts[name] then
+            self.scripts[name](self, ...)
+        end
+    end,
+    RegisterEvent = function(self, event)
+        self.events[event] = true
+    end,
+    UnregisterEvent = function(self, event)
+        self.events[event] = nil
+    end,
+    Show = function(self)
+        self.shown = true
+        self:Fire("OnShow")
+    end,
+    Hide = function(self)
+        local wasShown = self.shown
+        self.shown = false
+        if wasShown then
+            self:Fire("OnHide")
+        end
+    end,
+    SetShown = function(self, shown)
+        if shown then
+            self:Show()
+        else
+            self:Hide()
+        end
+    end,
+    IsShown = function(self)
+        return self.shown
+    end,
+    SetPoint = function(self, ...)
+        self.points = { ... }
+    end,
+    GetPoint = function()
+        return "CENTER", nil, "CENTER", 12, -34
+    end,
+    SetSize = function(self, width, height)
+        self.width, self.height = width, height
+    end,
+    GetWidth = function(self)
+        return self.width
+    end,
+    GetHeight = function(self)
+        return self.height
+    end,
+    GetParent = function(self)
+        return self.parent
+    end,
+    GetFrameLevel = function()
+        return 1
+    end,
+    SetChecked = function(self, checked)
+        self.checked = checked
+    end,
+    GetChecked = function(self)
+        return self.checked
+    end,
+    SetValue = function(self, value)
+        self.value = value
+        self:Fire("OnValueChanged", value)
+    end,
+    GetValue = function(self)
+        return self.value
+    end,
+    CreateTexture = widget,
+    CreateFontString = widget,
+    CreateMaskTexture = widget,
+}
+
+Widget.__index = function(_, key)
+    if methods[key] then
+        return methods[key]
+    end
+    -- Purely visual setters do nothing; unknown fields stay nil.
+    if key:match("^Set") or key:match("^Add") or key:match("^Register") or key:match("^Enable")
+        or key:match("^Clear") or key:match("^Start") or key:match("^Stop") or key == "Raise" then
+        return function() end
+    end
+end
+
+function CreateFrame(_, name, parent, template)
+    local frame = widget()
+    frame.parent = parent
+    frame.template = template
+    if template == "PortraitFrameTemplate" then
+        frame.CloseButton = widget()
+    elseif template == "PanelResizeButtonTemplate" then
+        frame.Init = function() end
+    elseif template == "UICheckButtonTemplate" then
+        frame.Text = widget()
+    end
+    if name then
+        _G[name] = frame
+    end
+    frames[#frames + 1] = frame
+    return frame
+end
+
+UIParent = widget()
+UIParent:SetSize(1920, 1080)
+Minimap = widget()
+Minimap.GetCenter = function()
+    return 100, 100
+end
+Minimap.GetEffectiveScale = function()
+    return 1
+end
+function GetCursorPosition()
+    return 100, 200
+end
+GameTooltip = widget()
+GameTooltip.SetOwner = function() end
+UISpecialFrames = {}
+SOUNDKIT = {}
+PanelTemplates_SetNumTabs = function() end
+PanelTemplates_SetTab = function(frame, index)
+    frame.selectedTab = index
+end
+
+local menuButtons = {}
+MenuUtil = {
+    CreateContextMenu = function(owner, generator)
+        local menu = {
+            CreateTitle = function() end,
+            CreateButton = function(_, text, onClick)
+                menuButtons[text] = onClick
+            end,
+            CreateCheckbox = function(_, text, isSelected, onClick)
+                isSelected()
+                menuButtons[text] = onClick
+            end,
+        }
+        generator(owner, menu)
+    end,
+}
+Settings = {
+    RegisterCanvasLayoutCategory = function(panel)
+        return panel
+    end,
+    RegisterAddOnCategory = function() end,
+}
+
+-- Profession slot 2 is empty, as happens in game.
+function GetProfessions()
+    return 1, nil, 3, nil, nil
+end
+function GetProfessionInfo(index)
+    return "Profesión " .. index, 134400, 10, 75, 0, 0, index == 1 and 197 or 186, 0
+end
+
+C_Map = {
+    GetMapArtLayers = function()
+        return { { layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256 } }
+    end,
+    GetMapArtLayerTextures = function()
+        return { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }
+    end,
+    GetBestMapForUnit = function()
+        return 1453
+    end,
+    GetPlayerMapPosition = function()
+        return { GetXY = function() return 0.5, 0.5 end }
+    end,
+    GetMapInfo = function()
+        return { name = "Zona" }
+    end,
+}
+C_MapExplorationInfo = {
+    GetExploredMapTextures = function()
+        return { { textureWidth = 300, textureHeight = 200, offsetX = 1, offsetY = 1, fileDataIDs = { 1, 2 } } }
+    end,
+}
+C_Item = {
+    GetItemCount = function() return 1 end,
+    GetItemIconByID = function() return 134400 end,
+    GetItemNameByID = function(id) return "Objeto " .. id end,
+    GetItemQualityByID = function() return 2 end,
+    RequestLoadItemDataByID = function() end,
+}
+Enum = { CraftingReagentType = { Basic = 1 } }
+local timers = {}
+C_Timer = {
+    After = function(_, callback)
+        timers[#timers + 1] = callback
+    end,
+}
+local function runTimers()
+    while #timers > 0 do
+        table.remove(timers, 1)()
+    end
+end
+local auctionRows = {}
+C_AuctionHouse = {
+    ReplicateItems = function() end,
+    GetNumReplicateItems = function()
+        return #auctionRows
+    end,
+    GetReplicateItemInfo = function(position)
+        local row = auctionRows[position + 1]
+        return nil, nil, row.count, nil, nil, nil, nil, nil, nil, row.buyout,
+            nil, nil, nil, nil, nil, nil, row.item
+    end,
+}
+AuctionHouseFrame = widget()
+AuctionHouseFrame.shown = false
+local known = {}
+C_TradeSkillUI = {
+    GetAllRecipeIDs = function()
+        return known
+    end,
+    GetRecipeInfo = function()
+        return { learned = true, name = "Receta del parche" }
+    end,
+    GetTradeSkillLineForRecipe = function()
+        return 197
+    end,
+    GetRecipeSchematic = function()
+        return {
+            quantityMin = 2,
+            outputItemID = 990001,
+            reagentSlotSchematics = {
+                { reagentType = 1, quantityRequired = 3, reagents = { { itemID = 990002 } } },
+            },
+        }
+    end,
+    GetRecipeSourceText = function()
+        return "|cffffd000Vendedor:|r Ana|nPrecio: 5|TInterface\\x:0|t"
+    end,
+}
+local spellbook = {}
+C_SpellBook = {
+    IsSpellKnown = function(id)
+        return spellbook[id] == true
+    end,
+}
+local chat
+ChatFrameUtil = {
+    InsertLink = function() return false end,
+    OpenChat = function(text) chat = text end,
+}
+local shift = false
+function IsShiftKeyDown()
+    return shift
+end
+function GetRealmName()
+    return "Reino"
+end
+function UnitFactionGroup()
+    return "Alliance"
+end
+time, date = os.time, os.date
+
+JobyDB = { view = "bogus", tab = "recipes" }
+
+local ns = support.load(support.tocFiles())
+
+local function findFrame(predicate)
+    for _, frame in ipairs(frames) do
+        if predicate(frame) then
+            return frame
+        end
+    end
+end
+
+local loader = findFrame(function(frame) return frame.events.ADDON_LOADED end)
+loader:Fire("OnEvent", "ADDON_LOADED", "OtherAddon")
+assert(JobyDB.view == "bogus", "other addons must be ignored")
+loader:Fire("OnEvent", "ADDON_LOADED", "Joby")
+loader:Fire("OnEvent", "PLAYER_LOGIN")
+assert(JobyDB.view == "expanded" and loader.events.SKILL_LINES_CHANGED)
+
+local window = JobyWindow
+assert(not window:IsShown(), "Joby starts minimized")
+
+local icon = JobyMinimapButton
+assert(icon:IsShown() and icon.parent == Minimap)
+
+icon:Fire("OnClick", "LeftButton")
+assert(window:IsShown() and window.selectedTab == 3)
+
+for _, tab in ipairs(window.Tabs) do
+    tab:Fire("OnClick")
+end
+assert(JobyDB.tab == "thanks")
+
+icon:Fire("OnClick", "RightButton")
+menuButtons[ns.L.VIEW_COMPACT]()
+assert(JobyDB.view == "compact" and window.width == ns.Layout.COMPACT.width)
+menuButtons[ns.L.OPTIONS]()
+menuButtons[ns.L.MENU_LOCK]()
+assert(JobyDB.locked)
+menuButtons[ns.L.VIEW_EXPANDED]()
+
+window:Fire("OnDragStop")
+assert(JobyDB.expandedPosition.x == 12)
+JobyDB.locked = false
+icon:Fire("OnDragStart")
+icon:Fire("OnUpdate")
+icon:Fire("OnDragStop")
+assert(JobyDB.iconAngle == 90 and not icon.scripts.OnUpdate)
+
+-- Once a collector reparents the button, Joby must not fight it.
+icon.parent = UIParent
+icon:Fire("OnDragStart")
+assert(not icon.scripts.OnUpdate)
+icon.parent = Minimap
+
+for _, frame in ipairs(frames) do
+    if frame.template == "UIPanelButtonTemplate" or frame.template == "UIPanelCloseButton" then
+        frame:Fire("OnClick")
+    end
+    if frame.template == "UISliderTemplate" then
+        frame:Fire("OnMouseUp")
+    end
+end
+
+-- Escape hides the frame directly and must behave like minimizing.
+window:Show()
+icon:Fire("OnClick", "LeftButton")
+if not window:IsShown() then
+    icon:Fire("OnClick", "LeftButton")
+end
+window:Hide()
+assert(icon:IsShown())
+icon:Fire("OnClick", "LeftButton")
+assert(window:IsShown())
+
+-- The tabs, used like a player would with the real bundled data.
+local L = ns.L
+local catalog = ns.Catalog.new(ns.Data)
+
+local function visible(frame)
+    while frame do
+        if frame.shown == false then
+            return false
+        end
+        frame = frame.parent
+    end
+    return true
+end
+
+local function find(predicate, what)
+    local frame = findFrame(function(candidate)
+        return visible(candidate) and predicate(candidate)
+    end)
+    return assert(frame, "not on screen: " .. what)
+end
+
+local function row(text)
+    return find(function(frame)
+        return frame.entry and frame.entry.text:find(text, 1, true)
+    end, text)
+end
+
+local function search(text)
+    local box = find(function(frame) return frame.template == "SearchBoxTemplate" end, "search box")
+    box.text = text
+    box:Fire("OnTextChanged")
+end
+
+local function choose(current, wanted)
+    find(function(frame) return frame.text == current end, current):Fire("OnClick")
+    menuButtons[wanted]()
+end
+
+local function openTab(index)
+    window.Tabs[index]:Fire("OnClick")
+end
+
+-- A tailoring recipe that is crafted and has a place to get it on the map.
+local recipeId, recipe, placed
+for _, entry in ipairs(catalog:recipesFor(197)) do
+    if entry.recipe.m and entry.recipe.re then
+        for _, source in ipairs(catalog:recipeSources(entry.id)) do
+            if source.key and catalog:location(catalog:entity(source.key)) then
+                recipeId, recipe, placed = entry.id, entry.recipe, source
+                break
+            end
+        end
+    end
+    if recipe then
+        break
+    end
+end
+assert(recipe, "the data must contain a locatable tailoring recipe")
+
+openTab(1)
+local material = catalog:materials(197)[1]
+search(catalog:item(material).n)
+row(catalog:item(material).n):Fire("OnClick")
+find(function(frame) return frame.text == L.BACK end, "back"):Fire("OnClick")
+search("")
+choose(L.MATERIALS, L.TRAINERS)
+row(catalog:entity("c" .. catalog:trainers(197)[1]).n):Fire("OnClick")
+find(function(frame) return frame.title end, "map pin"):Fire("OnEnter")
+find(function(frame) return frame.text == L.BACK end, "back"):Fire("OnClick")
+choose(L.TRAINERS, L.PROFESSION_QUESTS)
+
+openTab(3)
+search(recipe.n)
+row(recipe.n):Fire("OnClick")
+local share = row(recipe.n)
+share.share:Fire("OnClick")
+menuButtons[L.SHARE_RECIPE]()
+assert(chat:find(recipe.n, 1, true))
+menuButtons[L.SHARE_SOURCE]()
+assert(chat:find(recipe.n, 1, true) and not chat:find("|", 1, true) and #chat <= 255)
+shift, chat = true, nil
+share:Fire("OnClick")
+menuButtons[L.SHARE_RECIPE]()
+assert(chat)
+shift = false
+find(function(frame) return frame.entry and frame.entry.right == L.MAP_SHORT end, "source"):Fire("OnClick")
+assert(JobyDB.tab == "map", "a source opens the map")
+find(function(frame) return frame.title end, "source pin")
+
+openTab(2)
+local updateButton = find(function(frame) return frame.text == L.UPDATE_PRICES end, "update prices")
+updateButton:Fire("OnClick")
+assert(not JobyDB.prices["Reino-Alliance"], "no scan without the auction house")
+AuctionHouseFrame.shown = true
+for index = 1, #recipe.re, 2 do
+    auctionRows[#auctionRows + 1] = { item = recipe.re[index], count = 2, buyout = 20 }
+end
+auctionRows[#auctionRows + 1] = { item = recipe.m, count = 1, buyout = 5000000 }
+for _ = 1, 1200 do
+    auctionRows[#auctionRows + 1] = { item = recipe.m, count = 1, buyout = 6000000 }
+end
+updateButton:Fire("OnClick")
+local scanner = findFrame(function(frame) return frame.events.REPLICATE_ITEM_LIST_UPDATE end)
+scanner:Fire("OnEvent", "REPLICATE_ITEM_LIST_UPDATE")
+runTimers()
+assert(JobyDB.prices["Reino-Alliance"].items[recipe.m] == 5000000, "the cheapest buyout wins")
+assert(not scanner.events.REPLICATE_ITEM_LIST_UPDATE)
+
+search(recipe.n)
+choose(L.SORT_LEVEL, L.SORT_PROFIT)
+row(recipe.n):Fire("OnClick")
+row(L.VERDICT_PROFIT)
+row(L.ADD_FAVORITE):Fire("OnClick")
+assert(JobyCharDB.favorites[recipeId])
+choose(L.SORT_PROFIT, L.SORT_FAVORITES)
+row(recipe.n)
+choose(L.SORT_FAVORITES, L.SORT_SAVING)
+choose(L.SORT_SAVING, L.SORT_SKILLUP)
+choose(L.SORT_SKILLUP, L.SORT_LEVEL)
+row(catalog:item(recipe.re[1]).n):Fire("OnClick")
+assert(JobyDB.tab == "map", "a material opens the map")
+
+-- Known recipes are detected without opening any profession window.
+assert(not JobyCharDB.known[recipeId] and not JobyCharDB.read[197])
+spellbook[recipeId] = true
+loader:Fire("OnEvent", "SPELLS_CHANGED")
+assert(JobyCharDB.known[recipeId] and JobyCharDB.read[197] and not JobyCharDB.read[186])
+JobyCharDB.known[recipeId], JobyCharDB.read[197] = nil, nil
+openTab(4)
+find(function(frame) return frame.text == L.REFRESH end, "refresh"):Fire("OnClick")
+assert(JobyCharDB.known[recipeId], "the button reads the game again")
+JobyCharDB.known[recipeId], JobyCharDB.read[197] = nil, nil
+
+-- Opening the profession window teaches Joby which recipes are known.
+known = { recipeId, 990000 }
+loader:Fire("OnEvent", "TRADE_SKILL_LIST_UPDATE")
+local learnt = JobyDB.discovered.recipes[990000]
+assert(learnt and learnt.s == 197 and learnt.m == 990001 and learnt.c == 2, "a recipe added by a patch")
+assert(learnt.re[1] == 990002 and learnt.re[2] == 3 and JobyCharDB.known[990000])
+assert(catalog:recipe(990000) and ns.Data.get("items")[990002].n == "Objeto 990002")
+assert(not JobyDB.discovered.recipes[recipeId], "shipped recipes are not learnt again")
+assert(ns.Config.sanitizeDiscovered(JobyDB.discovered).recipes[990000].re[2] == 3, "survives a reload")
+assert(JobyCharDB.known[recipeId] and JobyCharDB.read[197] and JobyCharDB.yields[recipeId] == 2)
+assert(JobyCharDB.sources[recipeId] == "Vendedor: Ana · Precio: 5", "game text without markup")
+loader:Fire("OnEvent", "BAG_UPDATE_DELAYED")
+openTab(3)
+choose(L.FILTER_MISSING, L.FILTER_KNOWN)
+search(recipe.n)
+row(recipe.n)
+
+find(function(frame) return frame.scripts.OnMouseWheel end, "list"):Fire("OnMouseWheel", -1)
+
+window.CloseButton:Fire("OnClick")
+assert(not window:IsShown() and not icon:IsShown() and not loader.events.SKILL_LINES_CHANGED)
+loader:Fire("OnEvent", "UI_SCALE_CHANGED")
+assert(not window:IsShown())

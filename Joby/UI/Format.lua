@@ -1,0 +1,131 @@
+local _, ns = ...
+
+-- Turns model values into Spanish, game styled text.
+local L = ns.L
+
+local Format = {}
+ns.Format = Format
+
+local QUALITY = {
+    [0] = "ff9d9d9d", [1] = "ffffffff", [2] = "ff1eff00", [3] = "ff0070dd", [4] = "ffa335ee", [5] = "ffff8000",
+}
+
+Format.VERDICTS = {
+    profit = { icon = "Interface\\RaidFrame\\ReadyCheck-Ready", color = "ff20ff20", text = L.VERDICT_PROFIT },
+    low = { icon = "Interface\\MoneyFrame\\UI-GoldIcon", color = "ffffd100", text = L.VERDICT_LOW },
+    loss = { icon = "Interface\\RaidFrame\\ReadyCheck-NotReady", color = "ffff4040", text = L.VERDICT_LOSS },
+    nodata = { icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", color = "ff9d9d9d", text = L.VERDICT_NODATA },
+}
+
+Format.SOURCE_ICONS = {
+    trainer = "Interface\\GossipFrame\\TrainerGossipIcon",
+    vendor = "Interface\\GossipFrame\\VendorGossipIcon",
+    quest = "Interface\\GossipFrame\\AvailableQuestIcon",
+    drop = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8",
+    dungeon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8",
+    world = "Interface\\Icons\\INV_Misc_Map_01",
+    container = "Interface\\Icons\\INV_Box_01",
+    skin = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01",
+    node = "Interface\\Icons\\INV_Ore_Copper_01",
+    fishing = "Interface\\Icons\\Trade_Fishing",
+    craft = "Interface\\Icons\\Trade_BlackSmithing",
+    disenchant = "Interface\\Icons\\Trade_Engraving",
+    auction = "Interface\\MoneyFrame\\UI-GoldIcon",
+}
+
+function Format.color(code, text)
+    return "|c" .. code .. text .. "|r"
+end
+
+function Format.quality(item)
+    return Format.color(QUALITY[item.q] or QUALITY[1], item.n)
+end
+
+local function coin(amount, name)
+    return amount .. "|TInterface\\MoneyFrame\\UI-" .. name .. "Icon:0|t"
+end
+
+function Format.money(copper)
+    if not copper then
+        return Format.color("ff9d9d9d", L.VERDICT_NODATA)
+    end
+    local sign = copper < 0 and "-" or ""
+    copper = math.floor(math.abs(copper) + 0.5)
+    local gold = math.floor(copper / 10000)
+    local silver = math.floor(copper / 100) % 100
+    local parts = {}
+    if gold > 0 then
+        parts[#parts + 1] = coin(gold, "Gold")
+    end
+    if silver > 0 then
+        parts[#parts + 1] = coin(silver, "Silver")
+    end
+    if copper % 100 > 0 or #parts == 0 then
+        parts[#parts + 1] = coin(copper % 100, "Copper")
+    end
+    return sign .. table.concat(parts, " ")
+end
+
+function Format.coords(location)
+    return ("%.1f, %.1f"):format(location.x, location.y)
+end
+
+local function npcLevel(npc)
+    if not npc.a then
+        return nil
+    end
+    local level = npc.a == npc.b and tostring(npc.a) or (npc.a .. "-" .. npc.b)
+    return L.LEVEL:format(level)
+end
+
+-- One source of an item or recipe as list lines: title, detail and where it is.
+function Format.source(catalog, source)
+    local kind = source.kind
+    local entity = source.key and catalog:entity(source.key)
+    local label = L["SOURCE_" .. kind:upper()]
+    local name, detail = "", {}
+    if kind == "quest" then
+        local quest = catalog:section("quests")[source.quest]
+        name = quest and quest.n or ""
+        local giver = quest and quest.g and catalog:entity(quest.g[1])
+        if giver then
+            entity, source.key = giver, quest.g[1]
+            detail[#detail + 1] = L.QUEST_GIVER:format(giver.n)
+        end
+    elseif kind == "world" then
+        name = L.WORLD_DROP:format(source.count)
+    elseif kind == "auction" then
+        name = catalog:item(source.item).n
+    elseif kind == "craft" then
+        name = catalog:recipe(source.recipe).n
+    elseif kind == "disenchant" then
+        name = L.DISENCHANT_RANGE:format(L["QUALITY_" .. source.quality], source.minimum, source.maximum)
+    elseif entity then
+        name = entity.n
+        detail[#detail + 1] = npcLevel(entity)
+    end
+
+    local location = entity and catalog:location(entity)
+    if entity and entity.dg then
+        detail[#detail + 1] = L.DUNGEON:format(entity.dg)
+    elseif location and location.zone then
+        detail[#detail + 1] = location.zone .. " (" .. Format.coords(location) .. ")"
+    end
+    if source.skill and source.skill > 0 then
+        detail[#detail + 1] = L.SKILL_NEEDED:format(source.skill)
+    end
+    if source.chance and source.chance > 0 then
+        detail[#detail + 1] = L.CHANCE:format(source.chance)
+    end
+    if source.price then
+        detail[#detail + 1] = Format.money(source.price)
+    end
+    return {
+        icon = Format.SOURCE_ICONS[kind],
+        text = Format.color("ffffd100", label .. ": ") .. name,
+        sub = table.concat(detail, " · "),
+        reliability = source.level and L["RELIABILITY_" .. source.level],
+        location = location,
+        key = source.key,
+    }
+end

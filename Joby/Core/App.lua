@@ -1,0 +1,263 @@
+local _, ns = ...
+
+-- Application state and use cases. The game and the view are injected, so this runs without WoW.
+local App = {}
+App.__index = App
+ns.App = App
+
+local OPTIONS = { scale = true, opacity = true, locked = true, iconShown = true }
+
+function App.new(settings, game, view, character, priceBook)
+    return setmetatable({
+        settings = settings,
+        game = game,
+        view = view,
+        character = character or ns.Config.sanitizeCharacter(),
+        priceBook = priceBook or {},
+        status = "minimized",
+        forceIcon = false,
+        optionsShown = false,
+        professions = {},
+        -- Shared by the tabs: chosen profession and what the map must show.
+        skill = nil,
+        mapTarget = nil,
+        scan = { running = false },
+    }, App)
+end
+
+function App:selectedProfession()
+    for _, profession in ipairs(self.professions) do
+        if profession.skillLine == self.skill then
+            return profession
+        end
+    end
+    local first = self.professions[1]
+    self.skill = first and first.skillLine
+    return first
+end
+
+function App:selectProfession(skill)
+    self.skill = skill
+    self.mapTarget = nil
+    self:render()
+end
+
+function App:showOnMap(target)
+    self.mapTarget = target
+    self.settings.tab = "map"
+    self:render()
+end
+
+function App:toggleFavorite(recipeId)
+    self.character.favorites[recipeId] = not self.character.favorites[recipeId] or nil
+    self:render()
+end
+
+function App:onRecipesRead(known, yields, skills, texts, added)
+    for skill in pairs(skills) do
+        self.character.read[skill] = true
+    end
+    local changed = added == true
+    for id in pairs(known) do
+        changed = changed or not self.character.known[id]
+        self.character.known[id] = true
+    end
+    for id, amount in pairs(yields) do
+        self.character.yields[id] = amount
+    end
+    for id, raw in pairs(texts or {}) do
+        local text = ns.Config.plainText(raw)
+        changed = changed or self.character.sources[id] ~= text
+        self.character.sources[id] = text
+    end
+    if changed and self.status == "open" then
+        self:render()
+    end
+end
+
+function App:auctionPrice(itemId)
+    local book = self.priceBook[self.game.realmKey()]
+    return book and book.items[itemId] or self.game.externalPrice(itemId)
+end
+
+function App:pricesTime()
+    local book = self.priceBook[self.game.realmKey()]
+    return book and book.time
+end
+
+function App:updatePrices(wanted)
+    if self.scan.running then
+        return
+    end
+    if not self.game.isAuctionOpen() then
+        self.scan = { running = false, error = "closed" }
+        return self:render()
+    end
+    local realm = self.game.realmKey()
+    self.scan = { running = true, done = 0, total = 0 }
+    self:render()
+    self.game.scanAuctions(wanted, function(done, total)
+        self.scan.done, self.scan.total = done, total
+        self:render()
+    end, function(prices, failure)
+        self.scan = { running = false, error = failure }
+        if prices then
+            self.priceBook[realm] = { time = self.game.now(), items = prices }
+        end
+        self:render()
+    end)
+end
+
+function App:cancelPriceUpdate()
+    self.game.cancelScan()
+    self.scan = { running = false }
+    self:render()
+end
+
+function App:render()
+    self.view.render(self)
+end
+
+function App:loadProfessions()
+    self.professions = ns.Professions.build(self.game.readProfessions())
+end
+
+function App:start()
+    self.game.watch(true)
+    self:loadProfessions()
+    self:render()
+end
+
+-- Only adds: a profession with no known recipe reported stays "pending" until its window is read.
+function App:detectKnown()
+    local skills = {}
+    for _, profession in ipairs(self.professions) do
+        if profession.skillLine then
+            skills[profession.skillLine] = true
+        end
+    end
+    local changed = false
+    for id, skill in pairs(self.game.knownRecipes(skills)) do
+        changed = changed or not self.character.known[id]
+        self.character.known[id] = true
+        self.character.read[skill] = true
+    end
+    return changed
+end
+
+function App:onProfessionsChanged()
+    if self.status ~= "closed" then
+        self:loadProfessions()
+        if self.status == "open" then
+            self:detectKnown()
+        end
+        self:render()
+    end
+end
+
+function App:refresh()
+    self:loadProfessions()
+    self:detectKnown()
+    self:render()
+end
+
+function App:onSpellsChanged()
+    if self.status == "open" and self:detectKnown() then
+        self:render()
+    end
+end
+
+function App:open()
+    if self.status == "closed" then
+        self.game.watch(true)
+    end
+    self.status = "open"
+    self:loadProfessions()
+    self:detectKnown()
+    self:render()
+end
+
+function App:minimize()
+    self.status = "minimized"
+    -- Never leave the player without a way back, even if the icon is turned off.
+    self.forceIcon = true
+    self.optionsShown = false
+    self:render()
+end
+
+function App:close()
+    self.status = "closed"
+    self.optionsShown = false
+    self.professions = {}
+    if self.scan.running then
+        self.game.cancelScan()
+        self.scan = { running = false }
+    end
+    self.game.watch(false)
+    self:render()
+end
+
+function App:toggle()
+    if self.status == "open" then
+        self:minimize()
+    else
+        self:open()
+    end
+end
+
+function App:isIconShown()
+    return self.status ~= "closed" and (self.settings.iconShown or self.forceIcon)
+end
+
+function App:setView(view)
+    local settings = self.settings
+    settings.view = ns.Config.sanitize({ view = view }).view
+    self:open()
+end
+
+function App:toggleView()
+    self:setView(self.settings.view == "compact" and "expanded" or "compact")
+end
+
+function App:selectTab(tab)
+    self.settings.tab = ns.Config.sanitize({ tab = tab }).tab
+    self:render()
+end
+
+function App:showOptions(shown)
+    self.optionsShown = shown
+    if shown then
+        self:open()
+    else
+        self:render()
+    end
+end
+
+function App:setOption(key, value)
+    if not OPTIONS[key] then
+        return
+    end
+    self.settings[key] = ns.Config.sanitize({ [key] = value })[key]
+    if key == "iconShown" then
+        self.forceIcon = false
+    end
+    self:render()
+end
+
+function App:savePosition(key, point, relativePoint, x, y)
+    local position = { point = point, relativePoint = relativePoint, x = x, y = y }
+    self.settings[key] = ns.Config.sanitize({ [key] = position })[key]
+end
+
+function App:saveIconAngle(angle)
+    self.settings.iconAngle = ns.Config.sanitize({ iconAngle = angle }).iconAngle
+end
+
+function App:saveExpandedSize(width, height)
+    self.settings.expandedSize = ns.Config.sanitize({ expandedSize = { width = width, height = height } }).expandedSize
+end
+
+function App:resetLayout()
+    ns.Config.resetLayout(self.settings)
+    self:render()
+end

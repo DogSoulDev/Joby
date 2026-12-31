@@ -1,0 +1,231 @@
+local _, ns = ...
+
+local L, Widgets, Format, Controls = ns.L, ns.Widgets, ns.Format, ns.Controls
+
+local MapPage = {}
+ns.MapPage = MapPage
+
+local PANEL_WIDTH = 236
+local MAX_PINS = 150
+
+local function pinsFor(catalog, sources)
+    local byMap, order = {}, {}
+    for _, source in ipairs(sources) do
+        local entity = source.key and catalog:entity(source.key)
+        for _, spawn in ipairs(entity and entity.p or {}) do
+            local uiMap = spawn[1]
+            if not byMap[uiMap] then
+                byMap[uiMap] = {}
+                order[#order + 1] = uiMap
+            end
+            for index = 2, #spawn - 1, 2 do
+                if #byMap[uiMap] < MAX_PINS then
+                    local x, y = spawn[index] / 10, spawn[index + 1] / 10
+                    table.insert(byMap[uiMap], {
+                        x = x,
+                        y = y,
+                        icon = source.icon,
+                        title = entity.n,
+                        detail = Format.coords({ x = x, y = y }),
+                    })
+                end
+            end
+        end
+    end
+    return byMap, order
+end
+
+function MapPage.create(parent, app, catalog)
+    local page = CreateFrame("Frame", nil, parent)
+    page:SetAllPoints()
+
+    local bar = Controls.professionBar(page, app)
+    local mode, target, shownMap, byMap, order = "materials", nil, nil, {}, {}
+    local lastSkill, lastRequest
+    local render
+
+    local panel = CreateFrame("Frame", nil, page)
+    panel:SetPoint("TOPRIGHT", -6, -40)
+    panel:SetPoint("BOTTOMRIGHT", -6, 6)
+    panel:SetWidth(PANEL_WIDTH)
+
+    local modes
+    modes = Controls.choice(panel, 150, {
+        { key = "materials", text = L.MATERIALS },
+        { key = "trainers", text = L.TRAINERS },
+        { key = "quests", text = L.PROFESSION_QUESTS },
+    }, function()
+        mode, target = modes.value(), nil
+        render()
+    end)
+    modes:SetPoint("TOPLEFT")
+
+    local back = Widgets.button(panel, L.BACK, 80, function()
+        target = nil
+        render()
+    end)
+    back:SetPoint("LEFT", modes, "RIGHT", 4, 0)
+
+    local search = Controls.search(panel, PANEL_WIDTH - 12, function()
+        if render then
+            render()
+        end
+    end)
+    search:SetPoint("TOPLEFT", 8, -28)
+
+    local list = ns.List.new(panel)
+    list.frame:SetPoint("TOPLEFT", 0, -52)
+    list.frame:SetPoint("BOTTOMRIGHT")
+
+    local canvas = ns.MapCanvas.new(page)
+    canvas.frame:SetPoint("TOPLEFT", 6, -62)
+    canvas.frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMLEFT", -6, 18)
+
+    local zone = Widgets.button(page, L.ZONE, 200, function(self)
+        MenuUtil.CreateContextMenu(self, function(_, menu)
+            local function choose(uiMap)
+                menu:CreateButton(catalog:mapName(uiMap) or tostring(uiMap), function()
+                    shownMap = uiMap
+                    render()
+                end)
+            end
+            menu:CreateTitle(L.ZONES_WITH_RESULTS)
+            for _, uiMap in ipairs(order) do
+                choose(uiMap)
+            end
+            menu:CreateButton(L.MY_ZONE, function()
+                shownMap = C_Map.GetBestMapForUnit("player")
+                render()
+            end)
+        end)
+    end)
+    zone:SetPoint("TOPLEFT", 6, -38)
+
+    local coords = Widgets.text(page, "GameFontHighlightSmall")
+    coords:SetPoint("BOTTOMLEFT", 8, 6)
+
+    local elapsed = 0
+    page:SetScript("OnUpdate", function(_, delta)
+        elapsed = elapsed + delta
+        if elapsed < 0.1 then
+            return
+        end
+        elapsed = 0
+        canvas:movePlayer()
+        local parts = {}
+        local x, y = canvas:playerPosition()
+        if x then
+            parts[#parts + 1] = L.PLAYER_COORDS:format(x, y)
+        end
+        local cursorX, cursorY = canvas:cursor()
+        if cursorX then
+            parts[#parts + 1] = L.CURSOR_COORDS:format(cursorX, cursorY)
+        end
+        coords:SetText(table.concat(parts, "    "))
+    end)
+
+    local function sourcesOf()
+        local sources
+        if target.item then
+            sources = catalog:itemSources(target.item)
+        elseif target.recipe then
+            sources = catalog:recipeSources(target.recipe)
+        else
+            sources = { { kind = target.kind, key = target.key, quest = target.quest } }
+        end
+        local lines = {}
+        for index, source in ipairs(sources) do
+            lines[index] = Format.source(catalog, source)
+        end
+        return lines
+    end
+
+    local function open(new)
+        target = new
+        byMap, order = pinsFor(catalog, sourcesOf())
+        local here = C_Map.GetBestMapForUnit("player")
+        shownMap = byMap[here] and here or order[1] or shownMap
+        if target.key then
+            local location = catalog:location(catalog:entity(target.key))
+            shownMap = location and location.map or shownMap
+        end
+    end
+
+    local function overview(skill)
+        local entries = {}
+        local function add(name, sub, icon, new, tooltip)
+            if search.matches(name) then
+                entries[#entries + 1] = {
+                    text = name, sub = sub, icon = icon, tooltip = tooltip,
+                    onClick = function()
+                        open(new)
+                        render()
+                    end,
+                }
+            end
+        end
+        if mode == "materials" then
+            for _, id in ipairs(catalog:materials(skill)) do
+                add(catalog:item(id).n, nil, ns.Game.itemIcon(id), { item = id })
+            end
+        elseif mode == "trainers" then
+            for _, id in ipairs(catalog:trainers(skill)) do
+                local npc = catalog:entity("c" .. id)
+                local location = catalog:location(npc)
+                add(npc.n, location and location.zone, Format.SOURCE_ICONS.trainer,
+                    { key = "c" .. id, kind = "trainer" })
+            end
+        else
+            for _, id in ipairs(catalog:quests(skill)) do
+                local quest = catalog:section("quests")[id]
+                add(quest.n, L.QUEST_REQUIREMENT:format(quest.l, quest.sv or 0), Format.SOURCE_ICONS.quest,
+                    { quest = id, kind = "quest", key = quest.g and quest.g[1] })
+            end
+        end
+        return entries
+    end
+
+    function render()
+        local selected = bar.update()
+        local skill = selected and selected.skillLine
+        if skill ~= lastSkill then
+            lastSkill, target, byMap, order = skill, nil, {}, {}
+        end
+        if app.mapTarget and app.mapTarget ~= lastRequest then
+            lastRequest = app.mapTarget
+            open(app.mapTarget)
+        end
+        shownMap = shownMap or C_Map.GetBestMapForUnit("player")
+
+        local entries, empty = {}, L.NOTHING_FOUND
+        if target then
+            local title = target.item and catalog:item(target.item).n
+                or target.recipe and catalog:recipe(target.recipe).n
+            if title then
+                entries[#entries + 1] = { text = title, header = true }
+            end
+            for _, line in ipairs(sourcesOf()) do
+                line.tooltip = { line.text, line.sub, line.reliability }
+                line.onClick = line.location and function()
+                    shownMap = line.location.map
+                    render()
+                end
+                entries[#entries + 1] = line
+            end
+            empty = L.NO_SOURCES
+        elseif skill then
+            entries = overview(skill)
+        end
+        back:SetShown(target ~= nil)
+        list:set(entries, empty, target == nil)
+        zone:SetText(shownMap and catalog:mapName(shownMap) or L.ZONE)
+        local mapInfo = shownMap and C_Map.GetMapInfo and C_Map.GetMapInfo(shownMap)
+        if mapInfo and not catalog:mapName(shownMap) then
+            zone:SetText(mapInfo.name)
+        end
+        canvas:show(shownMap, target and byMap[shownMap] or {})
+    end
+
+    page.update = render
+    return page
+end

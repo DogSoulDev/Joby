@@ -1,0 +1,133 @@
+local support = dofile("tests/support.lua")
+local ns = support.load({
+    "Joby/Core/Config.lua",
+    "Joby/Core/Layout.lua",
+    "Joby/Core/Professions.lua",
+    "Joby/Core/Catalog.lua",
+    "Joby/Core/Pricing.lua",
+    "Joby/Core/App.lua",
+})
+
+-- Saved data is untrusted: bad types, ranges and unknown keys must not survive.
+local clean = ns.Config.sanitize({
+    view = "evil",
+    tab = 5,
+    scale = 99,
+    opacity = 0 / 0,
+    locked = "yes",
+    injected = "x",
+    iconPosition = { point = "CENTER", relativePoint = "CENTER", x = math.huge, y = 0 },
+    compactPosition = { point = "CENTER", relativePoint = "TOP", x = 1e9, y = -5, extra = 1 },
+    expandedSize = { width = "900", height = 500 },
+})
+assert(clean.view == "expanded" and clean.tab == "map")
+assert(clean.scale == ns.Config.SCALE_MAX and clean.opacity == 1 and clean.locked == false)
+assert(clean.injected == nil and clean.iconPosition == nil and clean.expandedSize == nil)
+assert(clean.compactPosition.x == 10000 and clean.compactPosition.extra == nil)
+assert(ns.Config.sanitize("corrupt").iconShown == true)
+
+-- The window always fits the screen, even a tiny one at a large scale.
+local width, height = ns.Layout.expandedSize({ width = 5000, height = 10 }, 1920, 1080, 1)
+assert(width == 1200 and height == 440)
+width, height = ns.Layout.expandedSize(nil, 800, 600, 1.4)
+assert(width == 571 and height == 428)
+
+local list = ns.Professions.build({
+    { name = "Sastrería|r", rank = 500, maxRank = 150, bonus = -3 },
+    { name = "" },
+    { name = 7 },
+})
+assert(#list == 1 and list[1].name == "Sastrería||r" and list[1].rank == 150 and list[1].bonus == 0)
+
+local watching, renders = false, 0
+local game = {
+    watch = function(enabled)
+        watching = enabled
+    end,
+    readProfessions = function()
+        return { { name = "Minería", rank = 1, maxRank = 75 } }
+    end,
+    knownRecipes = function()
+        return {}
+    end,
+}
+local view = {
+    render = function()
+        renders = renders + 1
+    end,
+}
+local app = ns.App.new(ns.Config.sanitize({ iconShown = false }), game, view)
+
+app:start()
+assert(watching and not app:isIconShown(), "a hidden icon stays hidden at login")
+app:open()
+app:minimize()
+assert(app:isIconShown(), "minimizing must leave a way back")
+app:setOption("iconShown", false)
+assert(not app:isIconShown(), "an explicit hide wins")
+app:setOption("view", "compact")
+assert(app.settings.view == "expanded", "only whitelisted options can be set")
+app:close()
+assert(not watching and #app.professions == 0 and not app:isIconShown())
+local before = renders
+app:onProfessionsChanged()
+assert(renders == before, "a closed addon ignores game updates")
+app:open()
+assert(watching and app.status == "open" and #app.professions == 1)
+
+local character = ns.Config.sanitizeCharacter({
+    known = { [5] = true, [-1] = true, x = true, [6] = "yes" },
+    yields = { [5] = 2, [6] = 1e9 },
+    favorites = "corrupt",
+})
+assert(character.known[5] and not character.known[-1] and not character.known.x and not character.known[6])
+assert(character.yields[5] == 2 and character.yields[6] == nil and next(character.favorites) == nil)
+local prices = ns.Config.sanitizePrices({
+    ["Reino-Alliance"] = { time = 10, items = { [1] = 50, [2] = -3, [3] = 0 / 0 } },
+    broken = { items = {} },
+})
+assert(prices["Reino-Alliance"].items[1] == 50 and not prices["Reino-Alliance"].items[2])
+assert(not prices["Reino-Alliance"].items[3] and prices.broken == nil)
+
+-- Crafting economics on a tiny fake database. Items 3 and 4 are crafted from each other.
+local data = {
+    items = { [1] = { n = "a", buy = 100 }, [2] = { n = "b" }, [3] = { n = "c" }, [4] = { n = "d" } },
+    recipes = {
+        [10] = { n = "r", s = 197, l = 1, m = 2, re = { 1, 2 } },
+        [11] = { n = "s", s = 197, l = 1, m = 3, re = { 4, 1 } },
+        [12] = { n = "t", s = 197, l = 1, m = 4, re = { 3, 1 } },
+    },
+}
+local catalog = ns.Catalog.new({ get = function(section) return data[section] or {} end })
+local market = {}
+local function evaluate(id)
+    return ns.Pricing.new(catalog, function(item) return market[item] end):evaluate(id)
+end
+
+assert(evaluate(10).verdict == "nodata", "a missing price is never zero")
+market[2] = 1000
+local result = evaluate(10)
+assert(result.cost == 200 and result.sale == 950 and result.profit == 750 and result.verdict == "profit")
+market[2] = 220
+assert(evaluate(10).verdict == "low")
+market[2] = 100
+assert(evaluate(10).verdict == "loss")
+assert(evaluate(11).cost == nil, "recipe cycles must end")
+market[4] = 7
+assert(evaluate(11).cost == 7)
+
+-- A damaged data block must not take the rest of its section with it.
+local dataNs = support.load({ "Joby/Core/Data.lua" })
+dataNs.Data.add("items", function() error("damaged") end)
+dataNs.Data.add("items", function() return { [1] = { n = "shipped" } } end)
+assert(dataNs.Data.get("items")[1])
+
+-- Learnt entries fill gaps only, also in an already built section.
+dataNs.Data.extend("items", { [1] = { new = true }, [2] = { new = true } })
+assert(dataNs.Data.get("items")[1].n == "shipped" and dataNs.Data.get("items")[2].new)
+local learnt = ns.Config.sanitizeDiscovered({
+    recipes = { [9] = { n = "x|r", s = 197, re = { 1, 2, 404, 1 }, m = 404 }, [8] = { n = 5, s = 197 } },
+    items = { [1] = { n = "a", q = 99 } },
+})
+assert(learnt.recipes[9].n == "x" and #learnt.recipes[9].re == 2 and not learnt.recipes[9].m)
+assert(not learnt.recipes[8] and learnt.items[1].q == 5)

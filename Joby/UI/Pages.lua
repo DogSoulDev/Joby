@@ -1,0 +1,165 @@
+local _, ns = ...
+
+local L, Widgets = ns.L, ns.Widgets
+
+local Pages = {}
+ns.Pages = Pages
+
+local ROW_HEIGHT = 40
+
+local function createRow(parent)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetHeight(ROW_HEIGHT)
+
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(32, 32)
+    row.icon:SetPoint("LEFT")
+
+    row.name = Widgets.text(row, "GameFontNormal")
+    row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 10, -1)
+
+    row.bar = CreateFrame("StatusBar", nil, row)
+    row.bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+    row.bar:SetStatusBarColor(0.72, 0.5, 0.1)
+    row.bar:SetHeight(14)
+    row.bar:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 10, 1)
+    row.bar:SetPoint("RIGHT")
+
+    local background = row.bar:CreateTexture(nil, "BACKGROUND")
+    background:SetAllPoints()
+    background:SetColorTexture(0, 0, 0, 0.6)
+
+    row.value = Widgets.text(row.bar, "GameFontHighlightSmall")
+    row.value:SetPoint("CENTER")
+    return row
+end
+
+-- List of the player's professions; returns a function that redraws it.
+local function createProfessionList(parent, top)
+    local container = CreateFrame("Frame", nil, parent)
+    container:SetPoint("TOPLEFT", 20, top)
+    container:SetPoint("BOTTOMRIGHT", -20, 10)
+
+    local header = Widgets.text(container, "GameFontNormalLarge", L.PROFESSIONS_TITLE)
+    header:SetPoint("TOPLEFT")
+
+    local empty = Widgets.text(container, "GameFontHighlight", L.PROFESSIONS_EMPTY)
+    empty:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -10)
+    empty:SetPoint("RIGHT")
+    empty:SetJustifyH("LEFT")
+
+    local rows = {}
+    return function(professions)
+        empty:SetShown(#professions == 0)
+        for index, profession in ipairs(professions) do
+            local row = rows[index]
+            if not row then
+                row = createRow(container)
+                row:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -10 - (index - 1) * (ROW_HEIGHT + 4))
+                row:SetPoint("RIGHT")
+                rows[index] = row
+            end
+            row.icon:SetTexture(profession.icon)
+            row.name:SetText(profession.name)
+            row.bar:SetMinMaxValues(0, math.max(profession.maxRank, 1))
+            row.bar:SetValue(profession.rank)
+            local bonus = profession.bonus > 0 and (" (+" .. profession.bonus .. ")") or ""
+            row.value:SetText(profession.rank .. bonus .. " / " .. profession.maxRank)
+            row:Show()
+        end
+        for index = #professions + 1, #rows do
+            rows[index]:Hide()
+        end
+    end
+end
+
+-- Scrollable page, so nothing is cut off on small windows.
+local function createScrollPage(parent, contentHeight)
+    local page = CreateFrame("Frame", nil, parent)
+    page:SetAllPoints()
+
+    local scroll = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 4, -6)
+    scroll:SetPoint("BOTTOMRIGHT", -28, 6)
+
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(1, contentHeight)
+    scroll:SetScrollChild(content)
+    scroll:SetScript("OnSizeChanged", function(_, width, height)
+        content:SetWidth(width)
+        if scroll.ScrollBar then
+            scroll.ScrollBar:SetShown(contentHeight > height)
+        end
+    end)
+    return page, content
+end
+
+local function createThanks(parent, app)
+    local page, content = createScrollPage(parent, 470)
+
+    local icon = content:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(56, 56)
+    icon:SetPoint("TOP", 0, -14)
+    icon:SetTexture(Widgets.ICON)
+
+    local previous = icon
+    local function add(font, text, gap)
+        local label = Widgets.text(content, font, text)
+        label:SetPoint("TOP", previous, "BOTTOM", 0, -gap)
+        previous = label
+        return label
+    end
+
+    add("GameFontNormalHuge", L.ADDON_NAME, 8)
+    add("GameFontNormal", L.THANKS_CREATOR, 18)
+    add("GameFontHighlightLarge", ns.CREATOR, 4)
+    add("GameFontNormal", L.THANKS_GUILD, 14)
+    add("GameFontHighlightLarge", ns.GUILD, 4)
+    add("GameFontNormal", L.THANKS_FACTION, 14)
+    add("GameFontHighlightLarge", L.ALLIANCE, 4)
+
+    local emblem = content:CreateTexture(nil, "ARTWORK")
+    emblem:SetSize(64, 64)
+    emblem:SetPoint("TOP", previous, "BOTTOM", 0, -4)
+    emblem:SetTexture("Interface\\Timer\\Alliance-Logo")
+    previous = emblem
+
+    local message = add("GameFontNormal", L.THANKS_MESSAGE, 8)
+    message:SetWidth(280)
+
+    local button = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
+    button:SetSize(130, 24)
+    button:SetPoint("TOP", message, "BOTTOM", 0, -14)
+    button:SetText(L.REFRESH)
+    previous = button
+
+    local status = add("GameFontHighlightSmall", L.REFRESH_HINT, 6)
+    status:SetWidth(280)
+    button:SetScript("OnClick", function()
+        app:refresh()
+        status:SetText(L.REFRESH_DONE)
+    end)
+
+    page.update = function()
+        status:SetText(L.REFRESH_HINT)
+    end
+    return page
+end
+
+local function createCompact(parent)
+    local page = CreateFrame("Frame", nil, parent)
+    page:SetAllPoints()
+    page.update = createProfessionList(page, -16)
+    return page
+end
+
+function Pages.create(parent, app)
+    local catalog = ns.Catalog.new(ns.Data)
+    return {
+        compact = createCompact(parent),
+        map = ns.MapPage.create(parent, app, catalog),
+        info = ns.InfoPage.create(parent, app, catalog),
+        recipes = ns.RecipesPage.create(parent, app, catalog),
+        thanks = createThanks(parent, app),
+    }
+end

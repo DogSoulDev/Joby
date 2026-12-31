@@ -1,0 +1,3 @@
+Vendor, trainer, drop and skinning data is cross-checked against the
+cMaNGOS classic database, https://github.com/cmangos/classic-db, licensed under the
+GNU General Public License v3.0.

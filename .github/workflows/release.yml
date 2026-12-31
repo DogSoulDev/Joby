@@ -1,0 +1,65 @@
+name: Update data and release
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Release even when the data has not changed
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install lupa
+
+      # Last good downloads, so a source that is down does not degrade the data.
+      - uses: actions/cache@v4
+        with:
+          path: .tools/data
+          key: sources-${{ github.run_id }}
+          restore-keys: sources-
+
+      - run: python tools/build_data.py
+
+      - id: changes
+        run: |
+          if [ -n "$(git status --porcelain)" ] || [ "${{ inputs.force }}" = "true" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Nothing is published unless every test passes.
+      - if: steps.changes.outputs.found
+        name: Test, version, package and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python tools/bump_version.py)
+          python tests/run.py
+          python tools/package.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Release $version"
+          git push
+          gh release create "v$version" "dist/Joby-$version.zip" --title "Joby $version" --generate-notes
+
+      # Skips itself until the author adds the CurseForge token and project id.
+      - if: steps.changes.outputs.found
+        name: Publish to CurseForge
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
+        run: python tools/publish_curseforge.py
