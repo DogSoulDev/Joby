@@ -27,6 +27,11 @@ class Classic:
         references = self._loot("reference_loot_template")
         self.drops = self._droppers(templates, 3, self._loot("creature_loot_template"), references)
         self.skins = self._droppers(templates, 4, self._loot("skinning_loot_template"), references)
+        # Item -> ids of the areas whose open water gives it.
+        self.fishing = defaultdict(set)
+        for area, rows in self._loot("fishing_loot_template").items():
+            for item in self._expand(rows, references, set()):
+                self.fishing[item].add(area)
         del self.text
 
     def _table(self, table, *wanted):
@@ -56,21 +61,22 @@ class Classic:
             loot[entry].append((item, reference))
         return loot
 
-    def _droppers(self, templates, column, loot, references):
-        def items(rows, seen):
-            for item, reference in rows:
-                if reference >= 0:
-                    yield item
-                elif -reference not in seen:
-                    seen.add(-reference)
-                    yield from items(references.get(-reference, ()), seen)
+    def _expand(self, rows, references, seen):
+        """Items of a loot table, following its references."""
+        for item, reference in rows:
+            if reference >= 0:
+                yield item
+            elif -reference not in seen:
+                seen.add(-reference)
+                yield from self._expand(references.get(-reference, ()), references, seen)
 
+    def _droppers(self, templates, column, loot, references):
         result, resolved = defaultdict(set), {}
         for row in templates:
             loot_id = row[column]
             if loot_id:
                 if loot_id not in resolved:
-                    resolved[loot_id] = set(items(loot.get(loot_id, ()), set()))
+                    resolved[loot_id] = set(self._expand(loot.get(loot_id, ()), references, set()))
                 for item in resolved[loot_id]:
                     result[item].add(row[0])
         return result

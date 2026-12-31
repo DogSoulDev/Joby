@@ -15,7 +15,9 @@ show their full text and the map panel follows the window width.
 - **Mapa**: materials, trainers and profession quests of each of your professions, drawn on the
   game's own maps with your position. Click a result to see every known spot; the zone name and
   coordinates are written over the map. The search ignores accents and looks through the materials of
-  every profession. Items only found in a raid that has not opened yet say so.
+  every profession. Items only found in a raid that has not opened yet say so. Fishing lists the
+  catches of pools and of open water; open water zones come from classic data only and are
+  labelled as a single unverified source.
 - **Mazmorras y Bandas**: every dungeon and raid with its picture, level range and zone,
   its bosses with their faces, and only what matters to professions, listing first what the
   player's own professions can use and has not learnt yet. Also what else is inside (other
@@ -43,7 +45,7 @@ profession, Joby asks to open that profession window once.
 |---|---|---|
 | Game client tables of the newest `wowf` build, through [wago.tools](https://wago.tools) | Names, reagents, skill thresholds, yields, item prices (official: they win) | Last cached build |
 | [ForeverDB](https://github.com/foreverfraddons/forever-db) (GPL-3.0) | Where recipes and materials are found | Cached copy |
-| [cMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0) | Second opinion on vendors, trainers, drops and skinning | Cached copy; skipped when there is none |
+| [cMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0) | Second opinion on vendors, trainers, drops and skinning; open water fishing zones | Cached copy; skipped when there is none |
 
 The addon labels every source as confirmed in game, matched by two sources, or single source.
 ForeverDB itself builds partly on cMaNGOS, so a match is not fully independent evidence. When the

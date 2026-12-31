@@ -12,6 +12,10 @@ local function pinsFor(catalog, sources)
     local byMap, order = {}, {}
     for _, source in ipairs(sources) do
         local entity = source.key and catalog:entity(source.key)
+        if source.location and not source.location.x and not byMap[source.location.map] then
+            byMap[source.location.map] = {}
+            order[#order + 1] = source.location.map
+        end
         for _, spawn in ipairs(entity and entity.p or {}) do
             local uiMap = spawn[1]
             if not byMap[uiMap] then
@@ -214,8 +218,8 @@ function MapPage.create(parent, app, catalog)
                 line.tooltip = { line.text, line.sub, line.reliability }
                 line.onClick = line.location and function()
                     shownMap = line.location.map
-                    local entity = catalog:entity(line.key)
-                    focus = { map = shownMap, title = entity.n, detail = Format.coords(line.location) }
+                    local entity = line.key and catalog:entity(line.key)
+                    focus = entity and { map = shownMap, title = entity.n, detail = Format.coords(line.location) }
                     render()
                 end
                 entries[#entries + 1] = line

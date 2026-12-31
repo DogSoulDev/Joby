@@ -28,6 +28,7 @@ Format.SOURCE_ICONS = {
     skin = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01",
     node = "Interface\\Icons\\INV_Ore_Copper_01",
     fishing = "Interface\\Icons\\Trade_Fishing",
+    water = "Interface\\Icons\\Trade_Fishing",
     craft = "Interface\\Icons\\Trade_BlackSmithing",
     disenchant = "Interface\\Icons\\Trade_Engraving",
     auction = "Interface\\MoneyFrame\\UI-GoldIcon",
@@ -95,6 +96,8 @@ function Format.source(catalog, source)
         end
     elseif kind == "world" then
         name = L.WORLD_DROP:format(source.count)
+    elseif kind == "water" then
+        name = catalog:mapName(source.map)
     elseif kind == "unavailable" then
         name = L.NOT_OPEN_YET:format(source.place)
     elseif kind == "auction" then
@@ -108,10 +111,11 @@ function Format.source(catalog, source)
         detail[#detail + 1] = npcLevel(entity)
     end
 
-    local location = entity and catalog:location(entity)
+    -- A whole zone has a map but no point in it.
+    local location = entity and catalog:location(entity) or source.map and { map = source.map }
     if entity and entity.dg then
         detail[#detail + 1] = L.DUNGEON:format(entity.dg)
-    elseif location and location.zone then
+    elseif location and location.x and location.zone then
         detail[#detail + 1] = location.zone .. " (" .. Format.coords(location) .. ")"
     end
     if source.skill and source.skill > 0 then

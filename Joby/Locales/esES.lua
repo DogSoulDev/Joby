@@ -70,6 +70,7 @@ local L = {
     SOURCE_SKIN = "Desuello",
     SOURCE_NODE = "Nodo",
     SOURCE_FISHING = "Banco de pesca",
+    SOURCE_WATER = "Pesca en aguas abiertas",
     SOURCE_CRAFT = "Fabricación",
     SOURCE_DISENCHANT = "Desencantar",
     SOURCE_AUCTION = "Subasta",

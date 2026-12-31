@@ -636,6 +636,25 @@ assert(box.matches("Cuero del Núcleo") and not box.matches("Cuero basto"))
 local closed = catalog:itemSources(17012)
 assert(closed[1].kind == "unavailable" and ns.Format.source(catalog, closed[1]).text:find(closed[1].place, 1, true))
 
+-- Open water fish belong to Fishing and lead to their zones, which have no single point.
+local bass = 13756
+local fished = false
+for _, id in ipairs(catalog:materials(356)) do
+    fished = fished or id == bass
+end
+assert(fished, "open water fish are listed under Fishing")
+local water = ns.Format.source(catalog, catalog:itemSources(bass)[1])
+assert(water.location.map and not water.location.x and water.text:find(catalog:mapName(water.location.map), 1, true))
+openTab(2)
+choose(L.PROFESSION_QUESTS, L.MATERIALS)
+search(catalog:item(bass).n)
+row(catalog:item(bass).n):Fire("OnClick")
+runTimers()
+row(water.text):Fire("OnClick")
+runTimers()
+find(function(frame) return frame.text == L.BACK end, "back"):Fire("OnClick")
+search("")
+
 -- Every dungeon opens with its bosses and loot, and its items lead to the map.
 openTab(3)
 local function press(text)

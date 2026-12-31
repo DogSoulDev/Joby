@@ -41,6 +41,13 @@ class Official:
             if screens.get(row["LoadingScreenID"]):
                 self.map_pictures[int(row["ID"])] = screens[row["LoadingScreenID"]]
         self.zone_names = {int(row["ID"]): row["Name_lang"] for row in _rows(folder, "UiMap")}
+        areas = {int(row["ID"]): row for row in _rows(folder, "AreaTable")}
+        # Subzone id -> name of the zone it belongs to.
+        self.area_zones = {}
+        for area_id, row in areas.items():
+            while int(row["ParentAreaID"]) in areas:
+                row = areas[int(row["ParentAreaID"])]
+            self.area_zones[area_id] = row["AreaName_lang"]
         for row in _rows(folder, "ItemSparse"):
             stack = max(1, int(row["VendorStackCount"]))
             self.items[int(row["ID"])] = {

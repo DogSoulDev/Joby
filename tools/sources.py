@@ -22,6 +22,7 @@ TABLES = {
                    "OverallQualityID", "ItemLevel"),
     "Map": ("ID", "MapName_lang", "LoadingScreenID"),
     "UiMap": ("ID", "Name_lang"),
+    "AreaTable": ("ID", "AreaName_lang", "ParentAreaID"),
     "LoadingScreens": ("ID", "NarrowScreenFileDataID", "MainImageFileDataID"),
 }
 # Tables with fewer rows than the usual sanity limit.

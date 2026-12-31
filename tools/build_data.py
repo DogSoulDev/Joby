@@ -50,6 +50,9 @@ CHUNK = 200
 NOTICES = ("LICENSE-DATA.txt", "LICENSE-AllTheThings.txt", "LICENSE-pfQuest.txt", "LICENSE-DropTables.txt")
 MINIMUMS = {"recipes": 1500, "items": 2000, "npcs": 1000, "objects": 50, "maps": 30, "dungeons": 20}
 RECIPE_CLASS = 9
+# What counts as a catch among everything classic fishing gives: fish, quest fish and
+# bloated fish, leaving out potions, weapons and trophies.
+FISH_KINDS = {(7, 8), (7, 11), (0, 5), (0, 8), (12, 0), (15, 4)}
 # Rarer drops from ordinary dungeon enemies are world drops, not worth a visit.
 MIN_TRASH_CHANCE = 1
 MAX_DUNGEON_ITEMS = 40
@@ -105,7 +108,7 @@ class Builder:
         self.db, self.official, self.classic = db, official, classic
         self.stats = Counter()
         self.recipes, self.items, self.npcs, self.objects = {}, {}, {}, {}
-        self.quests, self.maps, self.gathered = {}, {}, {}
+        self.quests, self.maps, self.gathered, self.fished = {}, {}, {}, {}
         self.instances = {key: value for key, value in db.core.inst.items()}
 
     # --- world entities ---
@@ -337,7 +340,9 @@ class Builder:
             for node in nodes:
                 unique.setdefault(self.objects[node]["n"], node)
             entry["g"] = list(unique.values())[:MAX_NODES]
-        if not any(field in entry for field in ("v", "d", "sk", "g")):
+        if item_id in self.fished:
+            entry["fz"] = self.fished[item_id]
+        if not any(field in entry for field in ("v", "d", "sk", "g", "fz")):
             raid = self.closed_raid(item_id)
             if raid:
                 entry["na"] = raid
@@ -358,6 +363,24 @@ class Builder:
         for object_id, node in self.db.core.gnode.items():
             for item_id in array(node.i):
                 self.gathered.setdefault(item_id, []).append(object_id)
+
+    def index_fishing(self):
+        """Zones where open water gives each fish. The community database has none of this."""
+        if self.classic is None:
+            return
+        zones = {}
+        for ui_map, name in sorted(self.official.zone_names.items(), reverse=True):
+            if ui_map not in HORDE_MAPS:
+                zones[name] = ui_map
+        for item_id, areas in self.classic.fishing.items():
+            client = self.official.items.get(item_id)
+            row = self.db.row("item", item_id)
+            if client is None or row is None or client["q"] == 0 or (row[5], row[6]) not in FISH_KINDS:
+                continue
+            found = {zones.get(self.official.area_zones.get(area)) for area in areas} - {None}
+            maps = [ui_map for ui_map in found if self.map_name(ui_map)]
+            if maps:
+                self.fished[item_id] = sorted(maps, key=self.map_name)
 
     def index_rewards(self):
         rewards = {}
@@ -639,6 +662,10 @@ class Builder:
 
     def build(self):
         self.index_nodes()
+        self.index_fishing()
+        # Every catch is listed, whether or not a recipe uses it.
+        for item_id in self.fished:
+            self.item(item_id)
         self.build_recipes()
         self.build_client_recipes()
         rules, loot = self.build_disenchant()

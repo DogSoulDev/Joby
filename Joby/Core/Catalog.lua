@@ -116,6 +116,9 @@ function Catalog:materials(skill)
             if skill == SKINNING and item.sk then
                 found[id] = true
             elseif kind then
+                if kind == "f" and item.fz then
+                    found[id] = true
+                end
                 for _, objectId in ipairs(item.g or {}) do
                     local object = self:section("objects")[objectId]
                     if object and object.k == kind then
@@ -397,6 +400,9 @@ function Catalog:itemSources(itemId)
         if object then
             add(list, object.k == "f" and "fishing" or "node", "o" .. objectId, { skill = object.sk })
         end
+    end
+    for _, uiMap in ipairs(item.fz or {}) do
+        add(list, "water", nil, { map = uiMap, level = 0 })
     end
     for _, skin in ipairs(item.sk or {}) do
         add(list, "skin", "c" .. skin[1], { chance = skin[2], level = skin[3] })
