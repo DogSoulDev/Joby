@@ -153,8 +153,8 @@ function App:onProfessionsChanged()
     self:render()
 end
 
--- For a broken installation of saved data: everything but the favourites starts over and
--- the interface reloads, which reads the addon's files again.
+-- For a broken installation of saved data: everything but the favourites starts over. The caller
+-- then reloads the interface, which reads the addon's files again.
 function App:repair()
     local settings, character = self.settings, self.character
     -- Emptied rather than replaced: the price service holds on to this table.
@@ -174,7 +174,6 @@ function App:repair()
     for key, value in pairs(ns.Config.sanitizeCharacter({ favorites = favorites })) do
         character[key] = value
     end
-    self.game.reload()
 end
 
 function App:onSpellsChanged()

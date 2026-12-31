@@ -116,15 +116,11 @@ assert(evaluate(11).cost == nil, "recipe cycles must end")
 market[4] = 7
 assert(evaluate(11).cost == 7)
 
--- Repairing starts the saved data over, keeping the favourites, and reloads.
-local reloads = 0
-game.reload = function()
-    reloads = reloads + 1
-end
+-- Repairing starts the saved data over, keeping the favourites.
 local settings = ns.Config.sanitize({ view = "compact", locked = true })
 local kept = ns.Config.sanitizeCharacter({ known = { [5] = true }, favorites = { [7] = true } })
 ns.App.new(settings, game, view, kept):repair()
-assert(reloads == 1 and settings.repaired and settings.view == "expanded" and not settings.locked)
+assert(settings.repaired and settings.view == "expanded" and not settings.locked)
 assert(next(settings.prices) == nil and next(settings.discovered.recipes) == nil)
 assert(kept.favorites[7] and not kept.known[5])
 assert(not ns.Config.sanitize(settings).repaired, "reported only once")

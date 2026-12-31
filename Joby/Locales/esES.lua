@@ -196,6 +196,7 @@ local L = {
     REFRESH = "Actualizar",
     REFRESH_HINT = "Repara Joby y recarga la interfaz. Tus favoritas se conservan.",
     REPAIR_CONFIRM = "¿Reparar Joby? Se recargará la interfaz. Tus favoritas se conservan.",
+    REPAIR_COMBAT = "No se puede reparar en combate.",
     REPAIR_DONE = "Joby se ha reparado y recargado. Abre tus profesiones para volver a leerlas.",
     REPAIR_BROKEN = "Joby: faltan archivos o están dañados. Vuelve a instalar el addon.",
 

@@ -182,10 +182,6 @@ function Game.spellLink(spellId)
     end
 end
 
-function Game.reload()
-    ReloadUI()
-end
-
 -- Only writes into the chat box: the player decides whether to send it.
 function Game.writeChat(text)
     if #text > 255 then

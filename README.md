@@ -1,41 +1,112 @@
 # Joby
 
-Professions assistant for **World of Warcraft: Forever** (client 1.60.1, interface 16001), Alliance focused.
-The interface is in Spanish and everything is done with the mouse; no chat commands.
+<p align="center">
+  <img src="assets/cover.png" alt="Joby, addon de profesiones para World of Warcraft: Forever" width="420">
+</p>
 
-Created by Sentsumoto Inspotify, guild Haribo Boys.
+**Joby es un asistente de profesiones para World of Warcraft: Forever**, pensado para la Alianza.
+Responde a las preguntas de siempre sin salir del juego: ¿dónde consigo este material?, ¿quién me
+enseña esta receta?, ¿qué jefe suelta algo para mi profesión?, ¿me sale rentable fabricarlo?
 
-## Features
+Está en español, se maneja solo con el ratón (sin comandos de chat) y no necesita ningún otro addon
+ni librería.
 
-Both the compact and expanded views can be resized from the bottom right corner; list rows grow to
-show their full text and the map panel follows the window width.
+*Professions assistant for WoW: Forever (client 1.60.1, interface 16001). Spanish interface.*
 
-- **Inicio**: the cover picture (`assets\cover.png`; run `tools\build_art.ps1` after changing it),
-  framed with the game's stone, gryphons and Alliance crest when there is room beside it.
-- **Mapa**: materials, trainers and profession quests of each of your professions, drawn on the
-  game's own maps with your position. Click a result to see every known spot; the zone name and
-  coordinates are written over the map. The search ignores accents and looks through the materials of
-  every profession. Items only found in a raid that has not opened yet say so. Fishing lists the
-  catches of pools and of open water; open water zones come from classic data only and are
-  labelled as a single unverified source.
-- **Mazmorras y Bandas**: every dungeon and raid with its picture, level range and zone,
-  its bosses with their faces, and only what matters to professions, listing first what the
-  player's own professions can use and has not learnt yet. Also what else is inside (other
-  enemies, skinning, gathering, trainers and quest rewards) and the entrance on the zone map.
-  The client ships no dungeon interior maps, so none are shown.
-- **Info**: cost, sale price, profit and verdict of every recipe, "craft or buy", disenchant
-  results, favourites and sorting by gold, savings or skill points. "Actualizar precios" reads
-  the auction house once (it must be open; the server allows one full scan every 15 minutes).
-  Joby never buys, bids or posts. Auctionator prices are used as a fallback when installed.
-- **Recetas**: missing, known and all recipes, where to get them, click to see it on the map,
-  and share to chat (button or Shift+click; the message is only typed, you decide to send it).
-  Shared items and spells are clickable game links; the game does not allow web links.
-- **Gracias**: creator and guild, plus "Actualizar", which repairs a misbehaving Joby: after
-  confirming, saved data starts over (favourites are kept), the interface reloads and Joby says
-  whether its data files loaded. It cannot restore damaged files; reinstall the addon for that.
+Creado por **Sentsumoto Inspotify**, hermandad **Haribo Boys**.
 
-Known recipes are detected automatically from the spellbook. If the game reports none for a
-profession, Joby asks to open that profession window once.
+## Cómo se usa
+
+1. [Instálalo](#install) y entra con tu personaje.
+2. Pulsa el botón redondo de Joby en el minimapa (clic: abrir o cerrar; clic derecho: menú;
+   arrastrar: moverlo).
+3. Elige una pestaña. En Mapa, Info y Recetas, los iconos de arriba cambian de profesión.
+
+La ventana se mueve arrastrándola y cambia de tamaño desde la esquina inferior derecha. La flecha de
+arriba la reduce a una vista compacta con tus profesiones y su nivel, y el engranaje abre las
+opciones: tamaño, opacidad, bloquear la posición y mostrar el icono.
+
+## Qué hace cada pestaña
+
+### Inicio
+
+La portada de Joby.
+
+![Pestaña Inicio](assets/screenshots/inicio.png)
+
+### Mapa
+
+Materiales, instructores y misiones de cada una de tus profesiones, dibujados sobre los mapas del
+propio juego junto a tu posición.
+
+- Pulsa un resultado para ver todos los sitios conocidos, con el nombre de la zona y las
+  coordenadas sobre el mapa.
+- El buscador ignora las tildes y busca en los materiales de todas las profesiones.
+- En pesca se muestran los bancos y las aguas abiertas. Las zonas de aguas abiertas solo salen de
+  datos de Classic y están marcadas como una única fuente sin contrastar.
+- Si algo solo sale en una banda que todavía no está abierta, Joby lo avisa.
+
+![Pestaña Mapa](assets/screenshots/mapa.png)
+
+### Mazmorras y Bandas
+
+Cada mazmorra y banda con su imagen, nivel y zona, sus jefes y **solo lo que interesa para las
+profesiones**.
+
+- «6 para ti» indica cuántas cosas pueden servir a tus profesiones.
+- En cada jefe aparece primero lo que puedes usar y aún no has aprendido.
+- También lo demás que hay dentro (otros enemigos, desuello, recolección, instructores y
+  recompensas de misión) y la entrada en el mapa. El juego no incluye mapas interiores.
+
+![Pestaña Mazmorras y Bandas](assets/screenshots/mazmorras.png)
+
+### Info
+
+Las cuentas de cada receta: coste de fabricarla, precio de venta, beneficio y si compensa.
+
+- Pulsa **«Actualizar precios»** con la casa de subastas abierta (el juego permite un análisis
+  completo cada 15 minutos). Si tienes Auctionator, sus precios sirven de reserva.
+- Para cada material indica si sale más barato comprarlo al vendedor, en subasta o fabricarlo, y
+  cuántos tienes.
+- Muestra qué puede salir al desencantarlo, permite marcar favoritas y ordenar por ganar oro,
+  ahorrar o subir nivel.
+
+Joby nunca compra, puja ni publica nada: solo lee.
+
+![Pestaña Info](assets/screenshots/info.png)
+
+### Recetas
+
+Las recetas que te faltan, las que conoces o todas, con sus materiales y dónde conseguirlas
+(instructor, vendedor, misión, botín o subasta).
+
+- «Mapa» te lleva al sitio.
+- El botón de chat (o Mayús + clic) escribe la receta en el chat con un enlace del juego. El mensaje
+  solo se escribe: tú decides si lo envías. El juego no permite enlaces a páginas web.
+
+![Pestaña Recetas](assets/screenshots/recetas.png)
+
+### Gracias
+
+El creador, la hermandad y su estandarte. Si Joby da fallos, pulsa **«Actualizar»** y después
+**«Aceptar»**: los datos guardados empiezan de cero (tus favoritas se conservan), se recarga la
+interfaz y Joby dice si sus archivos de datos se han cargado. No repara archivos dañados; para eso,
+vuelve a instalarlo. No se puede usar en combate.
+
+## Cómo funciona
+
+- Lee tus profesiones y tu nivel del propio juego. Las recetas conocidas se detectan desde tu libro
+  de hechizos; si el juego no informa de ninguna, Joby te pide abrir una vez la ventana de esa
+  profesión.
+- Trae sus propios datos, obtenidos de las tablas del cliente y de bases de datos de la comunidad.
+  Cada lugar indica su fiabilidad: comprobado en Forever, dos fuentes o una sola.
+- Los addons no tienen acceso a internet: los datos nuevos llegan con cada versión de Joby. Si el
+  juego es más reciente que los datos, avisa al entrar.
+- Los datos pueden estar incompletos o tener errores.
+
+La imagen de portada se convierte desde `assets\cover.png` y el estandarte desde
+`assets\tabard.png` con `tools\build_art.ps1`. Las capturas, el emblema y los demás elementos del
+juego pertenecen a Blizzard Entertainment. Joby es gratuito y no está afiliado a Blizzard.
 
 ## Game data
 
@@ -140,7 +211,8 @@ The smoke test uses a stubbed game API: visual behaviour must be checked in game
 ## Security rules
 
 No `loadstring` or `RunScript`, saved data is validated on load, no communication with other
-players and no automatic chat messages.
+players and no automatic chat messages. The only secure button runs `/reload`, for the repair,
+because addons may not call `ReloadUI`.
 
 ## License
 

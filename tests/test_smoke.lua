@@ -138,6 +138,10 @@ local methods = {
     GetValue = function(self)
         return self.value
     end,
+    SetAttribute = function(self, name, value)
+        self.attributes = self.attributes or {}
+        self.attributes[name] = value
+    end,
     CreateTexture = widget,
     CreateFontString = widget,
     CreateMaskTexture = widget,
@@ -296,9 +300,9 @@ C_Spell = {
         return "|cff71d5ff|Hspell:" .. id .. "|h[Hechizo " .. id .. "]|h|r"
     end,
 }
-local reloads = 0
-function ReloadUI()
-    reloads = reloads + 1
+local inCombat = false
+function InCombatLockdown()
+    return inCombat
 end
 Enum = { CraftingReagentType = { Basic = 1 } }
 local timers = {}
@@ -603,11 +607,24 @@ assert(JobyCharDB.known[recipeId] and JobyCharDB.read[197] and not JobyCharDB.re
 JobyCharDB.known[recipeId], JobyCharDB.read[197] = nil, nil
 openTab(6)
 JobyCharDB.favorites[recipeId] = true
-local before = reloads
-find(function(frame) return frame.text == L.REFRESH end, "repair"):Fire("OnClick")
-assert(reloads == before, "the repair asks first")
-find(function(frame) return frame.text == L.ACCEPT end, "accept"):Fire("OnClick")
-assert(reloads == before + 1 and JobyDB.repaired and JobyCharDB.favorites[recipeId])
+local function isSecure(frame)
+    return tostring(frame.template):match("SecureActionButtonTemplate") ~= nil
+end
+local repairButton = find(function(frame) return frame.text == L.REFRESH end, "repair")
+repairButton:Fire("OnClick")
+local reload = find(isSecure, "reload")
+assert(reload.attributes.type == "macro" and reload.attributes.macrotext == "/reload")
+local popup = reload.parent
+assert(popup.parent == UIParent and popup:IsShown() and not JobyDB.repaired, "the repair asks first")
+popup:Fire("OnEvent", "PLAYER_REGEN_DISABLED")
+assert(not popup:IsShown(), "combat closes the dialog")
+inCombat = true
+repairButton:Fire("OnClick")
+assert(not popup:IsShown(), "no repair in combat")
+inCombat = false
+repairButton:Fire("OnClick")
+reload:Fire("PreClick")
+assert(JobyDB.repaired and JobyCharDB.favorites[recipeId])
 JobyDB.repaired = nil
 
 -- Opening the profession window teaches Joby which recipes are known.

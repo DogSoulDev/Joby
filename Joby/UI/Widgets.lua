@@ -6,6 +6,7 @@ ns.Widgets = Widgets
 Widgets.ICON = "Interface\\Icons\\INV_Misc_Book_09"
 -- Relative to the game folder, so it works wherever the player installed World of Warcraft.
 Widgets.COVER = "Interface\\AddOns\\Joby\\Art\\Cover.tga"
+Widgets.STANDARD = "Interface\\AddOns\\Joby\\Art\\Standard.tga"
 
 function Widgets.tooltip(owner, title, ...)
     local lines = { ... }
@@ -70,7 +71,7 @@ function Widgets.popup(parent, width, height, title)
     return popup
 end
 
-function Widgets.confirm(parent, message, onAccept)
+local function dialog(parent, message)
     local popup = Widgets.popup(parent, 276, 160, ns.L.ADDON_NAME)
     popup:SetFrameLevel(popup:GetFrameLevel() + 20)
 
@@ -78,15 +79,41 @@ function Widgets.confirm(parent, message, onAccept)
     label:SetPoint("TOP", 0, -48)
     label:SetWidth(232)
 
+    local cancel = Widgets.button(popup, ns.L.CANCEL, 110, function()
+        popup:Hide()
+    end)
+    cancel:SetPoint("BOTTOMLEFT", popup, "BOTTOM", 6, 20)
+    return popup
+end
+
+function Widgets.confirm(parent, message, onAccept)
+    local popup = dialog(parent, message)
     local accept = Widgets.button(popup, ns.L.ACCEPT, 110, function()
         popup:Hide()
         onAccept()
     end)
     accept:SetPoint("BOTTOMRIGHT", popup, "BOTTOM", -6, 20)
+    return popup
+end
 
-    local cancel = Widgets.button(popup, ns.L.CANCEL, 110, function()
-        popup:Hide()
-    end)
-    cancel:SetPoint("BOTTOMLEFT", popup, "BOTTOM", 6, 20)
+-- Addons may not reload the interface themselves, so accepting presses one of the game's secure
+-- buttons, which runs /reload. Create and show it only out of combat. It hangs from UIParent
+-- because a secure button would also lock Joby's window during combat.
+function Widgets.reloadConfirm(message, beforeReload)
+    local popup = dialog(UIParent, message)
+    popup:SetFrameStrata("FULLSCREEN_DIALOG")
+
+    local accept = CreateFrame("Button", nil, popup, "SecureActionButtonTemplate, UIPanelButtonTemplate")
+    accept:SetSize(110, 24)
+    accept:SetText(ns.L.ACCEPT)
+    accept:SetPoint("BOTTOMRIGHT", popup, "BOTTOM", -6, 20)
+    accept:RegisterForClicks("AnyUp", "AnyDown")
+    accept:SetAttribute("type", "macro")
+    accept:SetAttribute("macrotext", "/reload")
+    accept:SetScript("PreClick", beforeReload)
+
+    -- Fires just before the game forbids hiding secure frames.
+    popup:RegisterEvent("PLAYER_REGEN_DISABLED")
+    popup:SetScript("OnEvent", popup.Hide)
     return popup
 end

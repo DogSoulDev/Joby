@@ -114,61 +114,114 @@ local function createScrollPage(parent, contentHeight, onWidth)
     return page, content
 end
 
+local function stoneBackground(page)
+    local stone = page:CreateTexture(nil, "BACKGROUND")
+    stone:SetPoint("TOPLEFT", 3, -3)
+    stone:SetPoint("BOTTOMRIGHT", -3, 3)
+    stone:SetTexture("Interface\\FrameGeneral\\UI-Background-Rock", "REPEAT", "REPEAT")
+    stone:SetHorizTile(true)
+    stone:SetVertTile(true)
+    stone:SetVertexColor(0.85, 0.7, 0.55)
+end
+
+-- The action bar's end caps, facing each other from the bottom corners.
+local function gryphonPair(page)
+    local pair = {}
+    for index, corner in ipairs({ "BOTTOMLEFT", "BOTTOMRIGHT" }) do
+        local gryphon = page:CreateTexture(nil, "ARTWORK")
+        gryphon:SetTexture("Interface\\MainMenuBar\\UI-MainMenuBar-EndCap-Human")
+        gryphon:SetPoint(corner, index == 1 and 4 or -4, 4)
+        if index == 2 then
+            gryphon:SetTexCoord(1, 0, 0, 1)
+        end
+        pair[index] = gryphon
+    end
+    return pair
+end
+
 local function createThanks(parent, app)
     local wrapped = {}
-    local page, content = createScrollPage(parent, 470, function(width)
+    local body, gryphons
+    local page, content = createScrollPage(parent, 500, function(width)
+        local bodyWidth = math.max(240, math.min(440, width - 16))
+        body:SetWidth(bodyWidth)
         for _, label in ipairs(wrapped) do
-            label:SetWidth(math.max(200, math.min(420, width - 30)))
+            label:SetWidth(bodyWidth - 40)
+        end
+        local art = math.floor(math.min((width - bodyWidth) / 2, 160))
+        for _, gryphon in ipairs(gryphons) do
+            gryphon:SetShown(art >= 64)
+            gryphon:SetSize(math.max(art, 1), math.max(art, 1))
         end
     end)
+    stoneBackground(page)
+    gryphons = gryphonPair(page)
 
-    local icon = content:CreateTexture(nil, "ARTWORK")
+    body = CreateFrame("Frame", nil, content)
+    body:SetSize(440, 484)
+    body:SetPoint("TOP", 0, -8)
+    local border = CreateFrame("Frame", nil, body, "DialogBorderDarkTemplate")
+    border:SetAllPoints()
+
+    local icon = body:CreateTexture(nil, "ARTWORK")
     icon:SetSize(56, 56)
-    icon:SetPoint("TOP", 0, -14)
+    icon:SetPoint("TOP", 0, -20)
     icon:SetTexture(Widgets.ICON)
 
     local previous = icon
     local function add(font, text, gap)
-        local label = Widgets.text(content, font, text)
+        local label = Widgets.text(body, font, text)
         label:SetPoint("TOP", previous, "BOTTOM", 0, -gap)
         previous = label
         return label
     end
 
     add("GameFontNormalHuge", L.ADDON_NAME, 8)
-    add("GameFontNormal", L.THANKS_CREATOR, 18)
+    add("GameFontNormal", L.THANKS_CREATOR, 14)
     add("GameFontHighlightLarge", ns.CREATOR, 4)
     add("GameFontNormal", L.THANKS_GUILD, 14)
-    add("GameFontHighlightLarge", ns.GUILD, 4)
-    add("GameFontNormal", L.THANKS_FACTION, 14)
+    local guild = add("GameFontHighlightLarge", ns.GUILD, 18)
+    local standard = body:CreateTexture(nil, "ARTWORK")
+    standard:SetSize(56, 56)
+    standard:SetPoint("RIGHT", guild, "LEFT", -8, 0)
+    standard:SetTexture(Widgets.STANDARD)
+    add("GameFontNormal", L.THANKS_FACTION, 24)
     add("GameFontHighlightLarge", L.ALLIANCE, 4)
 
-    local emblem = content:CreateTexture(nil, "ARTWORK")
-    emblem:SetSize(64, 64)
-    emblem:SetPoint("TOP", previous, "BOTTOM", 0, -4)
+    local emblem = body:CreateTexture(nil, "ARTWORK")
+    emblem:SetSize(56, 56)
+    emblem:SetPoint("TOP", previous, "BOTTOM", 0, -2)
     emblem:SetTexture("Interface\\Timer\\Alliance-Logo")
     previous = emblem
 
-    local message = add("GameFontNormalLarge", L.THANKS_MESSAGE, 8)
-    message:SetWidth(280)
+    local message = add("GameFontNormalLarge", L.THANKS_MESSAGE, 6)
     wrapped[#wrapped + 1] = message
 
-    local confirm = Widgets.confirm(page, L.REPAIR_CONFIRM, function()
-        app:repair()
-    end)
-    local button = Widgets.button(content, L.REFRESH, 130, function()
+    local confirm, status
+    local button = Widgets.button(body, L.REFRESH, 130, function()
+        if InCombatLockdown() then
+            status:SetText(L.REPAIR_COMBAT)
+            return
+        end
+        status:SetText(L.REFRESH_HINT)
+        confirm = confirm or Widgets.reloadConfirm(L.REPAIR_CONFIRM, function()
+            app:repair()
+        end)
         confirm:Show()
     end)
     button:SetPoint("TOP", message, "BOTTOM", 0, -14)
     previous = button
 
-    local status = add("GameFontHighlightSmall", L.REFRESH_HINT, 6)
-    status:SetWidth(280)
+    status = add("GameFontHighlightSmall", L.REFRESH_HINT, 8)
     wrapped[#wrapped + 1] = status
 
-    page.update = function()
-        confirm:Hide()
+    local function dismiss()
+        if confirm and confirm:IsShown() and not InCombatLockdown() then
+            confirm:Hide()
+        end
     end
+    page:SetScript("OnHide", dismiss)
+    page.update = dismiss
     return page
 end
 
@@ -177,23 +230,10 @@ end
 local function createHome(parent)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
-
-    local stone = page:CreateTexture(nil, "BACKGROUND")
-    stone:SetPoint("TOPLEFT", 3, -3)
-    stone:SetPoint("BOTTOMRIGHT", -3, 3)
-    stone:SetTexture("Interface\\FrameGeneral\\UI-Background-Rock", "REPEAT", "REPEAT")
-    stone:SetHorizTile(true)
-    stone:SetVertTile(true)
-    stone:SetVertexColor(0.85, 0.7, 0.55)
+    stoneBackground(page)
 
     local sides = {}
-    for index, corner in ipairs({ "BOTTOMLEFT", "BOTTOMRIGHT" }) do
-        local gryphon = page:CreateTexture(nil, "ARTWORK")
-        gryphon:SetTexture("Interface\\MainMenuBar\\UI-MainMenuBar-EndCap-Human")
-        gryphon:SetPoint(corner, index == 1 and 4 or -4, 4)
-        if index == 2 then
-            gryphon:SetTexCoord(1, 0, 0, 1)
-        end
+    for index, gryphon in ipairs(gryphonPair(page)) do
         local crest = page:CreateTexture(nil, "ARTWORK")
         crest:SetTexture("Interface\\Timer\\Alliance-Logo")
         sides[index] = { gryphon = gryphon, crest = crest }
