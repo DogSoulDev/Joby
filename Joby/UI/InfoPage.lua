@@ -5,8 +5,6 @@ local L, Widgets, Format, Controls, Browser = ns.L, ns.Widgets, ns.Format, ns.Co
 local InfoPage = {}
 ns.InfoPage = InfoPage
 
-local METHODS = { vendor = "BUY_VENDOR", auction = "BUY_AUCTION", craft = "CRAFT_IT" }
-
 -- Recipes that still give skill points at the given rank.
 local function skillColor(recipe, rank)
     if rank >= recipe.r then
@@ -54,14 +52,6 @@ function InfoPage.create(parent, app, catalog)
     local priceTime = Widgets.text(page, "GameFontDisableSmall")
     priceTime:SetPoint("TOPLEFT", 8, -66)
 
-    local function pricing()
-        return ns.Pricing.new(catalog, function(itemId)
-            return app:auctionPrice(itemId)
-        end, function(recipeId)
-            return app.character.yields[recipeId] or catalog:recipe(recipeId).c or 1
-        end)
-    end
-
     local function priceStatus()
         local scan = app.scan
         if scan.running then
@@ -104,26 +94,8 @@ function InfoPage.create(parent, app, catalog)
             },
             { text = L.MATERIALS, header = true },
         }
-        local reagents = recipe.re or {}
-        for index = 1, #reagents, 2 do
-            local id, need = reagents[index], reagents[index + 1]
-            local have = ns.Game.itemCount(id)
-            local unit, method = calculator:unitCost(id)
-            local count = Format.color(have >= need and "ff20ff20" or "ffff4040", have .. "/" .. need)
-            entries[#entries + 1] = {
-                text = Format.quality(catalog:item(id)),
-                sub = unit and (L[METHODS[method]] .. " · " .. Format.money(unit)) or L.VERDICT_NODATA,
-                right = count,
-                icon = ns.Game.itemIcon(id),
-                tooltip = { Format.quality(catalog:item(id)), Format.rarity(catalog:item(id).q), L.HAVE_NEED,
-                    L.CLICK_FOR_MAP },
-                onClick = function()
-                    app:showOnMap({ item = id })
-                end,
-                share = function()
-                    Browser.shareItem(id, catalog:item(id).n)
-                end,
-            }
+        for _, row in ipairs(Browser.reagentRows(app, catalog, recipe, calculator)) do
+            entries[#entries + 1] = row
         end
 
         entries[#entries + 1] = { text = L.SUMMARY, header = true }
@@ -164,7 +136,7 @@ function InfoPage.create(parent, app, catalog)
         if skill ~= lastSkill then
             lastSkill, selected = skill, nil
         end
-        local calculator = pricing()
+        local calculator = Browser.pricing(app, catalog)
         local mode = order.value()
         local rows = {}
         for _, entry in ipairs(skill and catalog:recipesFor(skill) or {}) do

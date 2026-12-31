@@ -31,6 +31,7 @@ Data\Maps.lua
 Data\DeRules.lua
 Data\DeLoot.lua
 Data\Dungeons.lua
+Data\Ranks.lua
 Data\Meta.lua
 Data\EnRecipes.lua
 Data\EnItems.lua
@@ -52,6 +53,7 @@ UI\MapPage.lua
 UI\Browser.lua
 UI\DungeonPage.lua
 UI\RecipesPage.lua
+UI\LearnPage.lua
 UI\InfoPage.lua
 UI\Pages.lua
 UI\Icon.lua

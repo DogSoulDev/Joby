@@ -25,7 +25,8 @@ the window.
 - **Dungeons and raids:** bosses and the loot that matters to your professions.
 - **Info:** crafting cost, sale price, profit, "craft or buy" and disenchant results. Joby only reads
   the auction house; it never buys, bids or posts.
-- **Recipes:** missing and known recipes, where to get them, and sharing to chat.
+- **Recipes:** missing and known recipes, their materials, where to get them, and sharing to chat.
+- **Training:** where to learn and rank up each profession (trainers, books and quests).
 
 Open it with the round button on the minimap. No libraries or other addons are required.
 

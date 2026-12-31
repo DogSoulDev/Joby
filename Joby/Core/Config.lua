@@ -10,7 +10,7 @@ Config.OPACITY_MIN, Config.OPACITY_MAX = 0.4, 1.0
 local OFFSET_LIMIT = 10000
 
 local VIEWS = { compact = true, expanded = true }
-local TABS = { home = true, map = true, dungeons = true, info = true, recipes = true, thanks = true }
+local TABS = { home = true, map = true, dungeons = true, info = true, recipes = true, learn = true, thanks = true }
 local ANCHORS = {
     TOPLEFT = true, TOP = true, TOPRIGHT = true,
     LEFT = true, CENTER = true, RIGHT = true,

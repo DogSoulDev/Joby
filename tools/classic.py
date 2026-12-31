@@ -21,6 +21,14 @@ class Classic:
             self.trainers[spell] |= npcs
             if spell in teaches:
                 self.trainers[teaches[spell]] |= npcs
+        # Teaching spell -> the books that cast it and the quests that reward it.
+        self.books, self.rewards = defaultdict(set), defaultdict(set)
+        for item, spell in self._table("item_template", "entry", "spellid_1"):
+            if spell in teaches:
+                self.books[spell].add(item)
+        for quest, spell in self._table("quest_template", "entry", "RewSpellCast"):
+            if spell in teaches:
+                self.rewards[spell].add(quest)
         # Display ids, to draw portraits.
         self.models = {row[0]: row[1] for row in self._table("creature_template", "Entry", "ModelId1")
                        if row[1] > 0}

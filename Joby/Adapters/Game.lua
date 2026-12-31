@@ -131,6 +131,10 @@ function Game.itemIcon(itemId)
     return C_Item.GetItemIconByID(itemId)
 end
 
+function Game.playerMap()
+    return C_Map.GetBestMapForUnit("player")
+end
+
 -- Version of the running game, like "1.60.1.71619".
 function Game.build()
     local version, build = GetBuildInfo()

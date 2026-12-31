@@ -4,6 +4,7 @@ import math
 
 CREATE_ITEM = "24"
 LEARN_SPELL = "36"
+SKILL_RANK = "118"
 
 
 def _rows(folder, table):
@@ -16,7 +17,7 @@ class Official:
         """`names` is the folder holding the tables with names in another language."""
         names = names or folder
         self.build = folder.name
-        self.recipes, self.teaches, self.items = {}, {}, {}
+        self.recipes, self.teaches, self.items, self.ranks = {}, {}, {}, {}
         for row in _rows(folder, "SkillLineAbility"):
             if int(row["SkillLine"]) in skills:
                 self.recipes[int(row["Spell"])] = {
@@ -29,7 +30,10 @@ class Official:
                                 for i in range(8) if int(row["Reagent_%d" % i]) > 0}
         for row in _rows(folder, "SpellEffect"):
             spell = int(row["SpellID"])
-            if row["Effect"] == LEARN_SPELL:
+            if row["Effect"] == SKILL_RANK and int(row["EffectMiscValue_0"]) in skills:
+                # Spell -> (profession, rank) it gives: 1 apprentice ... 4 artisan.
+                self.ranks[spell] = (int(row["EffectMiscValue_0"]), int(float(row["EffectBasePointsF"])))
+            elif row["Effect"] == LEARN_SPELL:
                 self.teaches[spell] = int(row["EffectTriggerSpell"])
             elif row["Effect"] == CREATE_ITEM and spell in self.recipes and int(row["EffectItemType"]) > 0:
                 self.recipes[spell]["m"] = int(row["EffectItemType"])

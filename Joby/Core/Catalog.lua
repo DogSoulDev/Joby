@@ -217,6 +217,11 @@ function Catalog:trainers(skill)
     return list
 end
 
+-- Ranks of a profession by step (1 apprentice ... 4 artisan): requirements and where each is learnt.
+function Catalog:ranks(skill)
+    return self:section("ranks")[skill] or {}
+end
+
 function Catalog:quests(skill)
     local list = {}
     for id, quest in pairs(self:section("quests")) do

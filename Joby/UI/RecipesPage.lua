@@ -5,15 +5,6 @@ local L, Format, Controls, Browser = ns.L, ns.Format, ns.Controls, ns.Browser
 local RecipesPage = {}
 ns.RecipesPage = RecipesPage
 
-local function reagentText(catalog, recipe)
-    local parts = {}
-    local reagents = recipe.re or {}
-    for index = 1, #reagents, 2 do
-        parts[#parts + 1] = reagents[index + 1] .. "x " .. Format.quality(catalog:item(reagents[index]))
-    end
-    return table.concat(parts, ", ")
-end
-
 function RecipesPage.create(parent, app, catalog)
     local page = Browser.create(parent, app, 80)
     local selected, lastSkill, shownDetail, render
@@ -48,9 +39,26 @@ function RecipesPage.create(parent, app, catalog)
             entries[#entries + 1] = { text = L.NEW_RECIPE, sub = L.NEW_RECIPE_HINT,
                 tooltip = { L.NEW_RECIPE, L.NEW_RECIPE_HINT } }
         end
-        local reagents = reagentText(catalog, recipe)
-        if reagents ~= "" then
-            entries[#entries + 1] = { text = L.REAGENTS, sub = reagents, tooltip = { L.REAGENTS, reagents } }
+        local product = recipe.m and catalog:item(recipe.m)
+        if product then
+            entries[#entries + 1] = { text = L.CREATES, header = true }
+            entries[#entries + 1] = {
+                text = Format.quality(product),
+                sub = Format.rarity(product.q),
+                right = (recipe.c or 1) > 1 and ("x" .. recipe.c) or "",
+                icon = ns.Game.itemIcon(recipe.m),
+                item = recipe.m,
+                share = function()
+                    Browser.shareItem(recipe.m, product.n)
+                end,
+            }
+        end
+        local reagents = Browser.reagentRows(app, catalog, recipe, Browser.pricing(app, catalog))
+        if #reagents > 0 then
+            entries[#entries + 1] = { text = L.REAGENTS, header = true }
+            for _, row in ipairs(reagents) do
+                entries[#entries + 1] = row
+            end
         end
         entries[#entries + 1] = { text = L.WHERE_TO_GET, header = true }
         local official = app.character.sources[selected]
@@ -59,17 +67,7 @@ function RecipesPage.create(parent, app, catalog)
         end
         local sources = catalog:recipeSources(selected)
         for _, source in ipairs(sources) do
-            local line = Format.source(catalog, source)
-            line.tooltip = { line.text, line.sub, line.reliability }
-            if line.location then
-                line.tooltip[#line.tooltip + 1] = L.CLICK_FOR_MAP
-                line.right = L.MAP_SHORT
-                local key, kind = line.key, source.kind
-                line.onClick = function()
-                    app:showOnMap({ key = key, kind = kind, quest = source.quest })
-                end
-            end
-            entries[#entries + 1] = line
+            entries[#entries + 1] = Browser.sourceLine(app, catalog, source)
         end
         if #sources == 0 and not official then
             entries[#entries + 1] = { text = L.NO_SOURCES }

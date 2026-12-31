@@ -28,9 +28,80 @@ function Browser.create(parent, app, top)
 end
 
 local CHAT_LIMIT = 255
+local METHODS = { vendor = "BUY_VENDOR", auction = "BUY_AUCTION", craft = "CRAFT_IT" }
 
 function Browser.shareItem(itemId, name)
     ns.Game.writeChat(ns.Game.itemLink(itemId) or "[" .. name .. "]")
+end
+
+function Browser.pricing(app, catalog)
+    return ns.Pricing.new(catalog, function(itemId)
+        return app:auctionPrice(itemId)
+    end, function(recipeId)
+        return app.character.yields[recipeId] or catalog:recipe(recipeId).c or 1
+    end)
+end
+
+-- A source as a list line that opens the map when the place is known.
+function Browser.sourceLine(app, catalog, source)
+    local L = ns.L
+    local line = ns.Format.source(catalog, source)
+    line.tooltip = { line.text, line.sub, line.reliability }
+    if line.location then
+        line.tooltip[#line.tooltip + 1] = L.CLICK_FOR_MAP
+        line.right = L.MAP_SHORT
+        local key, kind, quest = line.key, source.kind, source.quest
+        line.onClick = function()
+            app:showOnMap({ key = key, kind = kind, quest = quest })
+        end
+    end
+    return line
+end
+
+-- The first place an item can be obtained, in one line.
+local function whereToGet(catalog, itemId)
+    local sources = catalog:itemSources(itemId)
+    if not sources[1] then
+        return ns.L.NO_SOURCES
+    end
+    local line = ns.Format.source(catalog, sources[1])
+    local text = line.text
+    if line.location and line.location.zone then
+        text = text .. " · " .. line.location.zone
+    end
+    if #sources > 1 then
+        text = text .. " · " .. ns.L.MORE_SOURCES:format(#sources - 1)
+    end
+    return text
+end
+
+-- One row per material: what is owned, the cheapest way to get it and where.
+function Browser.reagentRows(app, catalog, recipe, calculator)
+    local L, Format = ns.L, ns.Format
+    local rows, reagents = {}, recipe.re or {}
+    for index = 1, #reagents, 2 do
+        local id, need = reagents[index], reagents[index + 1]
+        local item = catalog:item(id)
+        local have = ns.Game.itemCount(id)
+        local unit, method = calculator:unitCost(id)
+        local price = unit and (L[METHODS[method]] .. ": " .. Format.money(unit)) or L.PRICE_UNKNOWN
+        local where = whereToGet(catalog, id)
+        rows[#rows + 1] = {
+            text = Format.quality(item),
+            sub = price .. "\n" .. where,
+            right = Format.color(have >= need and "ff20ff20" or "ffff4040", have .. "/" .. need),
+            icon = ns.Game.itemIcon(id),
+            item = id,
+            tooltip = { L.HAVE_NEED .. ": " .. have .. "/" .. need, price, where, L.CLICK_FOR_MAP },
+            onClick = function()
+                app:showOnMap({ item = id })
+            end,
+            share = function()
+                Browser.shareItem(id, item.n)
+            end,
+        }
+    end
+    return rows
 end
 
 -- Recipe and reagents as clickable links, as many as fit in one chat message.

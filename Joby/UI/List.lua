@@ -5,7 +5,7 @@ local L, Widgets = ns.L, ns.Widgets
 -- Virtual list: only the visible rows exist, whatever the number of entries.
 -- Entry fields: text, sub, right, icon, header, selected, onClick, tooltip (lines), share,
 -- picture (16:9 thumbnail), crop (texture coordinates), portrait (draws a face, false when it cannot),
--- highlight, button ({ text, onClick }).
+-- highlight, button ({ text, onClick }), item (id whose game tooltip is shown).
 local List = {}
 List.__index = List
 ns.List = List
@@ -79,10 +79,14 @@ local function createRow(list)
 
     row:SetScript("OnEnter", function(self)
         local entry = self.entry
-        if entry and entry.tooltip then
+        if entry and (entry.tooltip or entry.item) then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            for index, line in ipairs(entry.tooltip) do
-                if index == 1 then
+            -- An item shows the game's own tooltip, with our lines below it.
+            if entry.item then
+                GameTooltip:SetItemByID(entry.item)
+            end
+            for index, line in ipairs(entry.tooltip or {}) do
+                if index == 1 and not entry.item then
                     GameTooltip:SetText(line, 1, 0.82, 0)
                 else
                     GameTooltip:AddLine(line, 1, 1, 1, true)

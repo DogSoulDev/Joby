@@ -11,7 +11,7 @@ end
 -- After a repair, tell the player whether every data file loaded.
 local function reportRepair()
     local message = ns.L.REPAIR_DONE
-    for _, section in ipairs({ "recipes", "items", "npcs", "objects", "quests", "maps", "dungeons" }) do
+    for _, section in ipairs({ "recipes", "items", "npcs", "objects", "quests", "maps", "dungeons", "ranks" }) do
         if not next(ns.Data.get(section)) then
             message = ns.L.REPAIR_BROKEN
         end

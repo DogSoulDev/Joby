@@ -609,7 +609,31 @@ spellbook[recipeId] = true
 loader:Fire("OnEvent", "SPELLS_CHANGED")
 assert(JobyCharDB.known[recipeId] and JobyCharDB.read[197] and not JobyCharDB.read[186])
 JobyCharDB.known[recipeId], JobyCharDB.read[197] = nil, nil
+
+-- Learn: the next rank is preselected, with its trainers one click away from the map.
 openTab(6)
+row(L.RANK_TITLE:format(L.RANK_4, 300))
+row(L.TRAINERS .. " (")
+find(function(frame) return frame.entry and frame.entry.right == L.MAP_SHORT end, "trainer"):Fire("OnClick")
+assert(JobyDB.tab == "map", "a trainer opens the map")
+for skill in pairs(ns.Data.get("ranks")) do
+    for step = 1, 4 do
+        local rank = catalog:ranks(skill)[step]
+        assert(rank and ((rank.t and #rank.t > 0) or rank.i or rank.q), skill .. " rank " .. step)
+    end
+end
+
+-- Recipes list every material on its own row, with what is owned.
+openTab(5)
+search(recipe.n)
+row(recipe.n):Fire("OnClick")
+local material = row(catalog:item(recipe.re[1]).n)
+assert(material.entry.right:find("1/" .. recipe.re[2], 1, true) and material.entry.item == recipe.re[1])
+material:Fire("OnEnter")
+material:Fire("OnClick")
+assert(JobyDB.tab == "map")
+
+openTab(7)
 JobyCharDB.favorites[recipeId] = true
 local function isSecure(frame)
     return tostring(frame.template):match("SecureActionButtonTemplate") ~= nil

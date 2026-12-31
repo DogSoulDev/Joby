@@ -311,6 +311,7 @@ function Pages.create(parent, app)
         dungeons = ns.DungeonPage.create(parent, app, catalog),
         info = ns.InfoPage.create(parent, app, catalog),
         recipes = ns.RecipesPage.create(parent, app, catalog),
+        learn = ns.LearnPage.create(parent, app, catalog),
         thanks = createThanks(parent, app),
     }
 end

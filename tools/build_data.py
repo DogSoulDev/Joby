@@ -14,7 +14,7 @@ import json
 import re
 import shutil
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -48,7 +48,7 @@ MAX_MAPS = 3
 MAX_POINTS = 24
 CHUNK = 200
 NOTICES = ("LICENSE-DATA.txt", "LICENSE-AllTheThings.txt", "LICENSE-pfQuest.txt", "LICENSE-DropTables.txt")
-MINIMUMS = {"recipes": 1500, "items": 2000, "npcs": 1000, "objects": 50, "maps": 30, "dungeons": 20}
+MINIMUMS = {"recipes": 1500, "items": 2000, "npcs": 1000, "objects": 50, "maps": 30, "dungeons": 20, "ranks": 12}
 RECIPE_CLASS = 9
 # What counts as a catch among everything classic fishing gives: fish, quest fish and
 # bloated fish, leaving out potions, weapons and trophies.
@@ -473,6 +473,56 @@ class Builder:
             self.recipes[spell] = entry
             self.stats["recipes added from the client"] += 1
 
+    def build_ranks(self):
+        """Where each profession is learnt and raised: {skill: {step: rank}}.
+
+        A rank is sold by trainers or, for some professions, taught by a book or a quest.
+        """
+        teaching = {spell: self.official.ranks[result] for spell, result in self.official.teaches.items()
+                    if result in self.official.ranks}
+        trainers, terms = defaultdict(dict), defaultdict(Counter)
+        for npc_id, row in self.db.core.trainer.items():
+            for spell, offer in row.s.items():
+                rank = teaching.get(spell)
+                if rank:
+                    terms[rank][(offer[1], offer[3] or 0, offer[4] or 0)] += 1
+                    entry = self.friendly_npc(npc_id) and self.npcs[npc_id]
+                    # Some only stand inside a dungeon, without a point on any map.
+                    if entry and (entry.get("p") or entry.get("dg")):
+                        level = self.level("trainers", npc_id, spell)
+                        trainers[rank][npc_id] = max(level, trainers[rank].get(npc_id, level))
+        ranks = defaultdict(dict)
+        for spell, rank in sorted(teaching.items()):
+            skill, step = rank
+            entry = ranks[skill].setdefault(step, {})
+            if rank in terms:
+                entry["cost"], required, level = terms[rank].most_common(1)[0][0]
+                if required:
+                    entry["req"] = required
+                if level:
+                    entry["lvl"] = level
+            for item_id in sorted(getattr(self.classic, "books", {}).get(spell, ())):
+                if self.item(item_id):
+                    row = self.db.row("item", item_id)
+                    entry.setdefault("i", []).append(item_id)
+                    if row is not None and row[11]:
+                        entry["req"] = row[11]
+                        if row[3]:
+                            entry["lvl"] = row[3]
+            for quest_id in sorted(getattr(self.classic, "rewards", {}).get(spell, ())):
+                if self.quest(quest_id):
+                    extra, row = self.db.row("qx", quest_id), self.db.row("quest", quest_id)
+                    entry.setdefault("q", []).append(quest_id)
+                    if extra is not None and extra[14] is not None:
+                        entry["req"] = extra[14][2]
+                    if row[3]:
+                        entry["lvl"] = row[3]
+        for (skill, step), found in trainers.items():
+            chosen = sorted(found, key=lambda npc: (-found[npc], npc))
+            ranks[skill][step]["t"] = chosen
+            ranks[skill][step]["tx"] = [found[npc] for npc in chosen]
+        return dict(ranks)
+
     def build_quests(self):
         result = []
         for quest_id, row in self.db.core.qx.items():
@@ -675,12 +725,13 @@ class Builder:
         self.build_client_recipes()
         rules, loot = self.build_disenchant()
         self.build_quests()
+        ranks = self.build_ranks()
         dungeons = self.build_dungeons()
         for entry in self.items.values():
             entry.pop("_done", None)
         return {"recipes": self.recipes, "items": self.items, "npcs": self.npcs, "objects": self.objects,
                 "quests": self.quests, "maps": self.maps, "deRules": dict(enumerate(rules, 1)), "deLoot": loot,
-                "dungeons": dungeons, "meta": {"build": self.official.build}}
+                "dungeons": dungeons, "ranks": ranks, "meta": {"build": self.official.build}}
 
 
 def lua_value(value):

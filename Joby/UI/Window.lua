@@ -14,6 +14,7 @@ local TABS = {
     { key = "dungeons", text = "TAB_DUNGEONS" },
     { key = "info", text = "TAB_INFO" },
     { key = "recipes", text = "TAB_RECIPES" },
+    { key = "learn", text = "TAB_LEARN" },
     { key = "thanks", text = "TAB_THANKS" },
 }
 

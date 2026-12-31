@@ -7,7 +7,8 @@ Layout.COMPACT = { width = 320, height = 420 }
 local COMPACT = { default = Layout.COMPACT, min = { width = 280, height = 400 }, max = { width = 480, height = 640 } }
 local EXPANDED = {
     default = { width = 780, height = 540 },
-    min = { width = 640, height = 440 },
+    -- Wide enough for the whole row of tabs.
+    min = { width = 700, height = 440 },
     max = { width = 1200, height = 800 },
 }
 

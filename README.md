@@ -95,14 +95,24 @@ Joby nunca compra, puja ni publica nada: solo lee.
 
 ### Recetas
 
-Las recetas que te faltan, las que conoces o todas, con sus materiales y dónde conseguirlas
-(instructor, vendedor, misión, botín o subasta).
+Las recetas que te faltan, las que conoces o todas, con dónde conseguirlas (instructor, vendedor,
+misión, botín o subasta). Al elegir una se ve lo que fabrica y cada material con su imagen, cuántos
+tienes, cuánto cuesta, dónde conseguirlo y la ficha del juego al pasar el ratón.
 
 - «Mapa» te lleva al sitio.
 - El botón de chat (o Mayús + clic) escribe la receta en el chat con un enlace del juego. El mensaje
   solo se escribe: tú decides si lo envías. El juego no permite enlaces a páginas web.
 
 ![Pestaña Recetas](assets/screenshots/recetas.png)
+
+### Aprender
+
+Solo lo necesario para aprender y subir cada profesión. Cada rango sube el máximo en 75 puntos
+(75, 150, 225 y 300) y Joby selecciona el siguiente que te toca.
+
+- Indica la habilidad y el nivel de personaje necesarios y lo que cuesta.
+- Muestra los instructores de la Alianza, el libro o la misión, según el rango.
+- Al pulsar un instructor, el mapa enseña dónde está.
 
 ### Gracias
 
