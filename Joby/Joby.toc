@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Joby
-## Notes: Professions assistant for World of Warcraft: Forever (interface in Spanish).
+## Notes: Professions assistant for World of Warcraft: Forever (English and Spanish).
 ## Notes-esES: Asistente de profesiones para World of Warcraft: Forever.
 ## Notes-esMX: Asistente de profesiones para World of Warcraft: Forever.
 ## Author: Sentsumoto Inspotify
@@ -12,6 +12,7 @@
 ## X-License: GPL-3.0-or-later
 
 Locales\esES.lua
+Locales\enUS.lua
 
 Core\Config.lua
 Core\Layout.lua
@@ -31,6 +32,13 @@ Data\DeRules.lua
 Data\DeLoot.lua
 Data\Dungeons.lua
 Data\Meta.lua
+Data\EnRecipes.lua
+Data\EnItems.lua
+Data\EnNpcs.lua
+Data\EnObjects.lua
+Data\EnQuests.lua
+Data\EnMaps.lua
+Data\EnDungeons.lua
 
 Adapters\Game.lua
 Adapters\Auction.lua

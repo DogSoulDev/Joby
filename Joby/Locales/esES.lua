@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Joby is shown in Spanish on every client language.
+-- Spanish (Spain). Profession names are the ones the game itself uses.
 local L = {
     ADDON_NAME = "Joby",
 
@@ -68,7 +68,7 @@ local L = {
     SOURCE_DUNGEON = "Mazmorra",
     SOURCE_WORLD = "Botín del mundo",
     SOURCE_CONTAINER = "Recipiente",
-    SOURCE_SKIN = "Desuello",
+    SOURCE_SKIN = "Desollar",
     SOURCE_NODE = "Nodo",
     SOURCE_FISHING = "Banco de pesca",
     SOURCE_WATER = "Pesca en aguas abiertas",
@@ -146,14 +146,20 @@ local L = {
     SKILL_164 = "Herrería",
     SKILL_165 = "Peletería",
     SKILL_171 = "Alquimia",
-    SKILL_182 = "Herboristería",
+    SKILL_182 = "Botánica",
     SKILL_185 = "Cocina",
     SKILL_186 = "Minería",
-    SKILL_197 = "Sastrería",
+    SKILL_197 = "Costura",
     SKILL_202 = "Ingeniería",
     SKILL_333 = "Encantamiento",
     SKILL_356 = "Pesca",
-    SKILL_393 = "Desuello",
+    SKILL_393 = "Desollar",
+
+    LANGUAGE_ES = "Español",
+    LANGUAGE_EN = "Inglés",
+    LANGUAGE_HELP = "Idioma de Joby",
+    LANGUAGE_CONFIRM = "Se recargará la interfaz para cambiar el idioma. Si no ocurre, escribe /reload.",
+    LANGUAGE_PENDING = "Joby cambiará de idioma cuando escribas /reload.",
 
     UPDATE_PRICES = "Actualizar precios",
     SCAN_WAITING = "Pidiendo los precios a la casa de subastas...",
@@ -203,11 +209,22 @@ local L = {
     SETTINGS_DESCRIPTION = "Asistente de profesiones. Todo se maneja con el ratón.",
 }
 
-ns.L = setmetatable(L, {
+ns.Locales = { es = L }
+
+-- One table for every module; the chosen language is copied into it when the settings load.
+ns.L = setmetatable({}, {
     __index = function(_, key)
         return key
     end,
 })
+
+function ns.setLanguage(language)
+    ns.language = ns.Locales[language] and language or "es"
+    for key, text in pairs(ns.Locales[ns.language]) do
+        ns.L[key] = text
+    end
+end
+ns.setLanguage("es")
 
 ns.CREATOR = "Sentsumoto Inspotify"
 ns.GUILD = "Haribo Boys"

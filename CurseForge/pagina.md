@@ -8,7 +8,7 @@ Everything to paste into [authors.curseforge.com](https://authors.curseforge.com
 |---|---|
 | Game | World of Warcraft |
 | Name | Joby |
-| Summary | Mouse-only professions assistant for WoW: Forever (Alliance, Spanish interface). |
+| Summary | Mouse-only professions assistant for WoW: Forever (Alliance, English and Spanish). |
 | Main category | Professions |
 | License | GNU General Public License v3 |
 | Avatar | [avatar.png](avatar.png) (400x400) |
@@ -18,7 +18,8 @@ Everything to paste into [authors.curseforge.com](https://authors.curseforge.com
 ## Description
 
 Joby is a professions assistant for **World of Warcraft: Forever**, made for Alliance characters.
-Everything is done with the mouse. **The interface is in Spanish.**
+Everything is done with the mouse. **In American English and Spanish**, chosen from a dropdown in
+the window.
 
 - **Map:** materials, trainers and profession quests of your professions on the game's own maps.
 - **Dungeons and raids:** bosses and the loot that matters to your professions.
@@ -35,8 +36,8 @@ Joby is free, open source and not affiliated with or endorsed by Blizzard Entert
 World of Warcraft and its game assets belong to Blizzard Entertainment.
 
 **En español:** asistente de profesiones para World of Warcraft: Forever (Alianza), que se maneja
-solo con el ratón: mapa de materiales e instructores, mazmorras y bandas, costes y beneficios, y
-recetas. Creado por Sentsumoto Inspotify, hermandad Haribo Boys.
+solo con el ratón, en español o en inglés: mapa de materiales e instructores, mazmorras y bandas,
+costes y beneficios, y recetas. Creado por Sentsumoto Inspotify, hermandad Haribo Boys.
 
 ## Publishing the first time
 

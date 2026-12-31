@@ -125,6 +125,23 @@ assert(next(settings.prices) == nil and next(settings.discovered.recipes) == nil
 assert(kept.favorites[7] and not kept.known[5])
 assert(not ns.Config.sanitize(settings).repaired, "reported only once")
 
+-- The chosen language survives a repair; anything unknown falls back to the game's.
+assert(ns.Config.sanitize({ language = "fr" }).language == nil)
+local english = ns.Config.sanitize({ language = "en" })
+ns.App.new(english, game, view, kept):repair()
+assert(english.language == "en")
+
+-- English names go over the Spanish data, boss by boss; without them the data stays as it is.
+local translated = support.load({ "Joby/Core/Data.lua" })
+translated.language = "en"
+translated.Data.add("dungeons", function() return { [1] = { n = "Minas", l = 17, b = { { n = "Jefe" }, { n = "Otro" } } } } end)
+translated.Data.add("en_dungeons", function() return { [1] = { n = "Mines", bosses = { "Boss" } } } end)
+translated.Data.add("maps", function() return { [1] = "Bosque", [2] = "Teldrassil" } end)
+translated.Data.add("en_maps", function() return { [1] = "Forest" } end)
+local mines = translated.Data.get("dungeons")[1]
+assert(mines.n == "Mines" and mines.l == 17 and mines.b[1].n == "Boss" and mines.b[2].n == "Otro")
+assert(translated.Data.get("maps")[1] == "Forest" and translated.Data.get("maps")[2] == "Teldrassil")
+
 -- A game update forgets what was learnt, as any of it may have been removed.
 local learnt = { build = "1.0.0.1", recipes = { [9] = { n = "Receta", s = 197 } }, items = {} }
 assert(ns.Config.sanitizeDiscovered(learnt, "1.0.0.1").recipes[9])

@@ -96,7 +96,7 @@ local PLAIN = {
     ["\195\161"] = "a", ["\195\169"] = "e", ["\195\173"] = "i", ["\195\179"] = "o",
     ["\195\186"] = "u", ["\195\188"] = "u", ["\195\177"] = "n",
 }
-local SKIPPED = { de = true, del = true, el = true, la = true, los = true, las = true }
+local SKIPPED = { de = true, del = true, el = true, la = true, los = true, las = true, of = true, the = true }
 
 local function plain(text)
     return (fold(text):gsub("\195.", PLAIN))

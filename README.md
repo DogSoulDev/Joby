@@ -8,10 +8,11 @@
 Responde a las preguntas de siempre sin salir del juego: ¿dónde consigo este material?, ¿quién me
 enseña esta receta?, ¿qué jefe suelta algo para mi profesión?, ¿me sale rentable fabricarlo?
 
-Está en español, se maneja solo con el ratón (sin comandos de chat) y no necesita ningún otro addon
-ni librería.
+Está en español y en inglés americano, se maneja solo con el ratón (sin comandos de chat) y no
+necesita ningún otro addon ni librería.
 
-*Professions assistant for WoW: Forever (client 1.60.1, interface 16001). Spanish interface.*
+*Professions assistant for WoW: Forever (client 1.60.1, interface 16001). Spanish and American
+English.*
 
 Creado por **Sentsumoto Inspotify**, hermandad **Haribo Boys**.
 
@@ -25,6 +26,14 @@ Creado por **Sentsumoto Inspotify**, hermandad **Haribo Boys**.
 La ventana se mueve arrastrándola y cambia de tamaño desde la esquina inferior derecha. La flecha de
 arriba la reduce a una vista compacta con tus profesiones y su nivel, y el engranaje abre las
 opciones: tamaño, opacidad, bloquear la posición y mostrar el icono.
+
+### Idioma
+
+El desplegable de arriba, junto al engranaje, cambia todo Joby entre **Español** e **Inglés**: textos
+y nombres de objetos, recetas, personajes, mazmorras y mapas. Al elegirlo se recarga la interfaz con
+**«Aceptar»** (en combate se aplica en el siguiente `/reload`). La primera vez se usa el idioma del
+juego (español si el juego está en español; inglés en cualquier otro). Los textos que Joby lee del
+propio juego (recetas nuevas y «Según el juego») siguen en el idioma del juego.
 
 ## Qué hace cada pestaña
 
@@ -206,13 +215,13 @@ python tests\run.py
 python tools\package.py
 ```
 
-The smoke test uses a stubbed game API: visual behaviour must be checked in game.
+The smoke test uses a stubbed game API: visual behavior must be checked in game.
 
 ## Security rules
 
 No `loadstring` or `RunScript`, saved data is validated on load, no communication with other
-players and no automatic chat messages. The only secure button runs `/reload`, for the repair,
-because addons may not call `ReloadUI`.
+players and no automatic chat messages. The only secure button runs `/reload`, for the repair and
+the language change, because addons may not call `ReloadUI`.
 
 ## License
 

@@ -5,7 +5,7 @@ local L, Widgets, Format, Controls, Browser = ns.L, ns.Widgets, ns.Format, ns.Co
 local InfoPage = {}
 ns.InfoPage = InfoPage
 
-local METHODS = { vendor = L.BUY_VENDOR, auction = L.BUY_AUCTION, craft = L.CRAFT_IT }
+local METHODS = { vendor = "BUY_VENDOR", auction = "BUY_AUCTION", craft = "CRAFT_IT" }
 
 -- Recipes that still give skill points at the given rank.
 local function skillColor(recipe, rank)
@@ -112,7 +112,7 @@ function InfoPage.create(parent, app, catalog)
             local count = Format.color(have >= need and "ff20ff20" or "ffff4040", have .. "/" .. need)
             entries[#entries + 1] = {
                 text = Format.quality(catalog:item(id)),
-                sub = unit and (METHODS[method] .. " · " .. Format.money(unit)) or L.VERDICT_NODATA,
+                sub = unit and (L[METHODS[method]] .. " · " .. Format.money(unit)) or L.VERDICT_NODATA,
                 right = count,
                 icon = ns.Game.itemIcon(id),
                 tooltip = { catalog:item(id).n, L.HAVE_NEED, L.CLICK_FOR_MAP },
@@ -134,7 +134,7 @@ function InfoPage.create(parent, app, catalog)
             money(L.SALE, result.sale)
             money(L.PROFIT, result.profit)
             entries[#entries + 1] = {
-                text = Format.color(verdict.color, verdict.text),
+                text = Format.color(verdict.color, L[verdict.text]),
                 icon = verdict.icon,
                 right = result.craft == nil and ""
                     or (result.craft and L.BETTER_CRAFT or L.BETTER_BUY),
@@ -206,7 +206,7 @@ function InfoPage.create(parent, app, catalog)
                 right = amount and Format.money(amount) or "",
                 icon = verdict.icon,
                 selected = row.id == selected,
-                tooltip = { row.recipe.n, verdict.text },
+                tooltip = { row.recipe.n, L[verdict.text] },
                 onClick = function()
                     selected = row.id
                     render()

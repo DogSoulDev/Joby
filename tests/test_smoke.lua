@@ -372,6 +372,9 @@ end
 function GetRealmName()
     return "Reino"
 end
+function GetLocale()
+    return SMOKE_LOCALE or "esES"
+end
 function UnitFactionGroup()
     return "Alliance"
 end
@@ -626,6 +629,17 @@ repairButton:Fire("OnClick")
 reload:Fire("PreClick")
 assert(JobyDB.repaired and JobyCharDB.favorites[recipeId])
 JobyDB.repaired = nil
+popup:Hide()
+
+-- Another language asks for a reload and is saved by the same secure click.
+assert(ns.language == (SMOKE_LOCALE and "en" or "es"), "the game's language is the default")
+local current, other = L.LANGUAGE_ES, L.LANGUAGE_EN
+if ns.language == "en" then
+    current, other = other, current
+end
+choose(current, other)
+find(isSecure, "language reload"):Fire("PreClick")
+assert(JobyDB.language == (SMOKE_LOCALE and "es" or "en"))
 
 -- Opening the profession window teaches Joby which recipes are known.
 known = { recipeId, 990000 }
@@ -708,8 +722,10 @@ for _, found in ipairs(catalog:dungeons()) do
     press("<")
     press(L.BACK)
 end
-search("Minas de la Muerte")
-row("Minas de la Muerte").button:Fire("OnClick")
+local deadmines = ns.Data.get("dungeons")[36].n
+assert(deadmines == (SMOKE_LOCALE and "Deadmines" or "Minas de la Muerte"), deadmines)
+search(deadmines)
+row(deadmines).button:Fire("OnClick")
 find(function(frame) return frame.title end, "entrance pin")
 press(L.LOOT_BUTTON)
 choose(L.FILTER_EVERYTHING, L.FILTER_RECIPES)
@@ -732,7 +748,7 @@ press(L.BACK)
 search("")
 choose(L.FILTER_ANY_KIND, L.FILTER_RAIDS)
 choose(L.FILTER_ANY_LEVEL, L.LEVEL_BAND:format(55, 60))
-row("Guarida de Onyxia")
+row(ns.Data.get("dungeons")[249].n)
 window.CloseButton:Fire("OnClick")
 assert(not window:IsShown() and icon:IsShown() and loader.events.SKILL_LINES_CHANGED, "X keeps the button")
 loader:Fire("OnEvent", "UI_SCALE_CHANGED")

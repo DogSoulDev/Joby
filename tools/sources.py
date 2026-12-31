@@ -10,7 +10,7 @@ import urllib.request
 import zipfile
 
 WAGO_BUILDS = "https://wago.tools/api/builds"
-WAGO_TABLE = "https://wago.tools/db2/{table}/csv?build={build}&locale=esES"
+WAGO_TABLE = "https://wago.tools/db2/{table}/csv?build={build}&locale={locale}"
 PRODUCT = "wowf"
 TABLES = {
     "SkillLineAbility": ("Spell", "SkillLine", "MinSkillLineRank", "TrivialSkillLineRankLow",
@@ -25,6 +25,8 @@ TABLES = {
     "AreaTable": ("ID", "AreaName_lang", "ParentAreaID"),
     "LoadingScreens": ("ID", "NarrowScreenFileDataID", "MainImageFileDataID"),
 }
+# Tables whose names are also needed in English, kept in an "enUS" folder beside the others.
+ENGLISH_TABLES = ("SpellName", "ItemSparse", "Map", "UiMap", "AreaTable")
 # Tables with fewer rows than the usual sanity limit.
 SMALL_TABLES = {"Map": 40, "UiMap": 40, "LoadingScreens": 40}
 
@@ -78,21 +80,29 @@ def _latest_build(data):
     return max(json.loads(data)[PRODUCT], key=lambda build: build["created_at"])["version"]
 
 
+def _files():
+    """(file inside a build folder, table, locale) of every client table."""
+    for table in TABLES:
+        yield table + ".csv", table, "esES"
+    for table in ENGLISH_TABLES:
+        yield "enUS/%s.csv" % table, table, "enUS"
+
+
 def official(cache, report):
     """Folder with the client tables of the newest game build that is complete."""
     root = cache / "wago"
     try:
         builds = fetch(root / "builds.json", [WAGO_BUILDS], _latest_build, report)
         build = _latest_build(builds.read_bytes())
-        for table, columns in TABLES.items():
-            url = WAGO_TABLE.format(table=table, build=build)
-            check = _check_table(columns, SMALL_TABLES.get(table, 100))
-            fetch(root / build / (table + ".csv"), [url], check, report)
+        for name, table, locale in _files():
+            url = WAGO_TABLE.format(table=table, build=build, locale=locale)
+            check = _check_table(TABLES[table], SMALL_TABLES.get(table, 100))
+            fetch(root / build / name, [url], check, report)
         return root / build
     except LookupError as error:
         report.append(str(error))
     complete = [folder for folder in root.glob("*")
-                if all((folder / (table + ".csv")).is_file() for table in TABLES)]
+                if all((folder / name).is_file() for name, _, _ in _files())]
     if not complete:
         raise SystemExit("No official client data available: keeping the previous data.")
     newest = max(complete, key=lambda folder: int(folder.name.rsplit(".", 1)[-1]))

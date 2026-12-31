@@ -162,10 +162,11 @@ function App:repair()
     for key in pairs(prices) do
         prices[key] = nil
     end
+    local language = settings.language
     for key in pairs(settings) do
         settings[key] = nil
     end
-    for key, value in pairs(ns.Config.sanitize()) do
+    for key, value in pairs(ns.Config.sanitize({ language = language })) do
         settings[key] = value
     end
     settings.prices, settings.discovered = prices, ns.Config.sanitizeDiscovered()
@@ -203,6 +204,11 @@ function App:toggle()
     else
         self:open()
     end
+end
+
+-- Takes effect when the interface is loaded again.
+function App:setLanguage(language)
+    self.settings.language = ns.Config.sanitize({ language = language }).language
 end
 
 function App:isIconShown()

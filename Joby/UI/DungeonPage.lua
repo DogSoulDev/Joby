@@ -15,6 +15,18 @@ local LEVEL_BANDS = { { 10, 24 }, { 25, 39 }, { 40, 54 }, { 55, 60 } }
 -- Orgrimmar, Thunder Bluff and Undercity.
 local HORDE_CITIES = { [1454] = true, [1456] = true, [1458] = true }
 
+-- The part of a loading screen that shows the place at 16:9, without the logo and the bars.
+-- Classic ones are square images stretched to 4:3; the newer ones are letterboxed 16:9.
+local CLASSIC_CROP = { 0.12, 0.88, 0.232, 0.802 }
+local WIDE_CROP = { 0.157, 0.843, 0.158, 0.842 }
+
+local function artOf(dungeon)
+    if dungeon.p then
+        return dungeon.p, dungeon.pw and WIDE_CROP or CLASSIC_CROP
+    end
+    return dungeon.raid and RAID_ICON or DUNGEON_ICON, { 0, 1, 0, 1 }
+end
+
 local function skillNames(skills)
     local names = {}
     for index, skill in ipairs(skills) do
@@ -127,7 +139,6 @@ function DungeonPage.create(parent, app, catalog)
     toggle:SetPoint("TOPRIGHT", -6, -7)
 
     local picture = detailBox:CreateTexture(nil, "ARTWORK")
-    picture:SetSize(68, 46)
     picture:SetPoint("TOPLEFT", 8, -38)
     local title = Widgets.text(detailBox, "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", picture, "TOPRIGHT", 10, -4)
@@ -154,6 +165,10 @@ function DungeonPage.create(parent, app, catalog)
 
     local function place(width)
         bosses.frame:SetWidth(math.max(220, math.min(340, math.floor(width * 0.36))))
+        local art = math.max(96, math.min(160, math.floor(width * 0.15)))
+        local height = math.floor(art * 9 / 16 + 0.5)
+        picture:SetSize(art, height)
+        bosses.frame:SetPoint("TOPLEFT", 6, -38 - height - 8)
     end
     place(page:GetWidth() or 0)
     page:SetScript("OnSizeChanged", function(_, width)
@@ -444,12 +459,13 @@ function DungeonPage.create(parent, app, catalog)
                     count = count + countMine(catalog:loot(boss.s, own, app.character.known, true,
                         catalog:loot(boss.i, own, app.character.known)))
                 end
-                local art = dungeon.p or (dungeon.raid and RAID_ICON or DUNGEON_ICON)
+                local art, crop = artOf(dungeon)
                 rows[#rows + 1] = {
                     text = dungeon.n,
                     sub = join(levelText(dungeon), zone(dungeon), kindText(dungeon), forYou(count)),
                     right = dungeon.new and Format.color(BLUE, L.NEW_DUNGEON) or "",
                     picture = art,
+                    crop = crop,
                     button = dungeon.x and { text = L.MAP_BUTTON, onClick = function()
                         open(id, true)
                     end },
@@ -496,7 +512,9 @@ function DungeonPage.create(parent, app, catalog)
         lootBox:SetShown(not mapView)
         mapBox:SetShown(mapView)
         toggle:SetText(mapView and L.LOOT_BUTTON or L.MAP_BUTTON)
-        picture:SetTexture(dungeon.p or (dungeon.raid and RAID_ICON or DUNGEON_ICON))
+        local art, crop = artOf(dungeon)
+        picture:SetTexture(art)
+        picture:SetTexCoord(unpack(crop))
         title:SetText(dungeon.n)
         info:SetText(join(levelText(dungeon), zone(dungeon), kindText(dungeon),
             dungeon.new and Format.color(BLUE, L.NEW_DUNGEON) or nil))

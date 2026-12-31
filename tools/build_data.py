@@ -64,7 +64,7 @@ CLASSIC_RAIDS = {309, 409, 469, 509, 531, 533}
 
 
 class Database:
-    def __init__(self, source):
+    def __init__(self, source, locale="esES"):
         self.lua = lua51.LuaRuntime(unpack_returned_tuples=True)
         self.run = self.lua.eval("function(code, name, ns) return assert(loadstring(code))(name, ns) end")
         for folder in ("ForeverDB", "ForeverDB_Full", "ForeverDB_Locales"):
@@ -72,7 +72,8 @@ class Database:
         lua_globals = self.lua.globals()
         self.core = lua_globals.ForeverDB
         self.full = lua_globals.ForeverDBFull
-        self.es = lua_globals.ForeverDBLocale.loc.esES
+        # The database's own names are the English ones.
+        self.locale = lua_globals.ForeverDBLocale.loc[locale] if locale != "enUS" else None
 
     def _load(self, base, folder):
         namespace = self.lua.table()
@@ -87,7 +88,7 @@ class Database:
         return data[key] if data is not None else None
 
     def name(self, kind, key, fallback=None):
-        table = self.es[kind]
+        table = self.locale[kind] if self.locale is not None else None
         value = table[key] if table is not None else None
         return value or fallback
 
@@ -616,6 +617,8 @@ class Builder:
             picture = self.official.map_pictures.get(instance_id)
             if picture:
                 entry["p"] = picture
+            if instance_id in self.official.wide_pictures:
+                entry["pw"] = True
             if instance_id >= FIRST_NEW_INSTANCE:
                 entry["new"] = True
 
@@ -704,10 +707,67 @@ def lua_file(section, entries):
     return "\n".join(lines) + "\n"
 
 
+def recipe_name(builder, spell):
+    spell_row = builder.db.row("spell", spell)
+    return (builder.official.spell_names.get(spell)
+            or builder.db.name("spell", spell, spell_row.n if spell_row is not None else None))
+
+
+def translate(data, builder):
+    """The names of `data` as `builder` (another language) gives them, by section."""
+    builder.recipes = data["recipes"]
+    names = {}
+
+    def collect(section, ids, fields_of):
+        found = {}
+        for key in ids:
+            fields = fields_of(key)
+            if fields:
+                found[key] = fields
+        names["en_" + section] = found
+
+    def fields(entry, *keys):
+        return {key: entry[key] for key in keys if entry and entry.get(key)}
+
+    def recipe(spell):
+        name = recipe_name(builder, spell)
+        return {"n": name} if name else None
+
+    collect("recipes", data["recipes"], recipe)
+    collect("items", data["items"], lambda key: fields(builder.item(key, with_sources=False), "n"))
+    # Where an item drops from a closed raid, the raid is named too.
+    for key, entry in data["items"].items():
+        if "na" in entry:
+            names["en_items"].setdefault(key, {})["na"] = builder.closed_raid(key)
+    collect("npcs", data["npcs"], lambda key: fields(builder.npc(key), "n", "s", "dg"))
+    # A title nobody has written in this language is hidden rather than left in the other one.
+    for key, entry in data["npcs"].items():
+        if "s" in entry and "s" not in names["en_npcs"].get(key, {}):
+            names["en_npcs"].setdefault(key, {})["s"] = False
+    collect("objects", data["objects"], lambda key: fields(builder.object(key), "n", "dg"))
+    collect("quests", data["quests"], lambda key: fields(builder.quest(key), "n"))
+    collect("maps", data["maps"], builder.map_name)
+
+    dungeons = builder.build_dungeons()
+
+    def dungeon(key):
+        other = dungeons.get(key)
+        if other is None:
+            return None
+        result = fields(other, "n")
+        if other.get("b"):
+            result["bosses"] = [boss["n"] for boss in other["b"]]
+        return result
+
+    collect("dungeons", data["dungeons"], dungeon)
+    return names
+
+
 def main():
     report = []
     source = Path(sys.argv[1]) if len(sys.argv) > 1 else sources.forever(CACHE, report)
-    official = Official(sources.official(CACHE, report), SKILLS)
+    client = sources.official(CACHE, report)
+    official = Official(client, SKILLS)
     report.append("client build %s" % official.build)
     classic = None
     dump = sources.classic(CACHE, report)
@@ -727,8 +787,10 @@ def main():
 
     staging = OUTPUT.with_name("Data.new")
     staging.mkdir(parents=True, exist_ok=True)
+    english = Builder(Database(source, "enUS"), Official(client, SKILLS, client / "enUS"), classic)
+    data.update(translate(data, english))
     for section, entries in data.items():
-        name = section[0].upper() + section[1:] + ".lua"
+        name = "".join(part[0].upper() + part[1:] for part in section.split("_")) + ".lua"
         (staging / name).write_text(lua_file(section, entries), encoding="utf-8", newline="\n")
         print("%-8s %5d entries %8d KB" % (section, len(entries), (staging / name).stat().st_size // 1024))
     OUTPUT.mkdir(exist_ok=True)

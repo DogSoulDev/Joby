@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Turns model values into Spanish, game styled text.
+-- Turns model values into game styled text.
 local L = ns.L
 
 local Format = {}
@@ -11,10 +11,10 @@ local QUALITY = {
 }
 
 Format.VERDICTS = {
-    profit = { icon = "Interface\\RaidFrame\\ReadyCheck-Ready", color = "ff20ff20", text = L.VERDICT_PROFIT },
-    low = { icon = "Interface\\MoneyFrame\\UI-GoldIcon", color = "ffffd100", text = L.VERDICT_LOW },
-    loss = { icon = "Interface\\RaidFrame\\ReadyCheck-NotReady", color = "ffff4040", text = L.VERDICT_LOSS },
-    nodata = { icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", color = "ff9d9d9d", text = L.VERDICT_NODATA },
+    profit = { icon = "Interface\\RaidFrame\\ReadyCheck-Ready", color = "ff20ff20", text = "VERDICT_PROFIT" },
+    low = { icon = "Interface\\MoneyFrame\\UI-GoldIcon", color = "ffffd100", text = "VERDICT_LOW" },
+    loss = { icon = "Interface\\RaidFrame\\ReadyCheck-NotReady", color = "ffff4040", text = "VERDICT_LOSS" },
+    nodata = { icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", color = "ff9d9d9d", text = "VERDICT_NODATA" },
 }
 
 Format.SOURCE_ICONS = {

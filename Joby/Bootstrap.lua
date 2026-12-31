@@ -46,6 +46,7 @@ frame:SetScript("OnEvent", function(self, event, arg1)
             ns.Game.build())
         JobyDB = ns.Config.sanitize(JobyDB)
         JobyDB.prices, JobyDB.discovered = prices, discovered
+        ns.setLanguage(JobyDB.language or ns.Game.language())
         learn(discovered)
         JobyCharDB = ns.Config.sanitizeCharacter(JobyCharDB)
         ns.Game.bindEvents(self)

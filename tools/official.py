@@ -12,7 +12,9 @@ def _rows(folder, table):
 
 
 class Official:
-    def __init__(self, folder, skills):
+    def __init__(self, folder, skills, names=None):
+        """`names` is the folder holding the tables with names in another language."""
+        names = names or folder
         self.build = folder.name
         self.recipes, self.teaches, self.items = {}, {}, {}
         for row in _rows(folder, "SkillLineAbility"):
@@ -32,23 +34,29 @@ class Official:
             elif row["Effect"] == CREATE_ITEM and spell in self.recipes and int(row["EffectItemType"]) > 0:
                 self.recipes[spell]["m"] = int(row["EffectItemType"])
                 self.recipes[spell]["c"] = max(1, int(float(row["EffectBasePointsF"])))
-        self.spell_names = {int(row["ID"]): row["Name_lang"] for row in _rows(folder, "SpellName")}
-        screens = {row["ID"]: int(row["MainImageFileDataID"]) or int(row["NarrowScreenFileDataID"])
-                   for row in _rows(folder, "LoadingScreens")}
-        self.map_names, self.map_pictures = {}, {}
-        for row in _rows(folder, "Map"):
+        self.spell_names = {int(row["ID"]): row["Name_lang"] for row in _rows(names, "SpellName")}
+        screens = {row["ID"]: row for row in _rows(folder, "LoadingScreens")}
+        self.map_names, self.map_pictures, self.wide_pictures = {}, {}, set()
+        for row in _rows(names, "Map"):
             self.map_names[int(row["ID"])] = row["MapName_lang"]
-            if screens.get(row["LoadingScreenID"]):
-                self.map_pictures[int(row["ID"])] = screens[row["LoadingScreenID"]]
-        self.zone_names = {int(row["ID"]): row["Name_lang"] for row in _rows(folder, "UiMap")}
-        areas = {int(row["ID"]): row for row in _rows(folder, "AreaTable")}
+            screen = screens.get(row["LoadingScreenID"])
+            if screen is None:
+                continue
+            wide = int(screen["MainImageFileDataID"])
+            picture = wide or int(screen["NarrowScreenFileDataID"])
+            if picture:
+                self.map_pictures[int(row["ID"])] = picture
+            if wide:
+                self.wide_pictures.add(int(row["ID"]))
+        self.zone_names = {int(row["ID"]): row["Name_lang"] for row in _rows(names, "UiMap")}
+        areas = {int(row["ID"]): row for row in _rows(names, "AreaTable")}
         # Subzone id -> name of the zone it belongs to.
         self.area_zones = {}
         for area_id, row in areas.items():
             while int(row["ParentAreaID"]) in areas:
                 row = areas[int(row["ParentAreaID"])]
             self.area_zones[area_id] = row["AreaName_lang"]
-        for row in _rows(folder, "ItemSparse"):
+        for row in _rows(names, "ItemSparse"):
             stack = max(1, int(row["VendorStackCount"]))
             self.items[int(row["ID"])] = {
                 "n": row["Display_lang"],

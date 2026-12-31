@@ -22,7 +22,8 @@ end
 function Professions.build(rawList)
     local list = {}
     for _, raw in ipairs(rawList) do
-        local name = raw.name
+        -- In Joby's language, which may not be the game's.
+        local name = ns.L and raw.skillLine and rawget(ns.L, "SKILL_" .. raw.skillLine) or raw.name
         if type(name) == "string" and name ~= "" and #name <= MAX_NAME_BYTES then
             local maxRank = skill(raw.maxRank)
             list[#list + 1] = {

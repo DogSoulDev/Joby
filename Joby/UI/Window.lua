@@ -9,12 +9,12 @@ ns.Window = Window
 local FRAME_NAME = "JobyWindow"
 
 local TABS = {
-    { key = "home", text = L.TAB_HOME },
-    { key = "map", text = L.TAB_MAP },
-    { key = "dungeons", text = L.TAB_DUNGEONS },
-    { key = "info", text = L.TAB_INFO },
-    { key = "recipes", text = L.TAB_RECIPES },
-    { key = "thanks", text = L.TAB_THANKS },
+    { key = "home", text = "TAB_HOME" },
+    { key = "map", text = "TAB_MAP" },
+    { key = "dungeons", text = "TAB_DUNGEONS" },
+    { key = "info", text = "TAB_INFO" },
+    { key = "recipes", text = "TAB_RECIPES" },
+    { key = "thanks", text = "TAB_THANKS" },
 }
 
 local function headerButton(frame, anchor, title, help, onClick)
@@ -35,12 +35,49 @@ local function setAtlasStates(button, normal, pushed)
     button:SetHighlightAtlas("RedButton-Highlight", "ADD")
 end
 
+-- Every string is created once, so another language needs the interface loaded again, and only
+-- the game's secure button may do that. In combat it can only be left for the next /reload.
+local function languageDropdown(app, frame, anchor)
+    local confirm, wanted
+    local function choose(language)
+        if language == ns.language then
+            return
+        end
+        wanted = language
+        if InCombatLockdown() then
+            app:setLanguage(language)
+            print("|cffffd100" .. L.LANGUAGE_PENDING .. "|r")
+            return
+        end
+        confirm = confirm or Widgets.reloadConfirm(L.LANGUAGE_CONFIRM, function()
+            app:setLanguage(wanted)
+        end)
+        confirm:Show()
+    end
+
+    local dropdown = Widgets.dropdown(frame, 100, function(_, menu)
+        for _, language in ipairs({ "es", "en" }) do
+            menu:CreateRadio(L["LANGUAGE_" .. language:upper()], function()
+                return ns.language == language
+            end, function()
+                choose(language)
+            end)
+        end
+    end)
+    dropdown:SetScale(0.8)
+    dropdown:SetWidth(90)
+    dropdown:SetPoint("RIGHT", anchor, "LEFT", -4, 0)
+    dropdown:SetFrameLevel(frame.CloseButton:GetFrameLevel())
+    Widgets.tooltip(dropdown, L.LANGUAGE_HELP)
+    return dropdown
+end
+
 local function createTabs(app, frame, content)
     frame.Tabs = {}
     for index, tab in ipairs(TABS) do
         local button = CreateFrame("Button", nil, frame, "PanelTopTabButtonTemplate")
         button:SetID(index)
-        button:SetText(tab.text)
+        button:SetText(L[tab.text])
         button:SetScript("OnClick", function()
             ns.Game.playSound("IG_CHARACTER_INFO_TAB")
             app:selectTab(tab.key)
@@ -62,6 +99,10 @@ function Window.create(app)
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
     frame:SetTitle(L.ADDON_NAME)
+    -- The title centres in what the header buttons leave free.
+    if frame.TitleContainer then
+        frame.TitleContainer:SetPoint("TOPRIGHT", -150, -1)
+    end
     frame:SetPortraitToAsset(Widgets.ICON)
     table.insert(UISpecialFrames, FRAME_NAME)
 
@@ -114,11 +155,12 @@ function Window.create(app)
         app:toggleView()
     end)
 
+    local language = languageDropdown(app, frame, toggle)
     local options = headerButton(frame, toggle, L.OPTIONS, nil, function()
         app:showOptions(not app.optionsShown)
     end)
     options:SetSize(16, 16)
-    options:SetPoint("RIGHT", toggle, "LEFT", -4, 0)
+    options:SetPoint("RIGHT", language, "LEFT", -4, 0)
     options:SetNormalAtlas("questlog-icon-setting")
     options:SetHighlightAtlas("questlog-icon-setting", "ADD")
 

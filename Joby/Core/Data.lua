@@ -33,6 +33,27 @@ function Data.extend(section, entries)
     end
 end
 
+-- English names over the Spanish data: a field replaces the entry's, bosses are listed in order.
+local function rename(result, names)
+    for id, fields in pairs(names) do
+        local entry = result[id]
+        if type(entry) == "string" then
+            result[id] = fields
+        elseif entry then
+            for field, value in pairs(fields) do
+                if field ~= "bosses" then
+                    entry[field] = value
+                end
+            end
+            for index, name in ipairs(fields.bosses or {}) do
+                if entry.b and entry.b[index] then
+                    entry.b[index].n = name
+                end
+            end
+        end
+    end
+end
+
 function Data.get(section)
     local result = built[section]
     if not result then
@@ -45,6 +66,9 @@ function Data.get(section)
                     result[key] = value
                 end
             end
+        end
+        if ns.language == "en" and not section:find("^en_") then
+            rename(result, Data.get("en_" .. section))
         end
         fill(result, extra[section])
         pending[section], built[section] = nil, result

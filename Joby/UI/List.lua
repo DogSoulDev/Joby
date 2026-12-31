@@ -4,7 +4,7 @@ local L, Widgets = ns.L, ns.Widgets
 
 -- Virtual list: only the visible rows exist, whatever the number of entries.
 -- Entry fields: text, sub, right, icon, header, selected, onClick, tooltip (lines), share,
--- picture (wide thumbnail), portrait (draws a face, false when it cannot),
+-- picture (16:9 thumbnail), crop (texture coordinates), portrait (draws a face, false when it cannot),
 -- highlight, button ({ text, onClick }).
 local List = {}
 List.__index = List
@@ -16,9 +16,13 @@ local PADDING, LINE_GAP = 8, 2
 local SHARE_ICON = "Interface\\ChatFrame\\UI-ChatIcon-Chat-Up"
 local BUTTON_WIDTH = 56
 
-local function iconSize(entry)
+local FULL = { 0, 1, 0, 1 }
+
+-- Pictures are 16:9 and follow the width of the list.
+local function iconSize(entry, listWidth)
     if entry.picture then
-        return 64, 44
+        local width = math.max(64, math.min(144, math.floor((listWidth or 0) * 0.16)))
+        return width, math.floor(width * 9 / 16 + 0.5)
     elseif entry.portrait then
         return 36, 36
     elseif entry.icon then
@@ -27,8 +31,8 @@ local function iconSize(entry)
     return 0, 0
 end
 
-local function leftSpace(entry)
-    local width = iconSize(entry)
+local function leftSpace(entry, listWidth)
+    local width = iconSize(entry, listWidth)
     return width > 0 and width + 8 or 4
 end
 
@@ -102,13 +106,13 @@ local function createRow(list)
     return row
 end
 
-local function fill(row, entry, width)
+local function fill(row, entry, width, listWidth)
     row.entry = entry
-    local iconWidth, iconHeight = iconSize(entry)
+    local iconWidth, iconHeight = iconSize(entry, listWidth)
     row.icon:SetShown(iconWidth > 0)
     if iconWidth > 0 then
         row.icon:SetSize(iconWidth, iconHeight)
-        row.icon:SetTexCoord(0, 1, 0, 1)
+        row.icon:SetTexCoord(unpack(entry.crop or FULL))
         if not (entry.portrait and entry.portrait(row.icon)) then
             row.icon:SetTexture(entry.picture or entry.icon)
         end
@@ -130,7 +134,7 @@ local function fill(row, entry, width)
         row.button:SetScript("OnClick", entry.button.onClick)
     end
 
-    local left = leftSpace(entry)
+    local left = leftSpace(entry, listWidth)
     row.right:ClearAllPoints()
     row.right:SetPoint("RIGHT", -rightSpace(entry), 0)
     row.right:SetText(entry.right or "")
@@ -201,7 +205,7 @@ function List:textWidth(entry)
     if entry.right and entry.right ~= "" then
         right = self:textSize("GameFontHighlightSmall", entry.right)
     end
-    local used = SCROLL_SPACE + leftSpace(entry) + rightSpace(entry) + right + 4
+    local used = SCROLL_SPACE + leftSpace(entry, self.frame:GetWidth()) + rightSpace(entry) + right + 4
     return math.max(40, (self.frame:GetWidth() or 0) - used)
 end
 
@@ -211,7 +215,7 @@ function List:rowHeight(entry)
     if entry.sub and entry.sub ~= "" then
         height = height + LINE_GAP + self:textSize("GameFontDisableSmall", entry.sub, width)
     end
-    local _, iconHeight = iconSize(entry)
+    local _, iconHeight = iconSize(entry, self.frame:GetWidth())
     return math.max(ROW_HEIGHT, iconHeight + 4, math.ceil(height) + PADDING)
 end
 
@@ -267,7 +271,7 @@ function List:draw()
         row:SetPoint("TOPLEFT", 0, -top)
         row:SetPoint("TOPRIGHT", -SCROLL_SPACE, -top)
         row:SetHeight(height)
-        fill(row, entry, self:textWidth(entry))
+        fill(row, entry, self:textWidth(entry), self.frame:GetWidth())
         top = top + height
     end
     for index = shown + 1, #self.rows do

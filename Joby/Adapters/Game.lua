@@ -137,6 +137,10 @@ function Game.build()
     return version .. "." .. build
 end
 
+function Game.language()
+    return GetLocale():sub(1, 2) == "es" and "es" or "en"
+end
+
 function Game.realmKey()
     return (GetRealmName() or "?") .. "-" .. (UnitFactionGroup("player") or "?")
 end

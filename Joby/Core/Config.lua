@@ -18,6 +18,7 @@ local ANCHORS = {
 }
 local POSITION_KEYS = { "compactPosition", "expandedPosition" }
 local DEFAULT_ICON_ANGLE = 200
+local LANGUAGES = { es = true, en = true }
 
 local function isFiniteNumber(value)
     -- NaN is the only value that differs from itself.
@@ -79,6 +80,8 @@ function Config.sanitize(raw)
         version = Config.VERSION,
         view = choice(raw.view, VIEWS, "expanded"),
         tab = choice(raw.tab, TABS, "home"),
+        -- Unset until the player picks one: the game's language decides.
+        language = choice(raw.language, LANGUAGES, nil),
         scale = number(raw.scale, Config.SCALE_MIN, Config.SCALE_MAX, 1),
         opacity = number(raw.opacity, Config.OPACITY_MIN, Config.OPACITY_MAX, 1),
         locked = boolean(raw.locked, false),
