@@ -7,6 +7,7 @@ Config.VERSION = 1
 Config.SCALE_MIN, Config.SCALE_MAX = 0.6, 1.6
 Config.OPACITY_MIN, Config.OPACITY_MAX = 0.4, 1.0
 Config.TEXT_MIN, Config.TEXT_MAX = 1.0, 1.3
+Config.SPOTS_PER_MAP = 200
 
 local OFFSET_LIMIT = 10000
 
@@ -89,6 +90,8 @@ function Config.sanitize(raw)
         contrast = boolean(raw.contrast, false),
         bigPins = boolean(raw.bigPins, false),
         tooltips = boolean(raw.tooltips, true),
+        showSpots = boolean(raw.showSpots, true),
+        hideGrey = boolean(raw.hideGrey, false),
         locked = boolean(raw.locked, false),
         iconShown = boolean(raw.iconShown, true),
         iconAngle = number(raw.iconAngle, 0, 360, DEFAULT_ICON_ANGLE),
@@ -219,6 +222,33 @@ function Config.sanitizePrices(raw)
             if type(realm) == "string" and #realm <= 100 and type(entry) == "table" and isId(entry.time) then
                 clean[realm] = { time = entry.time, items = idNumbers(entry.items, 999999999) }
             end
+        end
+    end
+    return clean
+end
+
+local function isTenth(value)
+    return isFiniteNumber(value) and value >= 0 and value <= 1000 and value == math.floor(value)
+end
+
+-- Gathering spots by map; anything malformed is dropped.
+function Config.sanitizeSpots(raw)
+    local clean = {}
+    if type(raw) ~= "table" then
+        return clean
+    end
+    for uiMap, list in pairs(raw) do
+        if isId(uiMap) and type(list) == "table" then
+            local kept = {}
+            for index = math.max(1, #list - Config.SPOTS_PER_MAP + 1), #list do
+                local spot = list[index]
+                if type(spot) == "table" and isId(spot.o) and isTenth(spot.x) and isTenth(spot.y)
+                    and isId(spot.n) then
+                    kept[#kept + 1] = { o = spot.o, x = spot.x, y = spot.y, n = spot.n,
+                        i = isId(spot.i) and spot.i or nil }
+                end
+            end
+            clean[uiMap] = #kept > 0 and kept or nil
         end
     end
     return clean

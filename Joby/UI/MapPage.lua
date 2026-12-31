@@ -43,13 +43,46 @@ local function pinsFor(catalog, sources)
     return byMap, order
 end
 
+local function difficultyOf(required, profession)
+    return profession and ns.Gathering.difficulty(required, profession.rank, profession.bonus)
+end
+
+-- Pins of the player's own finds, by map. `hideGrey` leaves out what no longer raises the skill.
+local function spotPins(found, profession, hideGrey)
+    local byMap, order = {}, {}
+    for _, spot in ipairs(found) do
+        local level = difficultyOf(spot.required, profession)
+        if not (hideGrey and level == "grey") then
+            if not byMap[spot.map] then
+                byMap[spot.map] = {}
+                order[#order + 1] = spot.map
+            end
+            local detail = { Format.coords(spot), L.SPOT_TIMES:format(spot.times) }
+            if level then
+                table.insert(detail, 1, Format.difficulty(level))
+            end
+            if #byMap[spot.map] < MAX_PINS then
+                table.insert(byMap[spot.map], {
+                    x = spot.x,
+                    y = spot.y,
+                    icon = spot.item and ns.Game.itemIcon(spot.item) or Format.SOURCE_ICONS.node,
+                    color = level and Format.DIFFICULTY_COLORS[level],
+                    title = spot.name,
+                    detail = table.concat(detail, " · "),
+                })
+            end
+        end
+    end
+    return byMap, order
+end
+
 function MapPage.create(parent, app, catalog)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
 
     local bar = Controls.professionBar(page, app)
     local mode, target, shownMap, byMap, order = "materials", nil, nil, {}, {}
-    local lastSkill, lastRequest, lastList, focus
+    local lastSkill, lastRequest, lastList, focus, jump
     local render
 
     local panel = CreateFrame("Frame", nil, page)
@@ -64,8 +97,10 @@ function MapPage.create(parent, app, catalog)
         { key = "materials", text = L.MATERIALS },
         { key = "trainers", text = L.TRAINERS },
         { key = "quests", text = L.PROFESSION_QUESTS },
+        { key = "spots", text = L.MY_SPOTS },
     }, function()
         mode, target = modes.value(), nil
+        jump = mode == "spots"
         render()
     end)
     modes:SetPoint("TOPLEFT", 2, 0)
@@ -173,6 +208,13 @@ function MapPage.create(parent, app, catalog)
 
     local function open(new)
         target, focus = new, nil
+        if new.spot then
+            local here = ns.Game.playerMap()
+            local found = ns.Gathering.find(catalog, app.settings.spots, lastSkill, new.spot)
+            byMap, order = spotPins(found, app:selectedProfession())
+            shownMap = byMap[here] and here or order[1] or shownMap
+            return
+        end
         local lines = sourcesOf()
         byMap, order = pinsFor(catalog, lines)
         local here = ns.Game.playerMap()
@@ -201,7 +243,18 @@ function MapPage.create(parent, app, catalog)
                 }
             end
         end
-        if mode == "materials" then
+        if mode == "spots" then
+            local profession = app:selectedProfession()
+            for _, resource in ipairs(ns.Gathering.resources(catalog, app.settings.spots, skill)) do
+                local level = difficultyOf(resource.required, profession)
+                local sub = L.SPOT_TIMES:format(resource.times)
+                if level then
+                    sub = Format.difficulty(level) .. " (" .. resource.required .. ") · " .. sub
+                end
+                add(resource.name, sub, resource.item and ns.Game.itemIcon(resource.item)
+                    or Format.SOURCE_ICONS.node, { spot = resource.key, name = resource.name })
+            end
+        elseif mode == "materials" then
             -- A search looks everywhere: the item may belong to another profession.
             local searching = (search:GetText() or "") ~= ""
             for _, id in ipairs(searching and catalog:allMaterials() or catalog:materials(skill)) do
@@ -230,6 +283,7 @@ function MapPage.create(parent, app, catalog)
         local skill = selected and selected.skillLine
         if skill ~= lastSkill then
             lastSkill, target, byMap, order = skill, nil, {}, {}
+            jump = mode == "spots"
         end
         if app.mapTarget and app.mapTarget ~= lastRequest then
             lastRequest = app.mapTarget
@@ -238,7 +292,23 @@ function MapPage.create(parent, app, catalog)
         shownMap = shownMap or ns.Game.playerMap()
 
         local entries, empty = {}, L.NOTHING_FOUND
-        if target then
+        local profession, own = selected, {}
+        if target and target.spot then
+            -- Found again on every redraw: something may have been gathered meanwhile.
+            byMap, order = spotPins(ns.Gathering.find(catalog, app.settings.spots, skill, target.spot), profession)
+            entries[1] = { text = target.name, header = true }
+            for _, uiMap in ipairs(order) do
+                entries[#entries + 1] = {
+                    text = catalog:mapName(uiMap) or ns.Game.mapName(uiMap) or tostring(uiMap),
+                    sub = L.SPOT_PLACES:format(#byMap[uiMap]),
+                    icon = byMap[uiMap][1].icon,
+                    onClick = function()
+                        shownMap = uiMap
+                        render()
+                    end,
+                }
+            end
+        elseif target then
             local title = target.item and Format.quality(catalog:item(target.item))
                 or target.recipe and Format.recipeName(catalog, catalog:recipe(target.recipe))
             if title then
@@ -257,6 +327,20 @@ function MapPage.create(parent, app, catalog)
             empty = L.NO_SOURCES
         elseif skill then
             entries = overview(skill)
+            local found = ns.Gathering.find(catalog, app.settings.spots, skill)
+            if mode == "spots" then
+                byMap, order = spotPins(found, profession, app.settings.hideGrey)
+                own = byMap
+                empty = ns.Catalog.GATHER_KIND[skill] and L.NO_SPOTS or L.NO_SPOTS_PROFESSION
+                -- Entering the view goes to where there is something to see.
+                if jump then
+                    jump = false
+                    local here = ns.Game.playerMap()
+                    shownMap = byMap[here] and here or order[1] or shownMap
+                end
+            elseif app.settings.showSpots then
+                own = spotPins(found, profession, app.settings.hideGrey)
+            end
         end
         back:SetShown(target ~= nil)
         -- Scroll back to the top only when the list shows something else.
@@ -265,12 +349,13 @@ function MapPage.create(parent, app, catalog)
         lastList = showing
         local name = shownMap and (catalog:mapName(shownMap) or ns.Game.mapName(shownMap))
         zone:OverrideText(name or L.ZONE)
-        local pins = target and byMap[shownMap] or {}
+        local pins = (target and byMap or own)[shownMap] or {}
         local point = focus and focus.map == shownMap and focus or pins[1]
-        canvas:show(shownMap, pins, {
-            title = name,
-            sub = point and (point.title .. " · " .. point.detail),
-        })
+        local sub = point and (point.title .. " · " .. point.detail)
+        if not target and point then
+            sub = L.SPOT_PLACES:format(#pins)
+        end
+        canvas:show(shownMap, pins, { title = name, sub = sub })
     end
 
     page.update = render

@@ -6,10 +6,13 @@ App.__index = App
 ns.App = App
 
 local OPTIONS = { scale = true, opacity = true, locked = true, iconShown = true,
-    textScale = true, contrast = true, bigPins = true, tooltips = true }
+    textScale = true, contrast = true, bigPins = true, tooltips = true, showSpots = true, hideGrey = true }
 
 function App.new(settings, game, view, character, priceBook)
+    settings.spots = settings.spots or {}
     return setmetatable({
+        -- Loot already counted: the game may announce the same one more than once.
+        looted = {},
         settings = settings,
         game = game,
         view = view,
@@ -101,6 +104,33 @@ end
 
 function App:toggleFavorite(recipeId)
     self.character.favorites[recipeId] = not self.character.favorites[recipeId] or nil
+    self:render()
+end
+
+-- Writes down where a plant, vein or pool was looted. Inside dungeons there is no position.
+function App:onLoot(objects)
+    local added = false
+    for _, loot in ipairs(self.game.lootedObjects()) do
+        if not self.looted[loot.guid] and ns.Gathering.isNode(objects[loot.node]) then
+            local uiMap = self.game.playerMap()
+            if uiMap then
+                local x, y = self.game.playerPosition(uiMap)
+                if x then
+                    self.looted[loot.guid], added = true, true
+                    ns.Gathering.add(self.settings.spots, uiMap, loot.node, loot.item, x, y)
+                end
+            end
+        end
+    end
+    if added and self.status == "open" and self.settings.tab == "map" then
+        self:render()
+    end
+end
+
+function App:clearSpots()
+    for uiMap in pairs(self.settings.spots) do
+        self.settings.spots[uiMap] = nil
+    end
     self:render()
 end
 
@@ -217,8 +247,8 @@ function App:onProfessionsChanged()
     self:render()
 end
 
--- For a broken installation of saved data: everything but the favourites and the shopping list
--- starts over. The caller then reloads the interface, which reads the addon's files again.
+-- For a broken installation of saved data: everything but the favourites, the shopping list and
+-- the gathering spots starts over. The caller then reloads the interface, which reads the addon's files again.
 function App:repair()
     local settings, character = self.settings, self.character
     -- Emptied rather than replaced: the price service holds on to this table.
@@ -226,7 +256,7 @@ function App:repair()
     for key in pairs(prices) do
         prices[key] = nil
     end
-    local language = settings.language
+    local language, spots = settings.language, ns.Config.sanitizeSpots(settings.spots)
     for key in pairs(settings) do
         settings[key] = nil
     end
@@ -234,6 +264,7 @@ function App:repair()
         settings[key] = value
     end
     settings.prices, settings.discovered = prices, ns.Config.sanitizeDiscovered()
+    settings.spots = spots
     settings.repaired = true
     for key, value in pairs(ns.Config.sanitizeCharacter({ favorites = character.favorites,
         list = character.list })) do

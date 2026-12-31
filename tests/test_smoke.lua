@@ -750,15 +750,19 @@ menuButtons[L.OPTIONS]()
 local function option(text)
     return find(function(frame) return frame.Text and frame.Text.text == text end, text)
 end
-for _, text in ipairs({ L.OPTION_CONTRAST, L.OPTION_PINS }) do
-    option(text):SetChecked(true)
+local function check(text, checked)
+    option(text):SetChecked(checked)
     option(text):Fire("OnClick")
 end
+check(L.OPTION_CONTRAST, true)
+find(function(frame) return frame.text == L.OPTIONS_MAP end, "map options"):Fire("OnClick")
+check(L.OPTION_PINS, true)
 assert(JobyDB.contrast and JobyDB.bigPins and ns.Widgets.bigPins)
 ns.Widgets.accessibility({ textScale = 1.3, contrast = true })
 assert(_G[ns.Widgets.font("GameFontHighlight")].size == 12 * 1.3, "Joby's own fonts grow")
 assert(_G.GameFontHighlight.size == nil, "the game's fonts are left alone")
 ns.Widgets.accessibility(JobyDB)
+find(function(frame) return frame.template == "UIPanelCloseButton" end, "close options"):Fire("OnClick")
 
 -- With the largest text the whole window is laid out again: every tab, and both views.
 JobyDB.textScale = 1.3
@@ -860,6 +864,34 @@ row(water.text):Fire("OnClick")
 runTimers()
 find(function(frame) return frame.text == L.BACK end, "back"):Fire("OnClick")
 search("")
+
+-- Gathering: a looted vein is noted, listed and drawn on the map unless turned off.
+function GetNumLootItems() return 1 end
+function GetLootSourceInfo() return "GameObject-0-1-0-1-1731-000001" end
+function GetLootSlotLink() return "|cffffffff|Hitem:2770|h[Mena]|h|r" end
+assert(loader.events.LOOT_READY)
+loader:Fire("OnEvent", "LOOT_READY")
+assert(JobyDB.spots[1453][1].o == 1731 and JobyDB.spots[1453][1].i == 2770)
+find(function(frame) return frame.profession and frame.profession.skillLine == 186 end, "mining"):Fire("OnClick")
+local vein = catalog:section("objects")[1731].n
+local function pinned()
+    return findFrame(function(frame) return visible(frame) and frame.title == vein end) ~= nil
+end
+choose(L.MATERIALS, L.MY_SPOTS)
+assert(pinned(), "my spots are on the map")
+row(vein):Fire("OnClick")
+row(catalog:mapName(1453)):Fire("OnClick")
+assert(pinned())
+find(function(frame) return frame.text == L.BACK end, "back"):Fire("OnClick")
+choose(L.MY_SPOTS, L.MATERIALS)
+assert(pinned(), "they also show while browsing")
+menuButtons[L.OPTIONS]()
+find(function(frame) return frame.text == L.OPTIONS_MAP end, "map options"):Fire("OnClick")
+check(L.OPTION_SPOTS, false)
+assert(not JobyDB.showSpots and not pinned(), "and can be hidden")
+check(L.OPTION_SPOTS, true)
+find(function(frame) return frame.template == "UIPanelCloseButton" end, "close options"):Fire("OnClick")
+find(function(frame) return frame.profession and frame.profession.skillLine == 197 end, "tailoring"):Fire("OnClick")
 
 -- Every dungeon opens with its bosses and loot, and its items lead to the map.
 openTab(4)

@@ -54,6 +54,10 @@ function MapCanvas.new(parent)
         pin:SetFrameLevel(self.sheet:GetFrameLevel() + 2)
         pin.icon = pin:CreateTexture(nil, "OVERLAY")
         pin.icon:SetAllPoints()
+        -- A coloured edge, like the quality border of an item.
+        pin.edge = pin:CreateTexture(nil, "ARTWORK")
+        pin.edge:SetPoint("TOPLEFT", -3, 3)
+        pin.edge:SetPoint("BOTTOMRIGHT", 3, -3)
         Widgets.tooltip(pin, function()
             return pin.title
         end, function()
@@ -205,6 +209,10 @@ function MapCanvas:draw()
         pin:SetSize(Widgets.bigPins and BIG_PIN_SIZE or PIN_SIZE, Widgets.bigPins and BIG_PIN_SIZE or PIN_SIZE)
         pin.icon:SetTexture(data.icon)
         pin.title, pin.detail = data.title, data.detail
+        pin.edge:SetShown(data.color ~= nil)
+        if data.color then
+            pin.edge:SetColorTexture(unpack(data.color))
+        end
         pin:ClearAllPoints()
         pin:SetPoint("CENTER", self.sheet, "TOPLEFT",
             data.x / 100 * layer.layerWidth * scale, -data.y / 100 * layer.layerHeight * scale)

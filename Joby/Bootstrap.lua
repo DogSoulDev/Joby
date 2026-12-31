@@ -44,8 +44,9 @@ frame:SetScript("OnEvent", function(self, event, arg1)
         local prices = ns.Config.sanitizePrices(type(JobyDB) == "table" and JobyDB.prices)
         local discovered = ns.Config.sanitizeDiscovered(type(JobyDB) == "table" and JobyDB.discovered,
             ns.Game.build())
+        local spots = ns.Config.sanitizeSpots(type(JobyDB) == "table" and JobyDB.spots)
         JobyDB = ns.Config.sanitize(JobyDB)
-        JobyDB.prices, JobyDB.discovered = prices, discovered
+        JobyDB.prices, JobyDB.discovered, JobyDB.spots = prices, discovered, spots
         ns.setLanguage(JobyDB.language or ns.Game.language())
         learn(discovered)
         JobyCharDB = ns.Config.sanitizeCharacter(JobyCharDB)
@@ -64,6 +65,8 @@ frame:SetScript("OnEvent", function(self, event, arg1)
         app:onProfessionsChanged()
     elseif event == "SPELLS_CHANGED" or event == "NEW_RECIPE_LEARNED" then
         app:onSpellsChanged()
+    elseif event == "LOOT_READY" then
+        app:onLoot(ns.Data.get("objects"))
     elseif event == "TRADE_SKILL_LIST_UPDATE" then
         local known, yields, skills, texts, found =
             ns.Game.readRecipes(ns.Data.get("recipes"), ns.Data.get("items"))

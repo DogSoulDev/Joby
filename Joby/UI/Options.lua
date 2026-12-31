@@ -58,51 +58,103 @@ function Options.createPopup(app, window)
         app:showOptions(false)
     end)
 
-    local scale = slider(popup, L.OPTION_SCALE, Config.SCALE_MIN, Config.SCALE_MAX, function(value)
+    local function page()
+        local frame = CreateFrame("Frame", nil, popup)
+        frame:SetAllPoints()
+        return frame
+    end
+    local general, map = page(), page()
+
+    local scale = slider(general, L.OPTION_SCALE, Config.SCALE_MIN, Config.SCALE_MAX, function(value)
         app:setOption("scale", value)
     end)
     scale:SetPoint("TOP", 0, -56)
 
-    local opacity = slider(popup, L.OPTION_OPACITY, Config.OPACITY_MIN, Config.OPACITY_MAX, function(value)
+    local opacity = slider(general, L.OPTION_OPACITY, Config.OPACITY_MIN, Config.OPACITY_MAX, function(value)
         app:setOption("opacity", value)
     end)
     opacity:SetPoint("TOP", 0, -100)
 
-    local textSize = slider(popup, L.OPTION_TEXT, Config.TEXT_MIN, Config.TEXT_MAX, function(value)
+    local textSize = slider(general, L.OPTION_TEXT, Config.TEXT_MIN, Config.TEXT_MAX, function(value)
         app:setOption("textScale", value)
     end)
     textSize:SetPoint("TOP", 0, -144)
 
-    local function option(text, key, y)
-        local button = checkbox(popup, text, function(checked)
+    local function option(parent, text, key, y)
+        local button = checkbox(parent, text, function(checked)
             app:setOption(key, checked)
         end)
         button:SetPoint("TOPLEFT", 30, y)
         return button
     end
-    local contrast = option(L.OPTION_CONTRAST, "contrast", -164)
-    local bigPins = option(L.OPTION_PINS, "bigPins", -188)
-    local tooltips = option(L.OPTION_TOOLTIPS, "tooltips", -212)
-    local lock = option(L.OPTION_LOCK, "locked", -236)
-    local icon = option(L.OPTION_ICON, "iconShown", -260)
+    local contrast = option(general, L.OPTION_CONTRAST, "contrast", -164)
+    local tooltips = option(general, L.OPTION_TOOLTIPS, "tooltips", -188)
+    local lock = option(general, L.OPTION_LOCK, "locked", -212)
+    local icon = option(general, L.OPTION_ICON, "iconShown", -236)
 
-    local help = Widgets.text(popup, "GameFontHighlightSmall", L.ICON_HIDDEN_HELP)
-    help:SetPoint("TOP", 0, -292)
+    local help = Widgets.text(general, "GameFontHighlightSmall", L.ICON_HIDDEN_HELP)
+    help:SetPoint("TOP", 0, -268)
     help:SetWidth(250)
+
+    local heading = Widgets.text(map, "GameFontNormalLarge", L.OPTIONS_MAP)
+    heading:SetPoint("TOP", 0, -36)
+
+    local showSpots = option(map, L.OPTION_SPOTS, "showSpots", -58)
+    local hideGrey = option(map, L.OPTION_HIDE_GREY, "hideGrey", -82)
+    local bigPins = option(map, L.OPTION_PINS, "bigPins", -106)
+
+    local explanation = Widgets.text(map, "GameFontHighlightSmall", L.SPOTS_HELP)
+    explanation:SetPoint("TOP", 0, -140)
+    explanation:SetWidth(240)
+
+    -- The colours of the map pins, explained where they are switched on.
+    for index, level in ipairs(ns.Format.DIFFICULTIES) do
+        local y = -184 - (index - 1) * 18
+        local swatch = map:CreateTexture(nil, "ARTWORK")
+        swatch:SetSize(12, 12)
+        swatch:SetPoint("TOPLEFT", 48, y)
+        swatch:SetColorTexture(unpack(ns.Format.DIFFICULTY_COLORS[level]))
+        local name = Widgets.text(map, "GameFontHighlightSmall", ns.Format.difficulty(level))
+        name:SetPoint("LEFT", swatch, "RIGHT", 8, 0)
+    end
 
     local confirm = Widgets.confirm(window, L.RESET_CONFIRM, function()
         app:resetLayout()
     end)
+    local forget = Widgets.confirm(window, L.SPOTS_CLEAR_CONFIRM, function()
+        app:clearSpots()
+    end)
 
-    local reset = Widgets.button(popup, L.OPTION_RESET, 190, function()
+    local reset = Widgets.button(general, L.OPTION_RESET, 190, function()
         confirm:Show()
     end)
     reset:SetPoint("BOTTOM", 0, 20)
+
+    local clear = Widgets.button(map, L.SPOTS_CLEAR, 190, function()
+        forget:Show()
+    end)
+    clear:SetPoint("BOTTOM", 0, 48)
+
+    local function showPage(shown)
+        general:SetShown(shown == general)
+        map:SetShown(shown == map)
+    end
+    local toMap = Widgets.button(general, L.OPTIONS_MAP, 190, function()
+        showPage(map)
+    end)
+    toMap:SetPoint("BOTTOM", 0, 48)
+    local back = Widgets.button(map, L.BACK, 190, function()
+        showPage(general)
+    end)
+    back:SetPoint("BOTTOM", 0, 20)
+    showPage(general)
 
     local function render()
         popup:SetShown(app.optionsShown)
         if not app.optionsShown then
             confirm:Hide()
+            forget:Hide()
+            showPage(general)
             return
         end
         scale:Load(app.settings.scale)
@@ -110,6 +162,8 @@ function Options.createPopup(app, window)
         textSize:Load(app.settings.textScale)
         contrast:SetChecked(app.settings.contrast)
         bigPins:SetChecked(app.settings.bigPins)
+        showSpots:SetChecked(app.settings.showSpots)
+        hideGrey:SetChecked(app.settings.hideGrey)
         tooltips:SetChecked(app.settings.tooltips)
         lock:SetChecked(app.settings.locked)
         icon:SetChecked(app.settings.iconShown)

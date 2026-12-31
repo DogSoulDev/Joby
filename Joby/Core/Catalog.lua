@@ -7,6 +7,7 @@ ns.Catalog = Catalog
 
 local GATHER_KIND = { [182] = "h", [186] = "m", [356] = "f" }
 local SKINNING = 393
+Catalog.GATHER_KIND = GATHER_KIND
 local WORLD_DROP_SOURCES = 5
 local WORLD_DROP_CHANCE = 3
 local WORLD_DROP_EXAMPLES = 3

@@ -5,7 +5,7 @@ ns.Game = Game
 
 local EVENTS = {
     "SKILL_LINES_CHANGED", "TRADE_SKILL_LIST_UPDATE", "BAG_UPDATE_DELAYED",
-    "SPELLS_CHANGED", "NEW_RECIPE_LEARNED",
+    "SPELLS_CHANGED", "NEW_RECIPE_LEARNED", "LOOT_READY",
 }
 
 local eventFrame
@@ -167,6 +167,29 @@ end
 
 function Game.exploredTiles(uiMap)
     return C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures(uiMap) or {}
+end
+
+local function lootSlot(slot)
+    local guid = GetLootSourceInfo(slot)
+    local node = guid and guid:match("^GameObject%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
+    if node then
+        local link = GetLootSlotLink(slot)
+        return { guid = guid, node = tonumber(node), item = link and tonumber(link:match("item:(%d+)")) }
+    end
+end
+
+-- The world objects in the open loot window: { guid, node = objectId, item = first item taken }.
+function Game.lootedObjects()
+    local list, seen = {}, {}
+    for slot = 1, GetNumLootItems and GetNumLootItems() or 0 do
+        -- The game may keep the source secret in some places; then there is nothing to note.
+        local ok, loot = pcall(lootSlot, slot)
+        if ok and loot and not seen[loot.guid] then
+            seen[loot.guid] = true
+            list[#list + 1] = loot
+        end
+    end
+    return list
 end
 
 function Game.inCombat()

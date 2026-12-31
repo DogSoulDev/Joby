@@ -8,6 +8,7 @@ local ns = support.load({
     "Joby/Core/Shopping.lua",
     "Joby/Core/Advisor.lua",
     "Joby/Core/Dungeons.lua",
+    "Joby/Core/Gathering.lua",
     "Joby/Core/App.lua",
 })
 
@@ -254,6 +255,37 @@ assert(translated.Data.get("maps")[1] == "Forest" and translated.Data.get("maps"
 local learnt = { build = "1.0.0.1", recipes = { [9] = { n = "Receta", s = 197 } }, items = {} }
 assert(ns.Config.sanitizeDiscovered(learnt, "1.0.0.1").recipes[9])
 assert(not ns.Config.sanitizeDiscovered(learnt, "1.0.0.2").recipes[9])
+
+-- Gathering: what was looted is remembered where the player stood.
+local gathered = ns.App.new(ns.Config.sanitize({}), {
+    lootedObjects = function()
+        return { { guid = "g1", node = 1, item = 4 }, { guid = "g2", node = 3 } }
+    end,
+    playerMap = function() return 7 end,
+    playerPosition = function() return 41.23, 60 end,
+}, view)
+local nodes = { [1] = { n = "Vena", k = "m", sk = 65 }, [2] = { n = "vena", k = "m", sk = 65 }, [3] = { n = "Cofre" } }
+gathered:onLoot(nodes)
+gathered:onLoot(nodes)
+local spots = gathered.settings.spots
+assert(#spots[7] == 1 and spots[7][1].n == 1 and spots[7][1].x == 412 and spots[7][1].i == 4,
+    "each loot counts once and chests are not gathering")
+ns.Gathering.add(spots, 7, 1, nil, 41.9, 60)
+ns.Gathering.add(spots, 7, 2, nil, 80, 10)
+assert(#spots[7] == 2 and spots[7][1].n == 2)
+local mining = ns.Catalog.new({ get = function() return nodes end })
+local resources = ns.Gathering.resources(mining, spots, 186)
+assert(#resources == 1 and resources[1].times == 3 and resources[1].item == 4)
+assert(#ns.Gathering.resources(mining, spots, 182) == 0)
+local difficulty = ns.Gathering.difficulty
+assert(difficulty(65, 60) == "red" and difficulty(65, 60, 5) == "orange" and difficulty(65, 90) == "yellow"
+    and difficulty(65, 115) == "green" and difficulty(65, 165) == "grey" and difficulty(nil, 1) == nil)
+local saved = ns.Config.sanitizeSpots({ [7] = { spots[7][1], { o = 1, x = 2000, y = 1, n = 1 }, "no" }, bad = {} })
+assert(#saved[7] == 1 and saved[7][1].o == 1 and not saved.bad)
+gathered:repair()
+assert(#gathered.settings.spots[7] == 2, "a repair keeps the gathering spots")
+gathered:clearSpots()
+assert(next(gathered.settings.spots) == nil)
 
 -- What an item is good for, and dungeons from easiest to hardest.
 data.recipes[10].i = { 4 }

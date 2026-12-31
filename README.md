@@ -94,6 +94,13 @@ Solo lo necesario para aprender y subir cada profesión. Cada rango sube el máx
 Materiales, instructores y misiones de cada una de tus profesiones, dibujados sobre los mapas del
 propio juego junto a tu posición.
 
+- Joby apunta dónde recoges **plantas, menas y bancos de peces** y lo marca en el mapa. El borde de
+  cada punto dice si aún te interesa: rojo (aún no puedes), naranja, amarillo, verde o gris (ya no
+  sube). La vista **«Mis puntos»** los agrupa por recurso.
+- En **Opciones > Mapa y recolección** puedes ocultarlos, ocultar solo los grises o borrarlos. Se
+  comparten entre tus personajes y no salen de tu equipo. Dentro de mazmorras no se apuntan, y el
+  desuello no deja punto. Los colores usan los umbrales de recolección de Classic.
+
 - Pulsa un resultado para ver todos los sitios conocidos, con el nombre de la zona y las
   coordenadas sobre el mapa.
 - El buscador ignora las tildes y busca en los materiales de todas las profesiones.
@@ -211,7 +218,7 @@ collector such as OneForAll. If you hide that button, recover Joby from `Esc > O
 
 | Folder | Content |
 |---|---|
-| `Joby/Core` | Pure Lua: state, validation, layout, catalogue, pricing, shopping list, what to do next (`Advisor`) and dungeon loot (`Dungeons`). |
+| `Joby/Core` | Pure Lua: state, validation, layout, catalogue, pricing, shopping list, what to do next (`Advisor`), dungeon loot (`Dungeons`) and gathering spots (`Gathering`). |
 | `Joby/Data` | Generated game data, built into tables only when first read. |
 | `Joby/Adapters` | The only place that reads the game API. Knows nothing about the interface. |
 | `Joby/UI` | Frames built from Blizzard templates and textures (referenced, never redistributed). |

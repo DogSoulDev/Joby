@@ -23,6 +23,7 @@ Core\Pricing.lua
 Core\Shopping.lua
 Core\Advisor.lua
 Core\Dungeons.lua
+Core\Gathering.lua
 Core\App.lua
 
 Data\Recipes.lua

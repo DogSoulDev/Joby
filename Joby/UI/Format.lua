@@ -37,6 +37,22 @@ Format.SOURCE_ICONS = {
     note = "Interface\\Icons\\INV_Misc_Note_01",
 }
 
+-- How worthwhile a gathering spot is, in the game's own difficulty colours.
+Format.DIFFICULTIES = { "red", "orange", "yellow", "green", "grey" }
+Format.DIFFICULTY_COLORS = {
+    red = { 1, 0.25, 0.25 },
+    orange = { 1, 0.5, 0.25 },
+    yellow = { 1, 1, 0 },
+    green = { 0.25, 0.75, 0.25 },
+    grey = { 0.6, 0.6, 0.6 },
+}
+
+function Format.difficulty(level)
+    local r, g, b = unpack(Format.DIFFICULTY_COLORS[level])
+    local code = ("ff%02x%02x%02x"):format(r * 255, g * 255, b * 255)
+    return "|c" .. code .. L["SPOT_" .. level:upper()] .. "|r"
+end
+
 function Format.color(code, text)
     return "|c" .. code .. text .. "|r"
 end
