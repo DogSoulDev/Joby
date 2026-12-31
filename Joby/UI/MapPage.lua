@@ -58,13 +58,13 @@ function MapPage.create(parent, app, catalog)
         mode, target = modes.value(), nil
         render()
     end)
-    modes:SetPoint("TOPLEFT")
+    modes:SetPoint("TOPLEFT", 2, 0)
 
     local back = Widgets.button(panel, L.BACK, 80, function()
         target = nil
         render()
     end)
-    back:SetPoint("LEFT", modes, "RIGHT", 4, 0)
+    back:SetPoint("LEFT", modes, "RIGHT", 8, 0)
 
     local search = Controls.search(panel, PANEL_WIDTH - 12, function()
         if render then
@@ -81,25 +81,22 @@ function MapPage.create(parent, app, catalog)
     canvas.frame:SetPoint("TOPLEFT", 6, -62)
     canvas.frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMLEFT", -6, 18)
 
-    local zone = Widgets.button(page, L.ZONE, 200, function(self)
-        MenuUtil.CreateContextMenu(self, function(_, menu)
-            local function choose(uiMap)
-                menu:CreateButton(catalog:mapName(uiMap) or tostring(uiMap), function()
-                    shownMap = uiMap
-                    render()
-                end)
-            end
-            menu:CreateTitle(L.ZONES_WITH_RESULTS)
-            for _, uiMap in ipairs(order) do
-                choose(uiMap)
-            end
-            menu:CreateButton(L.MY_ZONE, function()
-                shownMap = C_Map.GetBestMapForUnit("player")
+    local zone = Widgets.dropdown(page, 200, function(_, menu)
+        menu:CreateTitle(L.ZONES_WITH_RESULTS)
+        for _, uiMap in ipairs(order) do
+            menu:CreateRadio(catalog:mapName(uiMap) or tostring(uiMap), function()
+                return shownMap == uiMap
+            end, function()
+                shownMap = uiMap
                 render()
             end)
+        end
+        menu:CreateButton(L.MY_ZONE, function()
+            shownMap = C_Map.GetBestMapForUnit("player")
+            render()
         end)
     end)
-    zone:SetPoint("TOPLEFT", 6, -38)
+    zone:SetPoint("TOPLEFT", 8, -36)
 
     local coords = Widgets.text(page, "GameFontHighlightSmall")
     coords:SetPoint("BOTTOMLEFT", 8, 6)
@@ -107,7 +104,7 @@ function MapPage.create(parent, app, catalog)
     page:SetScript("OnSizeChanged", function(_, width)
         local side = ns.Layout.sidePanel(width)
         panel:SetWidth(side)
-        modes:SetWidth(side - 86)
+        modes:SetWidth(side - 92)
         search:SetWidth(side - 12)
     end)
 
@@ -228,11 +225,9 @@ function MapPage.create(parent, app, catalog)
         local showing = target or mode
         list:set(entries, empty, showing == lastList)
         lastList = showing
-        zone:SetText(shownMap and catalog:mapName(shownMap) or L.ZONE)
-        local mapInfo = shownMap and C_Map.GetMapInfo and C_Map.GetMapInfo(shownMap)
-        if mapInfo and not catalog:mapName(shownMap) then
-            zone:SetText(mapInfo.name)
-        end
+        local name = shownMap and catalog:mapName(shownMap)
+        local mapInfo = not name and shownMap and C_Map.GetMapInfo and C_Map.GetMapInfo(shownMap)
+        zone:OverrideText(name or mapInfo and mapInfo.name or L.ZONE)
         canvas:show(shownMap, target and byMap[shownMap] or {})
     end
 

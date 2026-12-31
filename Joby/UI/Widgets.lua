@@ -48,23 +48,24 @@ function Widgets.button(parent, text, width, onClick)
     return button
 end
 
--- A frame with its own close button, used for the options and confirmation popups.
+function Widgets.dropdown(parent, width, generator)
+    local dropdown = CreateFrame("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
+    dropdown:SetWidth(width)
+    dropdown:SetupMenu(generator)
+    return dropdown
+end
+
+-- Dialog styled like the game's own, used for the options and confirmation popups.
 function Widgets.popup(parent, width, height, title)
-    local popup = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local popup = CreateFrame("Frame", nil, parent)
     popup:SetSize(width, height)
     popup:SetPoint("CENTER")
     popup:SetFrameStrata("DIALOG")
     popup:EnableMouse(true)
-    popup:SetBackdrop({
-        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-        tile = true,
-        tileSize = 32,
-        edgeSize = 32,
-        insets = { left = 11, right = 11, top = 11, bottom = 11 },
-    })
-    popup.title = Widgets.text(popup, "GameFontNormalLarge", title)
-    popup.title:SetPoint("TOP", 0, -20)
+    local border = CreateFrame("Frame", nil, popup, "DialogBorderDarkTemplate")
+    border:SetAllPoints()
+    local header = CreateFrame("Frame", nil, popup, "DialogHeaderTemplate")
+    header:Setup(title)
     popup:Hide()
     return popup
 end

@@ -19,15 +19,31 @@ local function createRow(parent)
     row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 10, -1)
 
     row.bar = CreateFrame("StatusBar", nil, row)
-    row.bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-    row.bar:SetStatusBarColor(0.72, 0.5, 0.1)
+    -- Same art and colour as the skill bars of the game's character window.
+    row.bar:SetStatusBarTexture("Interface\\PaperDollInfoFrame\\UI-Character-Skills-Bar")
+    row.bar:SetStatusBarColor(0.25, 0.25, 0.75)
     row.bar:SetHeight(14)
     row.bar:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 10, 1)
-    row.bar:SetPoint("BOTTOMRIGHT", 0, 5)
+    row.bar:SetPoint("BOTTOMRIGHT", -4, 5)
 
     local background = row.bar:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints()
     background:SetColorTexture(0, 0, 0, 0.6)
+
+    local function border(left, right)
+        local texture = row.bar:CreateTexture(nil, "OVERLAY")
+        texture:SetTexture("Interface\\PaperDollInfoFrame\\UI-Character-Skills-BarBorder")
+        texture:SetTexCoord(left, right, 0.193548, 0.774193)
+        texture:SetSize(9, 18)
+        return texture
+    end
+    local first = border(0.007843, 0.043137)
+    first:SetPoint("LEFT", -2, 0)
+    local last = border(0.043137, 0.007843)
+    last:SetPoint("RIGHT", 3, 0)
+    local middle = border(0.113726, 0.14902)
+    middle:SetPoint("TOPLEFT", first, "TOPRIGHT")
+    middle:SetPoint("BOTTOMRIGHT", last, "BOTTOMLEFT")
 
     row.value = Widgets.text(row.bar, "GameFontHighlightSmall")
     row.value:SetPoint("CENTER")
@@ -79,9 +95,9 @@ local function createScrollPage(parent, contentHeight, onWidth)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
 
-    local scroll = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
+    local scroll = CreateFrame("ScrollFrame", nil, page, "ScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", 4, -6)
-    scroll:SetPoint("BOTTOMRIGHT", -28, 6)
+    scroll:SetPoint("BOTTOMRIGHT", -22, 6)
 
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(1, contentHeight)
@@ -162,15 +178,20 @@ local function createHome(parent)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
 
-    local cover = page:CreateTexture(nil, "ARTWORK")
-    cover:SetPoint("CENTER")
+    local holder = CreateFrame("Frame", nil, page)
+    holder:SetFrameLevel(page:GetFrameLevel() + 1)
+    holder:SetPoint("CENTER")
+    Widgets.inset(page, holder)
+
+    local cover = holder:CreateTexture(nil, "ARTWORK")
+    cover:SetAllPoints()
     cover:SetTexture(Widgets.COVER)
 
     local function fit()
         local width, height = page:GetWidth(), page:GetHeight()
         if width and height and width > 0 and height > 0 then
             local side = math.max(1, math.min(width, height) - 12)
-            cover:SetSize(side, side)
+            holder:SetSize(side, side)
         end
     end
     page:SetScript("OnSizeChanged", fit)

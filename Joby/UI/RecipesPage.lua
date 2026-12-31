@@ -28,9 +28,9 @@ function RecipesPage.create(parent, app, catalog)
         { key = "known", text = L.FILTER_KNOWN },
         { key = "all", text = L.FILTER_ALL },
     }, refresh)
-    filter:SetPoint("TOPLEFT", 6, -38)
+    filter:SetPoint("TOPLEFT", 8, -36)
     local search = Controls.search(page, 170, refresh)
-    search:SetPoint("LEFT", filter, "RIGHT", 12, 0)
+    search:SetPoint("LEFT", filter, "RIGHT", 16, 0)
 
     local function detail()
         local recipe = selected and catalog:recipe(selected)

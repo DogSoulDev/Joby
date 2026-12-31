@@ -141,6 +141,28 @@ local methods = {
     CreateTexture = widget,
     CreateFontString = widget,
     CreateMaskTexture = widget,
+    SetupMenu = function(self, generator)
+        self.generator = generator
+        self.scripts.OnClick = function()
+            MenuUtil.CreateContextMenu(self, generator)
+        end
+        MenuUtil.CreateContextMenu(self, generator)
+    end,
+    OverrideText = function(self, text)
+        self.text = text
+    end,
+    RegisterCallback = function(self, event, handler, owner)
+        self.scripts[event] = function(_, ...)
+            handler(owner, ...)
+        end
+    end,
+    SetScrollPercentage = function(self, percentage)
+        self.percentage = percentage
+        self:Fire("OnScroll", percentage)
+    end,
+    GetScrollPercentage = function(self)
+        return self.percentage or 0
+    end,
 }
 
 Widget.__index = function(_, key)
@@ -200,6 +222,16 @@ MenuUtil = {
             CreateTitle = function() end,
             CreateButton = function(_, text, onClick)
                 menuButtons[text] = onClick
+            end,
+            -- Like the game's dropdown, the chosen option becomes the text of its button.
+            CreateRadio = function(_, text, isSelected, onClick)
+                if isSelected() then
+                    owner.text = text
+                end
+                menuButtons[text] = function()
+                    onClick()
+                    owner.text = text
+                end
             end,
             CreateCheckbox = function(_, text, isSelected, onClick)
                 isSelected()
@@ -566,6 +598,8 @@ assert(list.rows[3].points[3] == -(list.rows[1].height + list.rows[2].height))
 list.frame:SetSize(200, 40)
 list:draw()
 assert(list:maxOffset() == 2 and not list.rows[2].shown, "rows that do not fit are scrolled to")
+list.bar:SetScrollPercentage(1)
+assert(list.offset == 2 and list.rows[1].entry.text == "after", "the scroll bar moves the list")
 
 -- Long chat messages are cut between letters, and the search ignores the case of accents.
 ns.Game.writeChat(string.rep("a", 254) .. "é")

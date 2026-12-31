@@ -22,6 +22,12 @@ local function createRow(list)
     row.selection:SetAllPoints()
     row.selection:SetColorTexture(1, 0.82, 0, 0.16)
 
+    row.divider = row:CreateTexture(nil, "ARTWORK")
+    row.divider:SetAtlas("Options_HorizontalDivider")
+    row.divider:SetHeight(2)
+    row.divider:SetPoint("BOTTOMLEFT")
+    row.divider:SetPoint("BOTTOMRIGHT")
+
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(20, 20)
     row.icon:SetPoint("LEFT", 2, 0)
@@ -77,6 +83,7 @@ local function fill(row, entry, width)
         row.icon:SetTexture(entry.icon)
     end
     row.selection:SetShown(entry.selected == true)
+    row.divider:SetShown(entry.header == true)
     row.share:SetShown(entry.share ~= nil)
     row.share:SetScript("OnClick", function(self)
         entry.share(self)
@@ -115,27 +122,22 @@ function List.new(parent)
     self.empty:SetPoint("TOPRIGHT", -20, -10)
     self.empty:SetJustifyH("LEFT")
 
-    self.bar = CreateFrame("Slider", nil, self.frame)
-    self.bar:SetOrientation("VERTICAL")
-    self.bar:SetWidth(14)
-    self.bar:SetPoint("TOPRIGHT")
-    self.bar:SetPoint("BOTTOMRIGHT")
-    self.bar:SetThumbTexture("Interface\\Buttons\\UI-ScrollBar-Knob")
-    self.bar:SetValueStep(1)
-    local track = self.bar:CreateTexture(nil, "BACKGROUND")
-    track:SetAllPoints()
-    track:SetColorTexture(0, 0, 0, 0.35)
-    self.bar:SetScript("OnValueChanged", function(_, value)
-        local offset = math.floor(value + 0.5)
+    self.bar = CreateFrame("EventFrame", nil, self.frame, "MinimalScrollBar")
+    -- Inset enough for the arrows, wider than the bar, not to be clipped.
+    self.bar:SetPoint("TOPRIGHT", -6, -2)
+    self.bar:SetPoint("BOTTOMRIGHT", -6, 2)
+    self.bar:RegisterCallback("OnScroll", function(_, percentage)
+        local offset = math.floor(percentage * self:maxOffset() + 0.5)
         if not self.drawing and offset ~= self.offset then
             self.offset = offset
             self:draw()
         end
-    end)
+    end, self)
 
     self.frame:EnableMouseWheel(true)
     self.frame:SetScript("OnMouseWheel", function(_, delta)
-        self.bar:SetValue(self:clamp(self.offset - delta * 3))
+        self.offset = self:clamp(self.offset - delta * 3)
+        self:draw()
     end)
     self.frame:SetScript("OnSizeChanged", function()
         self:draw()
@@ -194,11 +196,17 @@ function List:draw()
     local maximum = self:maxOffset()
     self.offset = math.max(0, math.min(self.offset, maximum))
     self.bar:SetShown(maximum > 0)
-    -- The slider clamps its old value while the range changes; that must not move the list.
-    self.drawing = true
-    self.bar:SetMinMaxValues(0, maximum)
-    self.bar:SetValue(self.offset)
-    self.drawing = false
+    if maximum > 0 then
+        -- The scroll bar reports changes while it is being set up; they must not move the list.
+        self.drawing = true
+        self.bar:SetVisibleExtentPercentage((#self.entries - maximum) / #self.entries)
+        self.bar:SetPanExtentPercentage(1 / maximum)
+        -- Left alone while it already shows this row, so dragging the thumb stays smooth.
+        if math.floor(self.bar:GetScrollPercentage() * maximum + 0.5) ~= self.offset then
+            self.bar:SetScrollPercentage(self.offset / maximum, true)
+        end
+        self.drawing = false
+    end
 
     local limit = self.frame:GetHeight() or 0
     local top, shown = 0, 0

@@ -47,9 +47,9 @@ function InfoPage.create(parent, app, catalog)
         { key = "skillup", text = L.SORT_SKILLUP },
         { key = "favorite", text = L.SORT_FAVORITES },
     }, refresh)
-    order:SetPoint("LEFT", update, "RIGHT", 4, 0)
+    order:SetPoint("LEFT", update, "RIGHT", 10, 0)
     local search = Controls.search(page, 140, refresh)
-    search:SetPoint("LEFT", order, "RIGHT", 12, 0)
+    search:SetPoint("LEFT", order, "RIGHT", 16, 0)
 
     local priceTime = Widgets.text(page, "GameFontDisableSmall")
     priceTime:SetPoint("TOPLEFT", 8, -66)

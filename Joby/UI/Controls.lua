@@ -27,6 +27,10 @@ function Controls.professionBar(parent, app)
                 button:SetPoint("LEFT", (index - 1) * 32, 0)
                 button.icon = button:CreateTexture(nil, "ARTWORK")
                 button.icon:SetAllPoints()
+                local slot = button:CreateTexture(nil, "ARTWORK", nil, 1)
+                slot:SetTexture("Interface\\Buttons\\UI-Quickslot2")
+                slot:SetSize(48, 48)
+                slot:SetPoint("CENTER")
                 button.glow = button:CreateTexture(nil, "OVERLAY")
                 button.glow:SetAllPoints()
                 button.glow:SetTexture("Interface\\Buttons\\CheckButtonHilight")
@@ -60,25 +64,23 @@ function Controls.professionBar(parent, app)
     return bar
 end
 
--- Button that opens a game style menu to pick one of several options.
+-- The game's own dropdown, to pick one of several options.
 function Controls.choice(parent, width, options, onChange)
     local current = options[1]
-    local button
-    button = Widgets.button(parent, current.text, width, function(self)
-        MenuUtil.CreateContextMenu(self, function(_, menu)
-            for _, option in ipairs(options) do
-                menu:CreateButton(option.text, function()
-                    current = option
-                    button:SetText(option.text)
-                    onChange()
-                end)
-            end
-        end)
+    local dropdown = Widgets.dropdown(parent, width, function(_, menu)
+        for _, option in ipairs(options) do
+            menu:CreateRadio(option.text, function()
+                return current == option
+            end, function()
+                current = option
+                onChange()
+            end)
+        end
     end)
-    function button.value()
+    function dropdown.value()
         return current.key
     end
-    return button
+    return dropdown
 end
 
 -- Lower case for plain and accented capitals. string.lower follows the system locale
