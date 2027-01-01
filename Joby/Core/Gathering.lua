@@ -1,6 +1,7 @@
 local _, ns = ...
 
 local Catalog = ns.Catalog
+local GATHER_KIND = ns.Professions.GATHER_KIND
 
 -- Where the player has gathered. Pure: spots[uiMap] = { { o = node, x, y (tenths of %), n = times, i = item } }.
 local Gathering = {}
@@ -10,7 +11,7 @@ ns.Gathering = Gathering
 local MERGE = 10
 
 local KINDS = {}
-for _, kind in pairs(Catalog.GATHER_KIND) do
+for _, kind in pairs(GATHER_KIND) do
     KINDS[kind] = true
 end
 
@@ -55,7 +56,7 @@ end
 -- The spots of one gathering profession; `name` narrows them to one resource.
 -- Returns { { map, x, y (percentages), name, key, required, item, times } } by map and age.
 function Gathering.find(catalog, spots, skill, name)
-    local kind, objects, found, maps = Catalog.GATHER_KIND[skill], catalog:section("objects"), {}, {}
+    local kind, objects, found, maps = GATHER_KIND[skill], catalog:section("objects"), {}, {}
     for uiMap in pairs(spots) do
         maps[#maps + 1] = uiMap
     end

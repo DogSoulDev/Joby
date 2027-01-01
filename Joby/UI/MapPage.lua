@@ -343,7 +343,7 @@ function MapPage.create(parent, app, catalog)
             if mode == "spots" then
                 byMap, order = spotPins(found, profession, app.settings.hideGrey)
                 own = byMap
-                empty = ns.Catalog.GATHER_KIND[skill] and L.NO_SPOTS or L.NO_SPOTS_PROFESSION
+                empty = ns.Professions.GATHER_KIND[skill] and L.NO_SPOTS or L.NO_SPOTS_PROFESSION
                 -- Entering the view goes to where there is something to see.
                 if jump then
                     jump = false

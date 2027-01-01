@@ -5,15 +5,12 @@ local Catalog = {}
 Catalog.__index = Catalog
 ns.Catalog = Catalog
 
-local GATHER_KIND = { [182] = "h", [186] = "m", [356] = "f" }
-local SKINNING = 393
-Catalog.GATHER_KIND = GATHER_KIND
+local Professions = ns.Professions
+local GATHER_KIND, SKINNING, BOOK_SKILL = Professions.GATHER_KIND, Professions.SKINNING, Professions.BOOK_SKILL
 local WORLD_DROP_SOURCES = 5
 local WORLD_DROP_CHANCE = 3
 local WORLD_DROP_EXAMPLES = 3
 local WEAPON, ARMOR, RECIPE_CLASS = 2, 4, 9
--- Subclass of a recipe item -> profession, for recipes nothing is known about yet.
-local BOOK_SKILL = { 165, 197, 202, 164, 185, 171, 129, 333, 356 }
 
 function Catalog.new(data)
     return setmetatable({ data = data, cache = {} }, Catalog)

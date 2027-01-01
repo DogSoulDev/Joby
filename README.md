@@ -239,6 +239,15 @@ Rules go in `Core` with a test; `UI` only decides how they look, what a click do
 and asks `Adapters` about the game. The tests fail if a layer breaks this. Sizes and offsets that
 hold text go through `Widgets.responsive`, so they follow the text size option.
 
+### Extending
+
+| To add | Change |
+|---|---|
+| A profession | Its traits in `Core/Professions.lua`, its `SKILL_<id>` name in every locale and its id in `SKILLS` of `tools/build_data.py`. |
+| A tab | A page in `UI`, listed in `Joby.toc`, created in `UI/Pages.lua` and declared in `TABS` of `UI/Window.lua`. Saved tab names are validated in `Core/Config.lua`. |
+| A text | The same key in every file of `Locales`. The tests fail otherwise. |
+| A language | Beyond its locale file: the language checks in `Core/Config.lua`, `Core/Data.lua`, `Adapters/Game.lua` and `UI/Window.lua`, and its data names in `tools/build_data.py`. Only English and Spanish are wired today. |
+
 ## Development
 
 Tests run on Lua 5.1 through [lupa](https://pypi.org/project/lupa/) (`pip install lupa`):

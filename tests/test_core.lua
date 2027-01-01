@@ -293,6 +293,7 @@ for line in io.lines("Joby/Joby.toc") do
         local code = file:read("*a")
         file:close()
         for _, forbidden in ipairs(RULES[layer]) do
+            assert(not code:find(forbidden), path .. " must not use " .. forbidden)
         end
     end
 end

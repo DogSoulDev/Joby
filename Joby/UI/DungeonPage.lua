@@ -289,7 +289,7 @@ function DungeonPage.create(parent, app, catalog)
     local function gatheringRows(own, dungeon)
         local rows, kinds = {}, {}
         for skill in pairs(own.skills) do
-            kinds[ns.Catalog.GATHER_KIND[skill] or ""] = true
+            kinds[ns.Professions.GATHER_KIND[skill] or ""] = true
         end
         for _, objectId in ipairs(dungeon.g or {}) do
             local object = catalog:entity("o" .. objectId)

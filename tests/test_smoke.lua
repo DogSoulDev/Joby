@@ -803,6 +803,29 @@ openTab(1)
 local factions = ns.Data.get("factions")
 assert(factions[1453] == "A" and factions[1454] == "H" and factions[1434] == "C")
 
+-- A new text or language must be complete, and a profession in the data must have a name.
+local function slots(text)
+    local found = {}
+    for slot in text:gmatch("%%[-+#0-9.]*[sdif]") do
+        found[#found + 1] = slot
+    end
+    return table.concat(found, " ")
+end
+for code, texts in pairs(ns.Locales) do
+    for key, text in pairs(ns.Locales.es) do
+        assert(texts[key], code .. " lacks " .. key)
+        assert(slots(texts[key]) == slots(text), code .. " changes the placeholders of " .. key)
+    end
+    for key in pairs(texts) do
+        assert(ns.Locales.es[key], code .. " has a text nobody else has: " .. key)
+    end
+    for _, section in ipairs({ "recipes", "quests" }) do
+        for _, entry in pairs(ns.Data.get(section)) do
+            assert(not entry.s or texts["SKILL_" .. entry.s], code .. " lacks the name of skill " .. tostring(entry.s))
+        end
+    end
+end
+
 -- Another language asks for a reload and is saved by the same secure click.
 assert(ns.language == (SMOKE_LOCALE and "en" or "es"), "the game's language is the default")
 local current, other = L.LANGUAGE_ES, L.LANGUAGE_EN

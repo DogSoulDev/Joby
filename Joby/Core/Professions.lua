@@ -6,6 +6,19 @@ ns.Professions = Professions
 local MAX_SKILL = 1000
 local MAX_NAME_BYTES = 80
 
+-- What sets a profession apart, by skill line. Adding one starts here.
+local SKINNING = 393
+Professions.SKINNING = SKINNING
+-- Kind of resource each profession picks up in the world: herbs, mines and fishing pools.
+Professions.GATHER_KIND = { [182] = "h", [186] = "m", [356] = "f" }
+-- Subclass of a recipe item -> profession, for recipes nothing is known about yet.
+Professions.BOOK_SKILL = { 165, 197, 202, 164, 185, 171, 129, 333, 356 }
+
+-- Skinning gathers too, but from creatures instead of places.
+function Professions.gathers(skillLine)
+    return skillLine == SKINNING or Professions.GATHER_KIND[skillLine] ~= nil
+end
+
 local function skill(value)
     if type(value) ~= "number" or value ~= value then
         return 0

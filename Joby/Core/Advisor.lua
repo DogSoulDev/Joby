@@ -8,7 +8,6 @@ ns.Advisor = Advisor
 
 Advisor.RANK_CAP = 75
 
-local GATHERING = { [182] = true, [186] = true, [356] = true, [393] = true }
 local NO_COST = 1e9
 
 -- The rank a profession can be raised to right now, if any.
@@ -58,7 +57,7 @@ function Advisor.actions(catalog, character, profession)
             end
         end
     end
-    if GATHERING[skill] then
+    if ns.Professions.gathers(skill) then
         actions[#actions + 1] = { kind = "gather" }
     end
     return actions
