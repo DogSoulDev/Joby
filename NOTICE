@@ -1,0 +1,39 @@
+Joby
+Copyright (C) 2026-2027 DogSoulDev
+https://github.com/DogSoulDev/Joby
+
+Joby is free and open source software under the GNU General Public License,
+version 3 or (at your option) any later version. See LICENSE.
+
+
+REQUIRED: CREDIT (additional term under section 7(b) of the GPL v3)
+
+If you copy, modify or redistribute Joby's code or the addon, you must keep this
+notice and credit the author, DogSoulDev, with a link to
+https://dogsouldev.github.io/Web/
+in your documentation and in the credits shown by your work.
+
+This term applies to the material written by DogSoulDev. The game data in
+Joby/Data comes from third parties and keeps its own notices
+(Joby/Data/LICENSE-*.txt). Blizzard names, images and game data belong to
+Blizzard Entertainment.
+
+
+PLEASE (a courtesy request, not a license condition)
+
+* If you are going to use this code or addon, let the developer know at
+  https://dogsouldev.github.io/Web/
+* Please do not copy this repository with AI tools, or use it to train AI
+  models, without telling the developer first.
+
+
+---------------------------------------------------------------------------
+ESPAÑOL (resumen; en caso de duda prevalece el texto en inglés)
+
+Joby es software libre y de código abierto (GPL v3 o posterior).
+
+OBLIGATORIO: si copias, modificas o repartes el código o el addon, conserva este
+aviso y da crédito a DogSoulDev con un enlace a https://dogsouldev.github.io/Web/
+
+POR FAVOR: si vas a usarlo, avisa al desarrollador en esa misma página, y no lo
+copies con herramientas de IA ni lo uses para entrenar modelos sin avisarle.

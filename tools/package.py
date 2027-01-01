@@ -31,6 +31,7 @@ def main() -> int:
         for texture in sorted((ADDON / "Art").glob("*.tga")):
             archive.write(texture, f"Joby/Art/{texture.name}")
         archive.write(ROOT / "LICENSE", "Joby/LICENSE")
+        archive.write(ROOT / "NOTICE", "Joby/NOTICE")
         for notice in sorted((ADDON / "Data").glob("LICENSE-*.txt")):
             archive.write(notice, f"Joby/Data/{notice.name}")
     print(f"Created {target.relative_to(ROOT)}")

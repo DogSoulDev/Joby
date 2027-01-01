@@ -252,4 +252,4 @@ Addons have no internet access: new data reaches players only through a new rele
 
 ## 13. License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE). Blizzard names, images, and game data belong to Blizzard Entertainment. Joby is not affiliated with Blizzard.
+GPL-3.0-or-later. See [LICENSE](LICENSE). Under section 7(b), redistributions and modified versions must keep the [NOTICE](NOTICE) and credit DogSoulDev with a link to <https://dogsouldev.github.io/Web/>. Notifying the developer is requested as a courtesy. Blizzard names, images, and game data belong to Blizzard Entertainment. Joby is not affiliated with Blizzard.

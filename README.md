@@ -78,6 +78,10 @@ Un addon que te dice **qué fabricar, dónde conseguirlo, cuánto cuesta y quié
 - Los tratos son entre jugadores. En la máxima medida que permita la ley, ni Joby ni su creador responden de estafas, pérdidas, sanciones o conductas de terceros.
 - Para actualizar, vuelve a instalar la última versión.
 
+## 🤝 Usar el código
+
+Joby es **open source** (GPL v3). Si usas el código o el addon, **debes dar crédito** a [DogSoulDev](https://dogsouldev.github.io/Web/). Por ética, te pedimos además que [le avises](https://dogsouldev.github.io/Web/), y que no lo copies con IA sin decírselo. Detalles en [NOTICE](NOTICE).
+
 <br><br><br>
 
 ---
@@ -124,6 +128,10 @@ An addon that tells you **what to craft, where to get it, what it costs and who 
 - The data may contain errors, and the chat detector may miss some slang.
 - Deals are between players. To the fullest extent permitted by law, neither Joby nor its author is liable for scams, losses, penalties or the conduct of others.
 - To update, install the latest release again.
+
+## 🤝 Using the code
+
+Joby is **open source** (GPL v3). If you use the code or the addon, you **must credit** [DogSoulDev](https://dogsouldev.github.io/Web/). As a courtesy, please [let the developer know](https://dogsouldev.github.io/Web/), and do not copy it with AI tools without saying so. Details in [NOTICE](NOTICE).
 
 <br>
 
