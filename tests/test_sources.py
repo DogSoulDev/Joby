@@ -41,6 +41,11 @@ from types import SimpleNamespace  # noqa: E402
 
 import build_data  # noqa: E402
 import camp  # noqa: E402
+import official  # noqa: E402
+
+# Race masks of the two Faction Banner recipes, and unrestricted ones.
+assert official.horde_only(1309324210) and not official.horde_only(-1321907123)
+assert not official.horde_only(0) and not official.horde_only(-1)
 
 # Camp effects: values, durations, plurals, level brackets and the shared cooldown sentence.
 assert camp.render("Da $s1 p. durante $7d. Comparte $8d de reutilización.", 5, {5: {0: -4}},

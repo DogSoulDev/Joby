@@ -14,6 +14,11 @@ FINDER_MAPS = {"Stormwind Stockades": 34, "Sunken Temple": 109, "Zul'Farak": 209
                "Dire Maul - West": 429, "Dire Maul - North": 429, "Hall of Thanes": 3065}
 
 
+def horde_only(race_mask):
+    """0 and -1 mean any race; 77 holds the bits of the four Alliance ones."""
+    return race_mask not in (0, -1) and not race_mask & 77
+
+
 def _rows(folder, table):
     with open(folder / (table + ".csv"), encoding="utf-8-sig", newline="") as stream:
         yield from csv.DictReader(stream)
@@ -26,7 +31,7 @@ class Official:
         self.build = folder.name
         self.recipes, self.teaches, self.items, self.ranks = {}, {}, {}, {}
         for row in _rows(folder, "SkillLineAbility"):
-            if int(row["SkillLine"]) in skills:
+            if int(row["SkillLine"]) in skills and not horde_only(int(row["RaceMasks_0"])):
                 self.recipes[int(row["Spell"])] = {
                     "s": int(row["SkillLine"]), "l": int(row["MinSkillLineRank"]),
                     "y": int(row["TrivialSkillLineRankLow"]), "r": int(row["TrivialSkillLineRankHigh"]),

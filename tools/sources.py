@@ -15,7 +15,7 @@ WAGO_TABLE = "https://wago.tools/db2/{table}/csv?build={build}&locale={locale}&u
 PRODUCT = "wowf"
 TABLES = {
     "SkillLineAbility": ("Spell", "SkillLine", "MinSkillLineRank", "TrivialSkillLineRankLow",
-                         "TrivialSkillLineRankHigh", "AcquireMethod"),
+                         "TrivialSkillLineRankHigh", "AcquireMethod", "RaceMasks_0"),
     "SpellReagents": ("SpellID", "Reagent_0", "ReagentCount_0"),
     "SpellEffect": ("SpellID", "Effect", "EffectItemType", "EffectBasePointsF", "EffectTriggerSpell"),
     "SpellName": ("ID", "Name_lang"),
