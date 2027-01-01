@@ -83,10 +83,14 @@ FOREVER_FISHING = {251524: [1433]}
 BONUS_FINDS = (249274, 249391, 249399, 249424, 249425, 249426, 249427, 249428, 249429)
 HOW = {**{item_id: "BONUS" for item_id in BONUS_FINDS},
        15409: "SALT", 15410: "ONYXIA", 248822: "LOTUS", 274030: "ESSENCE",
-       273295: "STEAKS", 251524: "WHIMSYFIN", 266138: "UNKNOWN", 266141: "UNKNOWN"}
+       273295: "STEAKS", 251524: "WHIMSYFIN"}
 # Herb seeds, by tier: a bonus from herb nodes that no recipe consumes.
 SEEDS = (268415, 268416, 268417, 268418)
 HOW.update(dict.fromkeys(SEEDS, "SEED"))
+# The Seed Hybridizer no longer takes the highest tier (hotfix of 19 November 2026).
+HOW[268418] = "SEED_SCARCE"
+# Boss drops only Wowhead has: {item: (npc, chance %)}.
+BOSS_FINDS = {266138: (247207, 0.08), 266141: (261809, 0.08)}
 # Nodes the database leaves in English, and the herb that names them.
 NODE_HERBS = {657410: 248821, 657411: 248823}
 
@@ -814,10 +818,11 @@ class Builder:
                 # Recipes the journal leaves out but this boss is known to drop.
                 unlisted = sorted(item_id for item_id, chances in recipe_drops.items() if item_id not in pool
                                   and max(chances.get(npc, 0) for npc in npc_ids or [0]) >= MIN_TRASH_CHANCE)
-                for item_id in pool + unlisted:
+                extra = {item_id: chance for item_id, (npc, chance) in BOSS_FINDS.items() if npc in npc_ids}
+                for item_id in pool + unlisted + list(extra):
                     if self.relevant(item_id, wanted):
                         known = drops.get(item_id) or self.chances("drop", item_id)
-                        chance = max([known.get(npc, 0) for npc in npc_ids] or [0])
+                        chance = extra.get(item_id) or max([known.get(npc, 0) for npc in npc_ids] or [0])
                         row = self.db.row("item", item_id)
                         # A zero is a drop nobody has seen: worth listing only for a recipe.
                         if (chance > 0 or row is not None and row[5] == RECIPE_CLASS) and self.item(item_id):

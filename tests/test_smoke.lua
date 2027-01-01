@@ -911,7 +911,12 @@ for id = 268415, 268418 do
     for _, material in ipairs(catalog:materials(182)) do
         listed = listed or material == id
     end
-    assert(listed and seedSources[1].note == "SEED" and seedSources[2].kind == "node", id)
+    local note = id == 268418 and "SEED_SCARCE" or "SEED"
+    assert(listed and seedSources[1].note == note and seedSources[2].kind == "node", id)
+end
+for id, boss in pairs({ [266138] = "c247207", [266141] = "c261809" }) do
+    local found = catalog:itemSources(id)[1]
+    assert(found.kind == "dungeon" and found.key == boss and found.chance < 1, id)
 end
 
 -- Open water fish belong to Fishing and lead to their zones, which have no single point.

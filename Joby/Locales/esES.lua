@@ -132,8 +132,8 @@ local L = {
     HOW_SET = "Aisarra Praderanoche (Monte Hyjal) lo cambia por Esencias maleables de la Naturaleza o por un Sello de fabricación de armaduras. Exige reputación con los Guardianes de Hyjal y, para las perneras, la misión «Consejo de amigo».",
     HOW_STEAKS = "Usa el Cuchillo de chef sobre Calamar de invierno crudo o Lubina cruda (según guías de jugadores).",
     HOW_WHIMSYFIN = "Se pesca en los bancos de Montañas Crestagrana: cerca de 60.8, 69.9 y 74.4, 62.4.",
-    HOW_UNKNOWN = "Nadie ha publicado todavía de dónde sale.",
-    HOW_SEED = "Extra poco frecuente al recolectar hierbas. En un campamento, plántalas en un Invernadero (Herboristería 140, plano de Sombradiente) o combínalas en un Hibridador de semillas (300); según jugadores, combinar puede fallar.",
+    HOW_SEED = "Extra poco frecuente al recolectar hierbas. En un campamento, plántalas en un Invernadero (Herboristería 140, plano de Sombradiente) o combínalas en un Hibridador de semillas (300); combinar puede fallar.",
+    HOW_SEED_SCARCE = "Extra poco frecuente al recolectar hierbas. En un campamento, plántalas en un Invernadero (Herboristería 140, plano de Sombradiente). El Hibridador de semillas ya no las admite.",
     QUEST_REQUIREMENT = "Nivel %d · Habilidad %d",
 
     SOURCE_TRAINER = "Instructor",

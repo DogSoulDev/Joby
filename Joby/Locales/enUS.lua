@@ -132,8 +132,8 @@ ns.Locales.en = {
     HOW_SET = "Aisarra Nightmeadow (Mount Hyjal) trades it for Malleable Essences of Nature or a Seal of Armorcrafting. Needs reputation with the Guardians of Hyjal and, for leg pieces, the quest \"Friendly Advice\".",
     HOW_STEAKS = "Use the Chef's Knife on Raw Winter Squid or Raw Summer Bass (reported by player guides).",
     HOW_WHIMSYFIN = "Fished from pools in Redridge Mountains: around 60.8, 69.9 and 74.4, 62.4.",
-    HOW_UNKNOWN = "Nobody has published where it comes from yet.",
-    HOW_SEED = "A rare bonus from gathering herbs. At a camp, plant them in a Greenhouse (Herbalism 140, blueprint from Shadetooth) or combine them in a Seed Hybridizer (300); players report that combining can fail.",
+    HOW_SEED = "A rare bonus from gathering herbs. At a camp, plant them in a Greenhouse (Herbalism 140, blueprint from Shadetooth) or combine them in a Seed Hybridizer (300); combining can fail.",
+    HOW_SEED_SCARCE = "A rare bonus from gathering herbs. At a camp, plant them in a Greenhouse (Herbalism 140, blueprint from Shadetooth). The Seed Hybridizer no longer takes them.",
     QUEST_REQUIREMENT = "Level %d · Skill %d",
 
     SOURCE_TRAINER = "Trainer",
