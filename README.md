@@ -53,7 +53,7 @@ fabrica.
 
 Lo que te queda por hacer, de un vistazo: la portada de Joby y, debajo, una tarjeta por profesión
 (en una, dos o tres columnas según el ancho). La barra de la profesión abre sus recetas, debajo hay
-atajos a **Recetas**, **Subir** y **Mapa**, y después lo que toca hacer: el
+atajos a **Rangos**, **Recetas** y **Mapa**, y después lo que toca hacer: el
 siguiente rango, las recetas que **ya puedes aprender** en un instructor, la ventana de
 la profesión que falta por abrir o dónde recolectar. También resume tu lista de la compra.
 
@@ -64,7 +64,7 @@ profesiones se usa y cuánto pide tu lista de la compra. Se puede desactivar en 
 
 ### Profesiones
 
-Arriba se elige la profesión y, a la derecha, las subpestañas **Subir**, **Recetas** y **Mi lista**.
+Arriba se elige la profesión y, a la derecha, las subpestañas **Rangos**, **Recetas** y **Mi lista**.
 
 #### Recetas
 
@@ -73,7 +73,7 @@ favoritas, con dónde conseguirlas (instructor, vendedor, misión, botín o suba
 ve lo que fabrica, cada material con su imagen, cuántos tienes y cuál es la forma más barata de
 conseguirlo, y las cuentas: coste, precio de venta, beneficio y si compensa.
 
-- Ordena por nivel, ganar oro, ahorrar o subir habilidad. El color de «Nivel necesario» indica si la
+- Ordena por habilidad, ganar oro, ahorrar o subir habilidad. El color de «Requiere habilidad» indica si la
   receta aún sube habilidad (naranja, amarillo, verde o gris).
 - **«Añadir a la lista»** monta tu **lista de la compra**: la subpestaña «Mi lista» suma todos los materiales,
   cuántos tienes y cuánto cuesta lo que falta.
@@ -84,7 +84,7 @@ conseguirlo, y las cuentas: coste, precio de venta, beneficio y si compensa.
 
 Joby nunca compra, puja ni publica nada: solo lee.
 
-#### Subir
+#### Rangos
 
 Solo lo necesario para aprender y subir cada profesión. Cada rango sube el máximo en 75 puntos
 (75, 150, 225 y 300) y Joby selecciona el siguiente que te toca.
@@ -93,7 +93,7 @@ Solo lo necesario para aprender y subir cada profesión. Cada rango sube el máx
 - Muestra los instructores de la Alianza, el libro o la misión, según el rango.
 - Al pulsar un instructor, el mapa enseña dónde está.
 
-![Vista Subir](assets/screenshots/aprender.png)
+![Vista Rangos](assets/screenshots/aprender.png)
 
 ### Mapa
 

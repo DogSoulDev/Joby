@@ -158,6 +158,9 @@ local methods = {
         end
         MenuUtil.CreateContextMenu(self, generator)
     end,
+    GenerateMenu = function(self)
+        MenuUtil.CreateContextMenu(self, self.generator)
+    end,
     OverrideText = function(self, text)
         self.text = text
     end,
@@ -645,6 +648,11 @@ press(L.VIEW_RECIPES)
 openTab(1)
 press(L.CARD_MAP)
 assert(JobyDB.tab == "map", "a card shortcut opens the map")
+choose(L.MATERIALS, L.TRAINERS)
+openTab(1)
+press(L.CARD_MAP)
+-- The dropdown only reads «Materiales» again if the shortcut put it back.
+choose(L.MATERIALS, L.MATERIALS)
 GetMouseFoci = function() return { UIParent } end
 window:Fire("OnEvent", "GLOBAL_MOUSE_UP", "RightButton")
 assert(JobyDB.tab == "map", "a right click on something covering the window is not for Joby")
@@ -907,7 +915,7 @@ assert(fished, "open water fish are listed under Fishing")
 local water = ns.Format.source(catalog, catalog:itemSources(bass)[1])
 assert(water.location.map and not water.location.x and water.text:find(catalog:mapName(water.location.map), 1, true))
 openTab(3)
-choose(L.PROFESSION_QUESTS, L.MATERIALS)
+menuButtons[L.MATERIALS]()
 -- The search only finds what the player's professions use: the bass needs Fishing.
 search(catalog:item(bass).n)
 assert(not pcall(row, catalog:item(bass).n), "another profession's material is not listed")

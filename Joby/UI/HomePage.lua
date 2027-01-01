@@ -66,8 +66,8 @@ end
 
 -- The places a profession leads to, always in the same order under its bar.
 local SHORTCUTS = {
-    { text = "VIEW_RECIPES", run = function(app, skill) app:showProfession(skill, "recipes") end },
     { text = "VIEW_LEARN", run = function(app, skill) app:showProfession(skill, "learn") end },
+    { text = "VIEW_RECIPES", run = function(app, skill) app:showProfession(skill, "recipes") end },
     { text = "CARD_MAP", run = function(app, skill) app:showGathering(skill) end },
 }
 local SHORTCUT_HEIGHT = 20

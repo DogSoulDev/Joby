@@ -210,7 +210,9 @@ function MapPage.create(parent, app, catalog)
     local function open(new)
         if new.overview then
             target, focus, byMap, order = nil, nil, {}, {}
-            jump = mode == "spots"
+            -- Coming from the home page always shows the materials, whatever was open last.
+            mode, jump = "materials", false
+            modes.select(mode)
             return
         end
         target, focus = new, nil
