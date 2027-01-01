@@ -75,16 +75,24 @@ Arriba se elige la profesión y, a la derecha, las subpestañas **Rangos**, **Re
 
 #### Guía
 
-La ruta de 1 a 300 desde tu habilidad actual, por tramos: qué receta fabricar, cuántas veces, sus
-materiales y el coste aproximado. **«Añadir este tramo a la lista»** suma a tu lista de la compra las
-fabricaciones del rango actual (pulsarlo dos veces no las duplica).
+Qué te conviene hacer **ahora** con la profesión elegida, y después el camino completo.
 
-- Elige la receta más barata por punto de habilidad entre las que conoces, enseña un instructor o
-  vende un vendedor. Quedan fuera las de espera (cooldown) y las que solo se venden en festivales.
-- Las fabricaciones de recetas amarillas o verdes son una **estimación**: el punto no es seguro.
-- Sin precios de subasta, el coste se calcula a partir del precio de vendedor y se marca como
-  aproximado.
-- La recolección no usa recetas: la guía te lleva al mapa.
+- **Actualizar precios de subasta:** la primera fila lee la casa de subastas (tiene que estar
+  abierta). Sin precios, Joby no puede decir qué te deja más oro.
+- **Mi consejo para ahora:** para los próximos puntos, la receta que más te conviene según la subasta,
+  la que menos cuesta y una que ya sabes (solo aparecen las que sean distintas), con lo que gastas,
+  lo que recuperas al vender y sus materiales.
+- **Dónde recolectar ahora** (minería, herboristería, desuello y pesca): dónde ir para subir, qué se
+  paga mejor y lo siguiente que desbloqueas, con las zonas más ricas. Las zonas peligrosas para tu
+  nivel van al final y en rojo. Las zonas salen de bases de datos y guías de la comunidad; no están
+  comprobadas en el juego.
+- **La ruta hasta 300:** por tramos, qué receta fabricar, cuántas veces, sus materiales y el coste
+  aproximado. **«Añadir este tramo a la lista»** suma las fabricaciones del rango actual a tu lista de
+  la compra (pulsarlo dos veces no las duplica).
+- Las recetas se eligen entre las que conoces, enseña un instructor o vende un vendedor. Quedan fuera
+  las de espera (cooldown) y las que solo se venden en festivales.
+- Las fabricaciones de recetas amarillas o verdes son una **estimación**: el punto no es seguro. Sin
+  precios de subasta el coste sale del precio de vendedor y se marca como aproximado.
 
 #### Recetas
 
@@ -173,8 +181,8 @@ profesiones** (si todavía no tienes ninguna, se muestra todo).
 
 ### Acampada
 
-Los objetos de campamento que fabrican las profesiones, las tuyas primero: qué ventaja dan a tu
-nivel, cuántas hogueras ocupan, sus materiales y cómo conseguir la receta.
+Los objetos de campamento que fabrican **tus** profesiones: qué ventaja dan a tu nivel, cuántas
+hogueras ocupan, sus materiales y cómo conseguir la receta.
 
 ### Gracias
 
@@ -286,7 +294,7 @@ collector such as OneForAll. If you hide that button, recover Joby from `Esc > O
 
 | Folder | Content |
 |---|---|
-| `Joby/Core` | Pure Lua: state, validation, layout, catalogue, pricing, shopping list, what to do next (`Advisor`), leveling route (`Guide`), camp objects (`Camp`), dungeon loot (`Dungeons`) and gathering spots (`Gathering`). |
+| `Joby/Core` | Pure Lua: state, validation, layout, catalogue, pricing, shopping list, what to do next (`Advisor`), leveling route (`Guide`), where to gather (`Routes`), camp objects (`Camp`), dungeon loot (`Dungeons`) and gathering spots (`Gathering`). |
 | `Joby/Data` | Generated game data, built into tables only when first read. |
 | `Joby/Adapters` | The only place that reads the game API. Knows nothing about the interface. |
 | `Joby/UI` | Frames built from Blizzard templates and textures (referenced, never redistributed). |

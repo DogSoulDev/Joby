@@ -97,11 +97,7 @@ function CampPage.create(parent, app, catalog)
 
         local entries = {}
         for _, group in ipairs(groups) do
-            local title = L["SKILL_" .. group.skill]
-            entries[#entries + 1] = {
-                text = group.mine and Format.color("ff20ff20", title .. " · " .. L.CAMP_MINE) or title,
-                header = true,
-            }
+            entries[#entries + 1] = { text = L["SKILL_" .. group.skill], header = true }
             for _, object in ipairs(group.objects) do
                 local id, recipe = object.id, object.recipe
                 entries[#entries + 1] = {
@@ -123,8 +119,9 @@ function CampPage.create(parent, app, catalog)
 
         local cooldown = catalog:section("meta").campCooldown
         status:SetText(L.CAMP_HELP .. (cooldown and (" " .. L.CAMP_COOLDOWN:format(cooldown)) or ""))
-        list:set(entries, L.NOTHING_FOUND, true)
-        detail:set(detailEntries(byId[selected]), L.NOTHING_FOUND, selected == shownDetail)
+        local empty = #app.professions == 0 and L.PROFESSIONS_EMPTY or L.NOTHING_FOUND
+        list:set(entries, empty, true)
+        detail:set(detailEntries(byId[selected]), empty, selected == shownDetail)
         shownDetail = selected
     end
 

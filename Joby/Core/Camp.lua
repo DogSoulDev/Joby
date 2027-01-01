@@ -25,40 +25,23 @@ local function byLevelThenName(a, b)
     return a.recipe.n < b.recipe.n
 end
 
--- One group per profession, the character's own first: { skill, mine, objects = {{id, recipe, camp}} }.
+-- One group per profession of the character, in its order: { skill, objects = {{id, recipe, camp}} }.
 function Camp.groups(catalog, professions)
-    local groups, bySkill = {}, {}
-    local function group(skill, mine)
-        if not bySkill[skill] then
-            bySkill[skill] = { skill = skill, mine = mine, objects = {} }
-            groups[#groups + 1] = bySkill[skill]
-        end
-        return bySkill[skill]
-    end
+    local objects = {}
     for id, camp in pairs(catalog:section("camps")) do
         local recipe = catalog:recipe(id)
         if recipe then
-            table.insert(group(recipe.s, false).objects, { id = id, recipe = recipe, camp = camp })
+            objects[recipe.s] = objects[recipe.s] or {}
+            table.insert(objects[recipe.s], { id = id, recipe = recipe, camp = camp })
         end
     end
-    local order = {}
-    for index, profession in ipairs(professions) do
-        local own = profession.skillLine and bySkill[profession.skillLine]
-        if own then
-            own.mine, order[own.skill] = true, index
+    local groups = {}
+    for _, profession in ipairs(professions) do
+        local list = objects[profession.skillLine]
+        if list then
+            table.sort(list, byLevelThenName)
+            groups[#groups + 1] = { skill = profession.skillLine, objects = list }
         end
     end
-    for _, entry in ipairs(groups) do
-        table.sort(entry.objects, byLevelThenName)
-    end
-    table.sort(groups, function(a, b)
-        if a.mine ~= b.mine then
-            return a.mine
-        end
-        if a.mine then
-            return order[a.skill] < order[b.skill]
-        end
-        return a.skill < b.skill
-    end)
     return groups
 end

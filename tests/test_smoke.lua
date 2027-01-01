@@ -764,9 +764,9 @@ for id in pairs(JobyCharDB.list) do
     JobyCharDB.list[id] = nil
 end
 
--- Camping: the objects of every profession, with the effect and what they take.
+-- Camping: the objects of the character's professions, with the effect and what they take.
 openTab(5)
-row(L.CAMP_MINE)
+row(L.SKILL_197)
 row(L.CAMP_EFFECT)
 row(L.LIST_ADD):Fire("OnClick")
 assert(next(JobyCharDB.list), "a camp object goes to the shopping list")

@@ -42,6 +42,13 @@ from types import SimpleNamespace  # noqa: E402
 import build_data  # noqa: E402
 import camp  # noqa: E402
 import official  # noqa: E402
+import routes  # noqa: E402
+
+# Gathering routes: richest zones first, closed ones left out, skinning by creature level.
+assert routes.best_zones({1: 3, 2: 9, 3: 9, 4: 50}, closed={4}) == [2, 9, 3, 9, 1, 3]
+levels, medians = routes.skinning([(10, 7, {1: 3}), (10, 8, {1: 1, 2: 1}), (30, 9, {1: 9, 4: 2})], closed={4})
+assert levels == {10: {"i": 7, "z": [1, 4, 2, 1]}, 30: {"i": 9, "z": [1, 9]}}
+assert medians == {1: 30, 2: 10}
 
 # Race masks of the two Faction Banner recipes, and unrestricted ones.
 assert official.horde_only(1309324210) and not official.horde_only(-1321907123)

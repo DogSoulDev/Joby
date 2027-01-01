@@ -26,6 +26,7 @@ import camp  # noqa: E402
 import sources  # noqa: E402
 from classic import Classic  # noqa: E402
 from official import Official  # noqa: E402
+from routes import best_zones, skinning  # noqa: E402
 
 CACHE = ROOT / ".tools" / "data"
 OUTPUT = ROOT / "Joby" / "Data"
@@ -59,6 +60,11 @@ MINIMUMS = {"recipes": 1500, "items": 2000, "npcs": 1000, "objects": 50, "maps":
 CAMP_REST_SPELL, CAMP_COOLDOWN_SPELL = 1229739, 1308027
 # Winter Veil vendors in Smokywood Pastures.
 SEASONAL_VENDORS = {13433, 13435}
+# Item class and subclasses of what is gathered: ore and stone, herbs, leather.
+TRADE_GOODS, LEATHER = 7, 6
+NODE_GOODS = {"m": 7, "h": 9}
+# Alterac Valley, Warsong Gulch and Arathi Basin are no place to gather in.
+BATTLEGROUNDS = {1459, 1460, 1461}
 RECIPE_CLASS = 9
 # What counts as a catch among everything classic fishing gives: fish, quest fish and
 # bloated fish, leaving out potions, weapons and trophies.
@@ -605,6 +611,60 @@ class Builder:
                 break
         return camps
 
+    def spawns(self, key):
+        """{zone: how many places} of a creature or object."""
+        found = {}
+        for ui_map, flat in (self.db.row("spz", key) or {}).items():
+            points = pairs_of(flat)
+            if points and self.map_name(ui_map):
+                found[ui_map] = len(points)
+        return found
+
+    def build_routes(self):
+        """Zones of every herb and vein ("h", "m") and of skinnable beasts by level ("s")."""
+        closed = BATTLEGROUNDS | {ui_map for ui_map, side in self.official.zone_factions.items() if side == "H"}
+        harvest = {}
+        for item_id, nodes in self.gathered.items():
+            client = self.official.items.get(item_id)
+            if client is None or client["c"] != TRADE_GOODS or item_id not in self.items:
+                continue
+            for node_id in nodes:
+                node = self.db.row("gnode", node_id)
+                if node is not None and client["sc"] == NODE_GOODS.get(node.k):
+                    harvest[node_id] = min(item_id, harvest.get(node_id, item_id))
+        result = {}
+        for kind in NODE_GOODS:
+            byname = {}
+            for node_id in sorted(harvest):
+                node = self.db.row("gnode", node_id)
+                if node.k != kind or not node.sk or not self.object(node_id):
+                    continue
+                entry = byname.setdefault(self.objects[node_id]["n"],
+                                          {"n": node_id, "sk": node.sk, "i": harvest[node_id], "z": Counter()})
+                entry["z"].update(self.spawns("o%d" % node_id))
+            found = [dict(entry, z=best_zones(entry["z"], closed)) for entry in byname.values()]
+            result[kind] = sorted((entry for entry in found if entry["z"]),
+                                  key=lambda entry: (entry["sk"], entry["n"]))
+        leathers = {}
+        for item_id in sorted(self.items):
+            client = self.official.items.get(item_id)
+            if client is not None and client["c"] == TRADE_GOODS and client["sc"] == LEATHER:
+                for npc_id, chance in pairs_of(self.db.row("skin", item_id)):
+                    # What the creature gives most often, not its rare hide.
+                    if chance > leathers.get(npc_id, (0, 0))[0]:
+                        leathers[npc_id] = (chance, item_id)
+        creatures = []
+        for npc_id, (_, item_id) in sorted(leathers.items()):
+            row = self.db.row("npc", npc_id)
+            # Elites and rares are not farmed, and neither is what is inside an instance.
+            if row is None or not row[3] or row[5] or self.instance_of("c%d" % npc_id):
+                continue
+            places = self.spawns("c%d" % npc_id)
+            if places:
+                creatures.append(((row[3] + (row[4] or row[3])) // 2, item_id, places))
+        result["s"], result["zl"] = skinning(creatures, closed)
+        return result
+
     def mark_set_vendor(self):
         if not self.friendly_npc(SET_VENDOR):
             return
@@ -946,8 +1006,6 @@ class Builder:
         self.boss_sources(dungeons)
         for entry in self.items.values():
             entry.pop("_done", None)
-        factions = {ui_map: self.official.zone_factions[ui_map] for ui_map in self.maps
-                    if ui_map in self.official.zone_factions}
         camps = self.build_camps()
         for spell in self.official.cooldowns & set(self.recipes):
             self.recipes[spell]["cd"] = 1
@@ -956,11 +1014,14 @@ class Builder:
             vendors = {npc for item in entry.get("i", []) for npc in self.items.get(item, {}).get("v", [])}
             if vendors and vendors <= SEASONAL_VENDORS and not entry.get("t") and not entry.get("a"):
                 entry["ev"] = 1
+        routes = self.build_routes()
+        factions = {ui_map: self.official.zone_factions[ui_map] for ui_map in self.maps
+                    if ui_map in self.official.zone_factions}
         meta = {"build": self.official.build}
         cooldown = self.official.durations.get(CAMP_COOLDOWN_SPELL)
         if cooldown:
             meta["campCooldown"] = camp.duration(cooldown)
-        return {"camps": camps, "recipes": self.recipes, "items": self.items, "npcs": self.npcs, "objects": self.objects,
+        return {"routes": routes, "camps": camps, "recipes": self.recipes, "items": self.items, "npcs": self.npcs, "objects": self.objects,
                 "quests": self.quests, "maps": self.maps, "deRules": dict(enumerate(rules, 1)), "deLoot": loot,
                 "dungeons": dungeons, "ranks": ranks, "factions": factions, "meta": meta}
 

@@ -11,6 +11,7 @@ local ns = support.load({
     "Joby/Core/Gathering.lua",
     "Joby/Core/Camp.lua",
     "Joby/Core/Guide.lua",
+    "Joby/Core/Routes.lua",
     "Joby/Core/App.lua",
 })
 
@@ -628,7 +629,53 @@ assert(ns.Guide.build(book, 197, 90, {}, priced, 91)[1].crafts == 2, "a yellow r
 local guessed = ns.Guide.build(book, 197, 1, {}, function() end, 2)[1]
 assert(guessed.estimated and guessed.cost == 20, "an unpriced reagent is estimated and said so")
 
--- Camp objects: own professions first, and the effect that matches the player's level.
+-- Advice: the best deal at auction first; the cheapest and the known one only when they differ.
+local function advise(rank, known, resale)
+    local parts = {}
+    for _, option in ipairs(ns.Guide.options(book, 197, rank, known, priced, resale)) do
+        parts[#parts + 1] = option.kind .. ":" .. option.id .. ":" .. option.from .. "-" .. option.to
+    end
+    return table.concat(parts, " ")
+end
+local function sells(id) return id == 11 and 1000 or nil end
+assert(advise(1, {}, sells) == "auction:11:1-11 cheap:10:1-11", advise(1, {}, sells))
+assert(advise(70, { [11] = true }, function() end) == "cheap:10:70-75 known:11:70-75",
+    "advice stops at the rank cap and needs prices to speak of gold")
+assert(advise(300, {}, sells) == "")
+
+-- Gathering: what trains, what sells and what comes next, reachable zones first.
+local wilds = {
+    routes = {
+        h = { { n = 1, sk = 1, i = 101, z = { 10, 50, 11, 5 } }, { n = 2, sk = 50, i = 102, z = { 10, 8 } },
+            { n = 3, sk = 100, i = 103, z = { 11, 9 } } },
+        s = { [10] = { i = 201, z = { 10, 4 } }, [12] = { i = 201, z = { 10, 6 } },
+            [22] = { i = 202, z = { 11, 30 } } },
+        zl = { [10] = 10, [11] = 40 },
+    },
+    items = { [301] = { fz = { 1429 } }, [302] = { fz = { 1439 } } },
+}
+local nature = ns.Catalog.new({ get = function(section) return wilds[section] or {} end })
+local function auction(id) return ({ [101] = 5, [102] = 90, [302] = 7 })[id] end
+local function gathered(skill, rank, level)
+    local found = {}
+    for _, pick in ipairs(ns.Routes.gathering(nature, skill, rank, 0, level, auction)) do
+        found[pick.kind] = pick
+    end
+    return found
+end
+local herbs = gathered(182, 60, 10)
+assert(herbs.train.item == 101 and herbs.gold.item == 102 and herbs.next.item == 103)
+assert(herbs.train.zones[1].map == 10 and herbs.train.zones[1].safe and not herbs.train.zones[2].safe)
+assert(gathered(182, 130, 10).train.item == 102, "a grey node no longer trains")
+local hides = gathered(393, 20, 10)
+assert(hides.train.from == 9 and hides.train.to == 12 and hides.train.item == 201)
+assert(hides.train.zones[1].count == 10 and hides.next.to >= 22)
+assert(ns.Routes.skinSkill(5) == 1 and ns.Routes.skinSkill(15) == 50 and ns.Routes.skinSkill(40) == 200)
+local waters = gathered(356, 80, 20)
+assert(waters.train.required == 75 and waters.gold.item == 302 and waters.next.required == 150)
+assert(gathered(356, 300, 60).train == nil)
+
+-- Camp objects: own professions only, and the effect that matches the player's level.
 local camping = {
     camps = { [20] = { d = "a" }, [21] = { d = "b" }, [22] = { d = "c" }, [99] = { d = "gone" } },
     recipes = { [20] = { n = "B", s = 164, l = 50 }, [21] = { n = "A", s = 197, l = 90 },
@@ -636,7 +683,7 @@ local camping = {
 }
 local camp = ns.Camp.groups(ns.Catalog.new({ get = function(section) return camping[section] or {} end }),
     { { skillLine = 197 } })
-assert(#camp == 2 and camp[1].skill == 197 and camp[1].mine and not camp[2].mine)
+assert(#camp == 1 and camp[1].skill == 197, "only the character's professions")
 assert(camp[1].objects[1].id == 22 and camp[1].objects[2].id == 21)
 local scaled = { 1, "low", 40, "mid", 60, "high" }
 assert(ns.Camp.effect(scaled, 39) == "low" and ns.Camp.effect(scaled, 40) == "mid")

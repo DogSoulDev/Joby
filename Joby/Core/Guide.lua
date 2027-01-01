@@ -85,6 +85,61 @@ local function best(list, skill, previous)
     return found, odds
 end
 
+-- Points a piece of advice looks ahead.
+local ADVICE_POINTS = 10
+
+-- What is worth crafting right now: { kind = "auction" | "cheap" | "known", id, from, to, crafts,
+-- cost, back, estimated }. `resale(recipeId)` is what one craft fetches at auction, or nil.
+function Guide.options(catalog, skill, rank, known, unitCost, resale, target)
+    local from = math.max(rank, 1)
+    local cap = ns.Advisor.RANK_CAP
+    local to = math.min(from + ADVICE_POINTS, (math.floor(from / cap) + 1) * cap, target or Guide.TARGET)
+    local list = {}
+    for _, candidate in ipairs(candidates(catalog, skill, known, unitCost)) do
+        local crafts, points = 0, from
+        while points < to do
+            local odds = chance(candidate, points)
+            if not odds then
+                break
+            end
+            crafts, points = crafts + 1 / odds, points + 1
+        end
+        if points == to and to > from then
+            crafts = math.ceil(crafts - 1e-6)
+            local sold = resale(candidate.id)
+            list[#list + 1] = { id = candidate.id, from = from, to = to, crafts = crafts,
+                cost = candidate.cost * crafts, back = sold and sold * crafts, estimated = candidate.estimated }
+        end
+    end
+
+    local options, taken = {}, {}
+    local function pick(kind, score)
+        local found, best
+        for _, option in ipairs(list) do
+            local value = score(option)
+            if value and (not best or value < best) then
+                found, best = option, value
+            end
+        end
+        if found and not taken[found.id] then
+            taken[found.id] = true
+            found.kind = kind
+            options[#options + 1] = found
+        end
+    end
+    -- What it costs once the crafts are sold; only meaningful with auction prices.
+    pick("auction", function(option)
+        return option.back and option.cost - option.back
+    end)
+    pick("cheap", function(option)
+        return option.cost
+    end)
+    pick("known", function(option)
+        return known[option.id] and option.cost or nil
+    end)
+    return options
+end
+
 -- Steps from `rank` to the target, split at every rank of the profession:
 -- { id, from, to, crafts, cost, estimated }; `id` is nil where no recipe gives points.
 -- `unitCost(itemId)` is the price of a reagent or nil.
