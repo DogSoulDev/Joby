@@ -168,8 +168,13 @@ function Window.create(app)
     end
     -- Heard globally: rows, buttons and the map would swallow a click meant for the window.
     frame:RegisterEvent("GLOBAL_MOUSE_UP")
-    frame:SetScript("OnEvent", function(self, _, button)
-        if button == "RightButton" and self:IsShown() and pointedAt(self) then
+    -- A new resolution or interface scale changes what fits on screen.
+    frame:RegisterEvent("DISPLAY_SIZE_CHANGED")
+    frame:RegisterEvent("UI_SCALE_CHANGED")
+    frame:SetScript("OnEvent", function(self, event, button)
+        if event ~= "GLOBAL_MOUSE_UP" then
+            app:render()
+        elseif button == "RightButton" and self:IsShown() and pointedAt(self) then
             back()
         end
     end)

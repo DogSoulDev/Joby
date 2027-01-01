@@ -808,6 +808,12 @@ menuButtons[L.VIEW_EXPANDED]()
 JobyDB.textScale = 1
 openTab(1)
 
+UIParent:SetSize(800, 600)
+window:Fire("OnEvent", "DISPLAY_SIZE_CHANGED")
+assert(window:GetWidth() <= 800 and window:GetHeight() <= 600, "a smaller screen shrinks the window")
+UIParent:SetSize(1920, 1080)
+window:Fire("OnEvent", "UI_SCALE_CHANGED")
+
 -- Zones are marked with who they belong to.
 local factions = ns.Data.get("factions")
 assert(factions[1453] == "A" and factions[1454] == "H" and factions[1434] == "C")

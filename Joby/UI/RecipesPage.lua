@@ -49,10 +49,14 @@ function RecipesPage.create(parent, app, catalog)
         end
     end)
     local priceTime = Widgets.text(page, "GameFontDisableSmall")
+    priceTime:SetJustifyH("LEFT")
+    priceTime:SetWordWrap(false)
     Widgets.responsive(function(scale)
         filter:SetPoint("TOPLEFT", 8, -42 * scale)
         update:SetPoint("TOPRIGHT", -8, -67 * scale)
         priceTime:SetPoint("TOPLEFT", 8, -72 * scale)
+        -- Cut short before it runs under the button.
+        priceTime:SetPoint("TOPRIGHT", update, "TOPLEFT", -8, -5 * scale)
     end)
 
     local function priceStatus()
