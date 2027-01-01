@@ -136,6 +136,8 @@ Cada mazmorra y banda con su imagen, nivel y zona, sus jefes y **solo lo que sir
 profesiones** (si todavía no tienes ninguna, se muestra todo).
 
 - «6 para ti» indica cuántas cosas pueden servir a tus profesiones.
+- Debajo del nivel, un consejo corto para llegar a los jefes: accesos, llaves o eventos. Está resumido
+  de Blizzard y de guías de la comunidad y no se ha comprobado en el juego.
 - En cada jefe aparece primero lo que aún no has aprendido; con «Solo recetas» se ocultan los
   materiales.
 - Las recetas que el juego pone en un jefe pero nadie ha visto caer todavía salen al final como

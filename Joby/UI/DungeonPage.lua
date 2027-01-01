@@ -37,6 +37,11 @@ local function skillNames(skills)
     return table.concat(names, ", ")
 end
 
+-- Short hand-written advice on reaching the bosses.
+local function tipOf(id)
+    return rawget(L, "DUNGEON_TIP_" .. id)
+end
+
 local function levelText(dungeon)
     if dungeon.l <= 0 then
         return nil
@@ -393,6 +398,10 @@ function DungeonPage.create(parent, app, catalog)
         -- A section emptied by the filter falls back to all the bosses.
         local rows, list = {}, dungeon.b or {}
         local single = list[pick] and pick
+            local tip = not single and tipOf(selected)
+            if tip then
+                rows[1] = { text = L.HOW_TO, note = tip, header = true }
+            end
         for index, boss in ipairs(list) do
             if not single or single == index then
                 rows[#rows + 1] = { text = boss.n, sub = bossLevel(boss), header = true,
@@ -430,7 +439,9 @@ function DungeonPage.create(parent, app, catalog)
                 local art, crop = artOf(dungeon)
                 rows[#rows + 1] = {
                     text = dungeon.n,
+                    title = true,
                     sub = join(levelText(dungeon), zone(dungeon), kindText(dungeon), forYou(count)),
+                    note = tipOf(id),
                     right = dungeon.new and Format.color(BLUE, L.NEW_DUNGEON) or "",
                     picture = art,
                     crop = crop,

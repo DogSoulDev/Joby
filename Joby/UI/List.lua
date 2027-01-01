@@ -5,7 +5,8 @@ local L, Widgets = ns.L, ns.Widgets
 -- Virtual list: only the visible rows exist, whatever the number of entries.
 -- Entry fields: text, sub, right, icon, header, selected, onClick, tooltip (lines), share,
 -- picture (16:9 thumbnail), crop (texture coordinates), portrait (draws a face, false when it cannot),
--- highlight, button ({ text, onClick }), item (id whose game tooltip is shown).
+-- highlight, button ({ text, onClick }), item (id whose game tooltip is shown),
+-- title (large gold name and brighter second line), note (third line, parchment coloured).
 local List = {}
 List.__index = List
 ns.List = List
@@ -17,6 +18,18 @@ local SHARE_ICON = "Interface\\ChatFrame\\UI-ChatIcon-Chat-Up"
 local BUTTON_WIDTH = 56
 
 local FULL = { 0, 1, 0, 1 }
+local PARCHMENT = { 0.9, 0.8, 0.6 }
+
+local function textFont(entry)
+    if entry.title then
+        return "GameFontNormalLarge"
+    end
+    return entry.header and "GameFontNormal" or "GameFontHighlight"
+end
+
+local function subFont(entry)
+    return entry.title and "GameFontHighlightSmall" or "GameFontDisableSmall"
+end
 
 -- Pictures are 16:9 and follow the width of the list.
 local function iconSize(entry, listWidth)
@@ -72,7 +85,9 @@ local function createRow(list)
     row.right = Widgets.text(row, "GameFontHighlightSmall")
     row.text = Widgets.text(row, "GameFontHighlight")
     row.sub = Widgets.text(row, "GameFontDisableSmall")
-    for _, label in ipairs({ row.text, row.sub }) do
+    row.note = Widgets.text(row, "GameFontHighlightSmall")
+    row.note:SetTextColor(unpack(PARCHMENT))
+    for _, label in ipairs({ row.text, row.sub, row.note }) do
         label:SetJustifyH("LEFT")
         label:SetWordWrap(true)
     end
@@ -129,7 +144,7 @@ local function fill(row, entry, width, listWidth, rightWidth)
     else
         row.selection:SetColorTexture(0.1, 1, 0.1, 0.1)
     end
-    row.divider:SetShown(entry.header == true)
+    row.divider:SetShown(entry.header == true or entry.title == true)
     row.share:SetShown(entry.share ~= nil)
     row.share:SetScript("OnClick", function(self)
         entry.share(self)
@@ -146,17 +161,24 @@ local function fill(row, entry, width, listWidth, rightWidth)
     row.right:SetWidth(rightWidth)
     row.right:SetText(entry.right or "")
 
-    local twoLines = entry.sub ~= nil and entry.sub ~= ""
+    local hasSub = entry.sub ~= nil and entry.sub ~= ""
+    local twoLines = hasSub or entry.note ~= nil
     row.text:ClearAllPoints()
     row.text:SetPoint(twoLines and "TOPLEFT" or "LEFT", left, twoLines and -PADDING / 2 or 0)
     row.text:SetWidth(width)
-    row.text:SetFontObject(Widgets.font(entry.header and "GameFontNormal" or "GameFontHighlight"))
+    row.text:SetFontObject(Widgets.font(textFont(entry)))
     row.text:SetText(entry.text)
     row.sub:ClearAllPoints()
     row.sub:SetPoint("TOPLEFT", row.text, "BOTTOMLEFT", 0, -LINE_GAP)
     row.sub:SetWidth(width)
+    row.sub:SetFontObject(Widgets.font(subFont(entry)))
     row.sub:SetText(entry.sub or "")
-    row.sub:SetShown(twoLines)
+    row.sub:SetShown(hasSub)
+    row.note:ClearAllPoints()
+    row.note:SetPoint("TOPLEFT", hasSub and row.sub or row.text, "BOTTOMLEFT", 0, -LINE_GAP)
+    row.note:SetWidth(width)
+    row.note:SetText(entry.note or "")
+    row.note:SetShown(entry.note ~= nil)
     -- Rows are reused, so dimming is always set both ways.
     row.icon:SetDesaturated(entry.dim == true)
     local boost = Widgets.highContrast() and 0.25 or 0
@@ -230,9 +252,12 @@ end
 
 function List:rowHeight(entry)
     local width = self:textWidth(entry)
-    local height = self:textSize(entry.header and "GameFontNormal" or "GameFontHighlight", entry.text, width)
+    local height = self:textSize(textFont(entry), entry.text, width)
     if entry.sub and entry.sub ~= "" then
-        height = height + LINE_GAP + self:textSize("GameFontDisableSmall", entry.sub, width)
+        height = height + LINE_GAP + self:textSize(subFont(entry), entry.sub, width)
+    end
+    if entry.note then
+        height = height + LINE_GAP + self:textSize("GameFontHighlightSmall", entry.note, width)
     end
     local right = self:rightWidth(entry)
     if right > 0 then

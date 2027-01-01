@@ -1006,6 +1006,8 @@ end
 pcall(press, L.BACK)
 for _, found in ipairs(catalog:dungeons()) do
     search(found.dungeon.n)
+    local tip = rawget(L, "DUNGEON_TIP_" .. found.id)
+    assert(tip and row(found.dungeon.n).entry.note == tip, "advice under " .. found.dungeon.n)
     row(found.dungeon.n):Fire("OnClick")
     runTimers()
     row(L.ALL_BOSSES)
