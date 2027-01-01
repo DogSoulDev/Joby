@@ -412,12 +412,56 @@ local function add(list, kind, key, extra)
     list[#list + 1] = extra
 end
 
+-- So many enemies drop it so rarely that hunting one of them is not worth it.
+local function worldDrop(item)
+    return (item.dn or 0) > WORLD_DROP_SOURCES and item.d[1][2] < WORLD_DROP_CHANCE
+end
+
+-- Elites, rares and bosses out in the world that the Alliance can attack and that drop a
+-- recipe of the profession still unknown: {key, npc, recipes = {{id, recipe, item, chance}}}.
+function Catalog:rares(skill, known)
+    local list, byKey = {}, {}
+    for _, entry in ipairs(self:recipesFor(skill)) do
+        for _, itemId in ipairs(not known[entry.id] and entry.recipe.i or {}) do
+            local item = self:item(itemId)
+            for _, drop in ipairs(item and item.d and not worldDrop(item) and item.d or {}) do
+                local key = drop[1]
+                local npc = key:sub(1, 1) == "c" and self:entity(key)
+                if npc and npc.r and npc.p and not npc.dg and not (npc.f or ""):find("A") then
+                    local enemy = byKey[key]
+                    if not enemy then
+                        enemy = { key = key, npc = npc, recipes = {}, listed = {} }
+                        byKey[key] = enemy
+                        list[#list + 1] = enemy
+                    end
+                    if not enemy.listed[entry.id] then
+                        enemy.listed[entry.id] = true
+                        enemy.recipes[#enemy.recipes + 1] = { id = entry.id, recipe = entry.recipe,
+                            item = itemId, chance = drop[2] }
+                    end
+                end
+            end
+        end
+    end
+    table.sort(list, function(a, b)
+        local first, second = a.npc.a or 0, b.npc.a or 0
+        if first ~= second then
+            return first < second
+        end
+        if a.npc.n ~= b.npc.n then
+            return a.npc.n < b.npc.n
+        end
+        return a.key < b.key
+    end)
+    return list
+end
+
 function Catalog:addDrops(list, item)
     local drops = item.d or {}
     if #drops == 0 then
         return
     end
-    local world = (item.dn or 0) > WORLD_DROP_SOURCES and drops[1][2] < WORLD_DROP_CHANCE
+    local world = worldDrop(item)
     if world then
         add(list, "world", nil, { count = item.dn })
     end

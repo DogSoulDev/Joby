@@ -108,6 +108,8 @@ propio juego junto a tu posición.
   comparten entre tus personajes y no salen de tu equipo. Dentro de mazmorras no se apuntan, y el
   desuello no deja punto. Los colores usan los umbrales de recolección de Classic.
 
+- La vista **«Élites y raros»** reúne los élites, raros y jefes de fuera de mazmorra que sueltan
+  recetas que te faltan (sin contar el botín aleatorio del mundo), con su nivel y dónde están.
 - Pulsa un resultado para ver todos los sitios conocidos, con el nombre de la zona y las
   coordenadas sobre el mapa.
 - El buscador ignora las tildes y busca solo en los materiales de tus profesiones.

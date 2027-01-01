@@ -98,6 +98,7 @@ function MapPage.create(parent, app, catalog)
         { key = "materials", text = L.MATERIALS },
         { key = "trainers", text = L.TRAINERS },
         { key = "quests", text = L.PROFESSION_QUESTS },
+        { key = "rares", text = L.MAP_RARES },
         { key = "spots", text = L.MY_SPOTS },
     }, function()
         mode, target = modes.value(), nil
@@ -270,6 +271,12 @@ function MapPage.create(parent, app, catalog)
                 local item = catalog:item(id)
                 add(item.n, nil, ns.Game.itemIcon(id), { item = id }, nil, Format.quality(item))
             end
+        elseif mode == "rares" then
+            for _, enemy in ipairs(catalog:rares(skill, app.character.known)) do
+                local line = Format.source(catalog, { kind = "drop", key = enemy.key })
+                add(enemy.npc.n, line.sub .. " · " .. L.RECIPE_COUNT:format(#enemy.recipes), line.icon,
+                    { key = enemy.key, kind = "drop", enemy = true })
+            end
         elseif mode == "trainers" then
             for _, id in ipairs(catalog:trainers(skill)) do
                 local npc = catalog:entity("c" .. id)
@@ -338,9 +345,34 @@ function MapPage.create(parent, app, catalog)
                 end
                 entries[#entries + 1] = line
             end
+            if target.enemy then
+                for _, enemy in ipairs(catalog:rares(skill, app.character.known)) do
+                    if enemy.key == target.key then
+                        entries[#entries + 1] = { text = L.MISSING_RECIPES, header = true }
+                        for _, drop in ipairs(enemy.recipes) do
+                            local detail = L.SKILL_NEEDED:format(drop.recipe.l)
+                            if drop.chance > 0 then
+                                detail = detail .. " · " .. L.CHANCE:format(drop.chance)
+                            end
+                            entries[#entries + 1] = {
+                                text = Format.recipeName(catalog, drop.recipe),
+                                sub = detail,
+                                icon = ns.Game.itemIcon(drop.item),
+                                onClick = function()
+                                    open({ recipe = drop.id })
+                                    render()
+                                end,
+                            }
+                        end
+                    end
+                end
+            end
             empty = L.NO_SOURCES
         elseif skill then
             entries = overview(skill)
+            if mode == "rares" then
+                empty = L.NO_RARES
+            end
             local found = ns.Gathering.find(catalog, app.settings.spots, skill)
             if mode == "spots" then
                 byMap, order = spotPins(found, profession, app.settings.hideGrey)

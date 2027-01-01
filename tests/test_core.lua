@@ -462,6 +462,25 @@ local taught = kindsOf(sourced:recipeSources(20))
 assert(taught == "trainer note vendor quest container auction", taught)
 assert(#sourced:itemSources(404) == 0 and #sourced:recipeSources(404) == 0)
 
+-- World enemies worth hunting: ranked, outdoors, hostile to the Alliance, for unknown recipes
+-- whose drop is not just random world loot.
+local spot = { { 1, 1, 1 } }
+local hunt = {
+    recipes = { [1] = { n = "a", s = 197, l = 1, i = { 10, 11 } }, [2] = { n = "known", s = 197, l = 1, i = { 10 } },
+        [3] = { n = "random", s = 197, l = 1, i = { 12 } } },
+    items = {
+        [10] = { d = { { "c1", 5 }, { "c2", 5 }, { "c3", 5 }, { "c4", 5 }, { "c5", 5 }, { "o1", 5 } } },
+        [11] = { d = { { "c1", 5 } } },
+        [12] = { dn = 40, d = { { "c1", 1 } } },
+    },
+    npcs = { [1] = { n = "rare", a = 9, r = 4, p = spot }, [2] = { n = "plain", p = spot },
+        [3] = { n = "inside", r = 1, p = spot, dg = "Cave" }, [4] = { n = "guard", r = 1, p = spot, f = "AH" },
+        [5] = { n = "horde", a = 2, r = 1, p = spot, f = "H" } },
+}
+local rares = ns.Catalog.new({ get = function(section) return hunt[section] or {} end }):rares(197, { [2] = true })
+assert(#rares == 2 and rares[1].key == "c5" and rares[2].key == "c1")
+assert(#rares[2].recipes == 1 and rares[2].recipes[1].id == 1)
+
 -- Gathered resources come easiest first, then by name.
 local herbs = ns.Catalog.new({ get = function()
     return { [1] = { n = "B", k = "h", sk = 50 }, [2] = { n = "A", k = "h", sk = 50 },
