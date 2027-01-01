@@ -406,3 +406,111 @@ local learnt = ns.Config.sanitizeDiscovered({
 })
 assert(learnt.recipes[9].n == "x" and #learnt.recipes[9].re == 2 and not learnt.recipes[9].m)
 assert(not learnt.recipes[8] and learnt.items[1].q == 5)
+
+-- Every filter and order of the recipe list.
+notes.known, notes.favorites = { [1] = true }, { [2] = true }
+assert(listed("known", "level") == "1" and listed("favorite", "level") == "2" and listed("missing", "level") == "2")
+assert(listed("learnable", "level") == "2" and listed("all", "saving") == "")
+local function valued(order, values)
+    local found = {}
+    for index, row in ipairs(ns.Advisor.recipes(craft, notes, tailor, {
+        filter = "all", order = order,
+        matches = function() return true end,
+        evaluate = function(id) return values[id] end,
+    })) do
+        found[index] = row.id
+    end
+    return table.concat(found, " ")
+end
+assert(valued("profit", { { profit = 5 }, { profit = 9 } }) == "2 1", "the most profitable first")
+assert(valued("profit", { { profit = -5 }, { profit = 9 } }) == "2", "a loss is not a way to earn")
+assert(valued("saving", { { saving = 7 }, { saving = 0 } }) == "1")
+notes.known = { [1] = true, [2] = true }
+assert(valued("skillup", { { cost = 50 }, {} }) == "2", "only recipes that still give skill")
+assert(#ns.Advisor.actions(craft, notes, { rank = 1, maxRank = 75 }) == 0, "an unknown profession has no actions")
+assert(kinds() == "rank", "nothing left to learn")
+local miner = ns.Advisor.actions(craft, notes, { skillLine = 186, rank = 1, maxRank = 75 })
+assert(#miner == 1 and miner[1].kind == "gather")
+
+-- Every way of getting a material, each with what the player needs to know.
+local world = {
+    items = {
+        [1] = { n = "mat", c = 7, how = "LOTUS", v = { 5 }, buy = 10, g = { 100, 101, 999 }, fz = { 7 },
+            sk = { { 6, 20, 30 } }, dn = 500, d = { { "c1", 0.01 }, { "c2", 0.01 }, { "c3", 0.01 },
+                { "c4", 0.01 }, { "o7", 0.01 } } },
+        [2] = { n = "formula", i = true, how = "FISH", qr = { 44 }, v = { 5 }, d = { { "o7", 50 } } },
+        [3] = { n = "bound", bop = true },
+    },
+    recipes = { [20] = { n = "r", s = 197, l = 1, t = { 5 }, i = { 2, 3, 404 } } },
+    objects = { [100] = { n = "vein", k = "m", sk = 1 }, [101] = { n = "school", k = "f" }, [7] = { n = "chest" } },
+    npcs = { [1] = { n = "a" }, [2] = { n = "b", dg = "Cave" }, [3] = { n = "c" }, [4] = { n = "d" } },
+}
+local sourced = ns.Catalog.new({ get = function(section) return world[section] or {} end })
+local function kindsOf(list)
+    local found = {}
+    for index, source in ipairs(list) do
+        found[index] = source.kind
+    end
+    return table.concat(found, " ")
+end
+local mat = kindsOf(sourced:itemSources(1))
+for _, kind in ipairs({ "note", "vendor", "node", "fishing", "water", "skin", "world", "drop", "dungeon" }) do
+    assert(mat:find(kind, 1, true), kind)
+end
+local taught = kindsOf(sourced:recipeSources(20))
+assert(taught == "trainer note vendor quest container auction", taught)
+assert(#sourced:itemSources(404) == 0 and #sourced:recipeSources(404) == 0)
+
+-- Gathered resources come easiest first, then by name.
+local herbs = ns.Catalog.new({ get = function()
+    return { [1] = { n = "B", k = "h", sk = 50 }, [2] = { n = "A", k = "h", sk = 50 },
+        [3] = { n = "C", k = "h", sk = 1 }, [4] = { n = "D", k = "h" } }
+end })
+local field = {}
+for node = 1, 4 do
+    ns.Gathering.add(field, 1, node, nil, node * 10, 10)
+end
+local names = {}
+for index, resource in ipairs(ns.Gathering.resources(herbs, field, 182)) do
+    names[index] = resource.name
+end
+assert(table.concat(names) == "DCAB", table.concat(names))
+-- The oldest spot goes first when a map is full.
+local full = {}
+for index = 1, ns.Config.SPOTS_PER_MAP + 1 do
+    ns.Gathering.add(full, 1, index, nil, 10, 10)
+end
+assert(#full[1] == ns.Config.SPOTS_PER_MAP and full[1][1].o == 2)
+
+-- Navigation history stays bounded.
+local long = ns.App.new(ns.Config.sanitize({}), game, view)
+for _ = 1, 30 do
+    long:showProfession(197, "recipes")
+    long:showOnMap({ key = "c1" })
+end
+assert(#long.history == 20)
+
+-- A price update can be cancelled, and the window remembers its size and view.
+local cancelled = false
+local trader = ns.App.new(ns.Config.sanitize({}), {
+    cancelScan = function() cancelled = true end,
+    readProfessions = function() return {} end,
+    knownRecipes = function() return {} end,
+}, view)
+trader.scan = { running = true }
+trader:cancelPriceUpdate()
+assert(cancelled and not trader.scan.running)
+trader:saveSize(900, 500)
+assert(trader.settings.expandedSize.width == 900 and not trader.settings.compactSize)
+trader:toggleView()
+assert(trader.settings.view == "compact")
+trader:saveSize(300, 420)
+assert(trader.settings.compactSize.height == 420)
+trader:toggleView()
+assert(trader.settings.view == "expanded")
+
+-- Saved window sizes, and texts taken from the game, are checked on load.
+local sized = ns.Config.sanitize({ compactSize = { width = 300, height = 420, x = 1 } })
+assert(sized.compactSize.width == 300 and sized.compactSize.x == nil)
+local texts = ns.Config.sanitizeCharacter({ sources = { [5] = "Vendor|r", [-1] = "no", [6] = 7 } })
+assert(texts.sources[5] and not texts.sources[-1])

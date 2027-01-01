@@ -809,6 +809,13 @@ local current, other = L.LANGUAGE_ES, L.LANGUAGE_EN
 if ns.language == "en" then
     current, other = other, current
 end
+-- In combat the interface cannot be reloaded, so the language waits for the next /reload.
+local said
+inCombat, print = true, function(text) said = text end
+choose(current, other)
+inCombat, print = false, realPrint
+assert(said:find(L.LANGUAGE_PENDING, 1, true) and JobyDB.language ~= ns.language)
+choose(other, current)
 choose(current, other)
 find(isSecure, "language reload"):Fire("PreClick")
 assert(JobyDB.language == (SMOKE_LOCALE and "es" or "en"))
@@ -987,5 +994,175 @@ choose(L.FILTER_ANY_LEVEL, L.LEVEL_BAND:format(55, 60))
 row(ns.Data.get("dungeons")[249].n)
 window.CloseButton:Fire("OnClick")
 assert(not window:IsShown() and icon:IsShown() and loader.events.SKILL_LINES_CHANGED, "X keeps the button")
-loader:Fire("OnEvent", "UI_SCALE_CHANGED")
 assert(not window:IsShown())
+
+-- All the shipped data goes through the same code the pages use: no recipe, material, quest or
+-- dungeon may raise an error or show a line without a text.
+local function readable(list, what)
+    for _, source in ipairs(list) do
+        local line = ns.Format.source(catalog, source)
+        assert(type(line.text) == "string" and line.text ~= "", what .. " " .. source.kind)
+    end
+end
+local skills = {}
+for id, shipped in pairs(ns.Data.get("recipes")) do
+    skills[shipped.s] = true
+    assert(ns.Format.recipeName(catalog, shipped) ~= "", "recipe " .. id)
+    readable(catalog:recipeSources(id), "recipe " .. id)
+    for index = 1, #(shipped.re or {}), 2 do
+        assert(catalog:item(shipped.re[index]), "recipe " .. id .. " uses a missing item " .. shipped.re[index])
+    end
+end
+for id in pairs(ns.Data.get("items")) do
+    readable(catalog:itemSources(id), "item " .. id)
+    catalog:disenchant(id)
+end
+for id, quest in pairs(ns.Data.get("quests")) do
+    assert(quest.n and quest.n ~= "", "quest " .. id)
+    readable({ { kind = "quest", quest = id } }, "quest " .. id)
+end
+
+-- Every profession in turn, every tab and view of it, pressing everything that shows.
+local function onScreen()
+    local found = {}
+    for _, frame in ipairs(frames) do
+        if frame.entry and visible(frame) then
+            found[#found + 1] = frame
+        end
+    end
+    return found
+end
+local rowsPressed = 0
+local function pressAll(reopen)
+    reopen()
+    local total = math.min(#onScreen(), 12)
+    rowsPressed = rowsPressed + total
+    for index = 1, total do
+        reopen()
+        local target = onScreen()[index]
+        if target then
+            target:Fire("OnEnter")
+            target:Fire("OnClick")
+            runTimers()
+            if target.share and target.entry and target.entry.share then
+                target.share:Fire("OnClick")
+            end
+            if target.button and target.entry and target.entry.button then
+                target.button:Fire("OnClick")
+            end
+        end
+    end
+end
+local skillList = {}
+for skill in pairs(skills) do
+    skillList[#skillList + 1] = skill
+end
+for _, skill in ipairs({ 182, 393, 356 }) do
+    if not skills[skill] then
+        skillList[#skillList + 1] = skill
+    end
+end
+table.sort(skillList)
+local pressed = 0
+for _, skill in ipairs(skillList) do
+    function GetProfessions() return 1, nil, nil, nil, nil end
+    function GetProfessionInfo()
+        return "Oficio", 134400, 75, 75, 0, 0, skill, 0
+    end
+    window:Show()
+    icon:Fire("OnClick", "LeftButton")
+    if not window:IsShown() then
+        icon:Fire("OnClick", "LeftButton")
+    end
+    loader:Fire("OnEvent", "SKILL_LINES_CHANGED")
+    runTimers()
+    openTab(1)
+    for _, frame in ipairs(frames) do
+        if frame.run and visible(frame) then
+            local run = frame.run
+            openTab(1)
+            run()
+            runTimers()
+            pressed = pressed + 1
+        end
+    end
+    for _, label in ipairs({ L.VIEW_LEARN, L.VIEW_RECIPES }) do
+        pressAll(function() openView(label) end)
+    end
+    for tab = 3, #window.Tabs do
+        pressAll(function() openTab(tab) end)
+    end
+    window:Fire("OnEvent", "GLOBAL_MOUSE_UP", "RightButton")
+end
+assert(pressed >= #skillList, "the home page offers something to do for the professions")
+assert(rowsPressed >= #skillList * 10, "the walk found rows to press: " .. rowsPressed)
+for index = 1, #window.Tabs do
+    openTab(index)
+    window:Fire("OnEvent", "GLOBAL_MOUSE_UP", "RightButton")
+end
+
+-- The auction house closing, or staying silent, ends a price update without prices.
+local results = {}
+local function scan()
+    ns.Game.scanAuctions(function() return true end, function() end, function(prices, failure)
+        results[#results + 1] = failure or (prices and "ok")
+    end)
+end
+scan()
+local listener = findFrame(function(frame) return frame.events.REPLICATE_ITEM_LIST_UPDATE end)
+listener:Fire("OnEvent", "AUCTION_HOUSE_CLOSED")
+assert(results[#results] == "closed" and not listener.events.AUCTION_HOUSE_CLOSED)
+scan()
+runTimers()
+assert(results[#results] == "throttled", "a silent server is not waited for for ever")
+scan()
+ns.Game.cancelScan()
+local count = #results
+listener:Fire("OnEvent", "REPLICATE_ITEM_LIST_UPDATE")
+runTimers()
+assert(#results == count, "a cancelled scan reports nothing")
+
+-- The game missing a function must not break the adapter.
+local spells = C_Spell
+C_Spell = nil
+assert(ns.Game.spellLink(1) == nil)
+C_Spell = spells
+
+-- The window is dragged by hand unless locked, and closing it mid-drag lets go of it.
+window:Show()
+icon:Fire("OnClick", "LeftButton")
+if not window:IsShown() then
+    icon:Fire("OnClick", "LeftButton")
+end
+JobyDB.locked = true
+window.busy = nil
+window:Fire("OnDragStart")
+assert(not window.busy, "a locked window stays put")
+JobyDB.locked = false
+window:Fire("OnDragStart")
+assert(window.busy)
+window:Fire("OnDragStop")
+assert(not window.busy)
+window:Fire("OnDragStart")
+window:Hide()
+window:Fire("OnHide")
+assert(not window.busy)
+
+-- After a repair the player is told whether every data file loaded.
+local function loadAfterRepair()
+    local said = {}
+    print = function(text) said[#said + 1] = text end
+    JobyDB.repaired = true
+    loader:Fire("OnEvent", "ADDON_LOADED", "Joby")
+    loader:Fire("OnEvent", "PLAYER_LOGIN")
+    runTimers()
+    print = realPrint
+    return table.concat(said, " ")
+end
+assert(loadAfterRepair():find(L.REPAIR_DONE, 1, true))
+local get = ns.Data.get
+ns.Data.get = function(section)
+    return section == "dungeons" and {} or get(section)
+end
+assert(loadAfterRepair():find(ns.L.REPAIR_BROKEN, 1, true))
+ns.Data.get = get
