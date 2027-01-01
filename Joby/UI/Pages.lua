@@ -229,7 +229,7 @@ local function createThanks(parent, app)
     wrapped[#wrapped + 1] = status
 
     local ask, link
-    local developer = Widgets.button(body, L.DEVELOPER, 74, function()
+    local developer = Widgets.button(body, L.DEVELOPER, 96, function()
         link = link or Widgets.link(page, L.DEVELOPER, DEVELOPER_URL)
         ask = ask or Widgets.confirm(page, L.DEVELOPER_CONFIRM, function()
             link:Show()
@@ -237,7 +237,7 @@ local function createThanks(parent, app)
         link:Hide()
         ask:Show()
     end, 18, "GameFontNormalSmall")
-    developer:SetPoint("BOTTOM", 0, 14)
+    developer:SetPoint("TOPLEFT", 14, -14)
 
     local function dismiss()
         if ask then
