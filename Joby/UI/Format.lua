@@ -153,6 +153,10 @@ function Format.source(catalog, source)
     elseif entity then
         name = entity.n
         detail[#detail + 1] = npcLevel(entity)
+        -- Whether the one to farm can be killed alone; nothing to say about vendors or trainers.
+        if entity.r and (kind == "drop" or kind == "skin") then
+            detail[#detail + 1] = L["RANK_" .. entity.r]
+        end
     end
 
     -- A whole zone has a map but no point in it.

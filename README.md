@@ -69,7 +69,8 @@ Arriba se elige la profesión y, a la derecha, las subpestañas **Rangos**, **Re
 #### Recetas
 
 Las recetas que te faltan, las que ya puedes aprender en un instructor, las que conoces, todas o tus
-favoritas, con dónde conseguirlas (instructor, vendedor, misión, botín o subasta). Al elegir una se
+favoritas, con dónde conseguirlas (instructor, vendedor, misión, botín o subasta). El botín de un élite,
+raro o jefe —también de los jefes de mundo— se marca como tal. Al elegir una se
 ve lo que fabrica, cada material con su imagen, cuántos tienes y cuál es la forma más barata de
 conseguirlo, y las cuentas: coste, precio de venta, beneficio y si compensa.
 

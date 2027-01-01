@@ -914,6 +914,9 @@ end
 assert(fished, "open water fish are listed under Fishing")
 local water = ns.Format.source(catalog, catalog:itemSources(bass)[1])
 assert(water.location.map and not water.location.x and water.text:find(catalog:mapName(water.location.map), 1, true))
+-- Loot lines say that the enemy is not an ordinary one (6109 is Azuregos, a world boss).
+assert(ns.Format.source(catalog, { kind = "drop", key = "c6109" }).sub:find(ns.L.RANK_3, 1, true))
+assert(not ns.Format.source(catalog, { kind = "vendor", key = "c6109" }).sub:find(ns.L.RANK_3, 1, true))
 openTab(3)
 menuButtons[L.MATERIALS]()
 -- The search only finds what the player's professions use: the bass needs Fishing.
