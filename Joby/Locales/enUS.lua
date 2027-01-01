@@ -61,6 +61,10 @@ ns.Locales.en = {
     GUIDE_ZONE_LEVEL = "Beasts of level ~%d",
     GUIDE_ZONE_DANGER = "Careful: beasts of level ~%d",
     GUIDE_SPOTS = "%d spots",
+    GUIDE_NOTE_NODE = "Unconfirmed on Forever: the zones mix in Classic data and skill gains follow its rules.",
+    GUIDE_NOTE_SKIN = "Unconfirmed on Forever: the skill each beast asks for is Classic's and the zones mix in its data.",
+    GUIDE_NOTE_FISH = "Unconfirmed on Forever: the skill for each zone matches Classic's.",
+    GUIDE_NOTE_CUT = "Takes off Classic's auction cut (5%), unconfirmed on Forever.",
 
     BACK_TO = "Back to %s",
     BACK_HELP = "Right-clicking the window does the same.",

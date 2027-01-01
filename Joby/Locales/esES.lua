@@ -61,6 +61,10 @@ local L = {
     GUIDE_ZONE_LEVEL = "Bestias de nivel ~%d",
     GUIDE_ZONE_DANGER = "Cuidado: bestias de nivel ~%d",
     GUIDE_SPOTS = "%d puntos",
+    GUIDE_NOTE_NODE = "Sin confirmar en Forever: las zonas mezclan datos de Classic y la subida de habilidad sigue sus reglas.",
+    GUIDE_NOTE_SKIN = "Sin confirmar en Forever: la habilidad que pide cada bestia es la de Classic y las zonas mezclan sus datos.",
+    GUIDE_NOTE_FISH = "Sin confirmar en Forever: la habilidad de cada zona coincide con la de Classic.",
+    GUIDE_NOTE_CUT = "Descuenta la comisión de subasta de Classic (5 %), sin confirmar en Forever.",
 
     BACK_TO = "Volver a %s",
     BACK_HELP = "También vale el clic derecho en la ventana.",

@@ -84,8 +84,9 @@ Qué te conviene hacer **ahora** con la profesión elegida, y después el camino
   lo que recuperas al vender y sus materiales.
 - **Dónde recolectar ahora** (minería, herboristería, desuello y pesca): dónde ir para subir, qué se
   paga mejor y lo siguiente que desbloqueas, con las zonas más ricas. Las zonas peligrosas para tu
-  nivel van al final y en rojo. Las zonas salen de bases de datos y guías de la comunidad; no están
-  comprobadas en el juego.
+  nivel van al final y en rojo. Las zonas salen de bases de datos y guías de la comunidad que mezclan
+  datos de Classic; no están comprobadas en el juego. Lo que depende de reglas de Classic (habilidad
+  para desollar y pescar, subida al recolectar y comisión de subasta) lleva un aviso en gris.
 - **La ruta hasta 300:** por tramos, qué receta fabricar, cuántas veces, sus materiales y el coste
   aproximado. **«Añadir este tramo a la lista»** suma las fabricaciones del rango actual a tu lista de
   la compra (pulsarlo dos veces no las duplica).

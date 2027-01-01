@@ -58,6 +58,11 @@ function GuidePage.create(parent, app, catalog)
         return pick.item and itemName(pick.item) or L.GUIDE_WATERS:format(pick.required)
     end
 
+    -- What rests on Classic rules or data is said so.
+    local function unconfirmed(add, text)
+        add({ text = Format.color("ff999999", text) })
+    end
+
     local function recipeHead(add, id)
         local recipe = catalog:recipe(id)
         local product = recipe.m and catalog:item(recipe.m)
@@ -108,6 +113,7 @@ function GuidePage.create(parent, app, catalog)
             add({ text = balance >= 0
                 and Format.color("ff20ff20", L.GUIDE_EARN:format(money(option.back), money(balance)))
                 or L.GUIDE_RECOVER:format(money(option.back), money(-balance)) })
+            unconfirmed(add, L.GUIDE_NOTE_CUT)
         end
         add({
             text = L.GUIDE_ADD_CRAFTS:format(option.crafts),
@@ -154,6 +160,8 @@ function GuidePage.create(parent, app, catalog)
             add({ text = L.GUIDE_GIVES:format(itemName(pick.item)), icon = ns.Game.itemIcon(pick.item),
                 item = pick.item, onClick = show })
         end
+        unconfirmed(add, pick.from and L.GUIDE_NOTE_SKIN or pick.node and L.GUIDE_NOTE_NODE
+            or L.GUIDE_NOTE_FISH)
         add({ text = L.GUIDE_WHERE, header = true })
         for _, zone in ipairs(pick.zones) do
             local level = zone.level and L.GUIDE_ZONE_LEVEL:format(zone.level)
