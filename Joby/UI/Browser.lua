@@ -41,17 +41,23 @@ local function viewSwitch(bar, app, catalog)
                 button:UnlockHighlight()
             end
         end
-    end
+    end, buttons.list
 end
 
 function Browser.create(parent, app, top, catalog)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
     page.bar = Controls.professionBar(page, app)
-    local switch, update = viewSwitch(page.bar, app, catalog), page.bar.update
+    local update = page.bar.update
+    local switch, leftmost = viewSwitch(page.bar, app, catalog)
+    page.bar.label:SetJustifyH("LEFT")
+    page.bar.label:SetWordWrap(false)
     page.bar.update = function()
         switch()
-        return update()
+        local selected = update()
+        -- A long name is cut short before it reaches the sub-tabs.
+        page.bar.label:SetPoint("RIGHT", leftmost, "LEFT", -8, 0)
+        return selected
     end
 
     page.status = Widgets.text(page, "GameFontHighlightSmall")

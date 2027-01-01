@@ -59,7 +59,8 @@ assert(coverSide == 172 and cardsArea == 164, "too many cards scroll instead of 
 local width, height = ns.Layout.size({ width = 5000, height = 10 }, 1920, 1080, 1)
 assert(width == 1200 and height == 440)
 width, height = ns.Layout.size(nil, 800, 600, 1.4)
-assert(width == 571 and height == 428)
+assert(width == 571 and height == 396, "the tabs below the window fit the screen too")
+assert(select(2, ns.Layout.size(nil, 800, 600, 1.4, true)) == 420, "the compact view has no tabs")
 
 local list = ns.Professions.build({
     { name = "Sastrería|r", rank = 500, maxRank = 150, bonus = -3 },

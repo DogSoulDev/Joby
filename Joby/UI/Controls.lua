@@ -14,6 +14,7 @@ function Controls.professionBar(parent, app)
     bar:SetHeight(30)
 
     local label = Widgets.text(bar, "GameFontNormal")
+    bar.label = label
     label:SetPoint("LEFT")
     local buttons = {}
 

@@ -4,6 +4,8 @@ local Layout = {}
 ns.Layout = Layout
 
 Layout.COMPACT = { width = 320, height = 420 }
+-- What the tabs hang below the expanded window.
+Layout.TAB_HEIGHT = 32
 local COMPACT = { default = Layout.COMPACT, min = { width = 280, height = 400 }, max = { width = 480, height = 640 } }
 local EXPANDED = {
     default = { width = 780, height = 540 },
@@ -29,7 +31,8 @@ end
 
 -- Larger lettering needs a larger window, so it only grows while that window fits the screen.
 function Layout.textScale(wanted, screenWidth, screenHeight, scale)
-    local fits = math.min(screenWidth / scale / EXPANDED.min.width, screenHeight / scale / EXPANDED.min.height)
+    local fits = math.min(screenWidth / scale / EXPANDED.min.width,
+        screenHeight / scale / (EXPANDED.min.height + Layout.TAB_HEIGHT))
     return clamp(wanted, 1, math.max(1, fits))
 end
 
@@ -37,7 +40,8 @@ end
 function Layout.bounds(screenWidth, screenHeight, scale, compact, text)
     local limits = compact and COMPACT or EXPANDED
     local maxWidth = math.min(limits.max.width, math.floor(screenWidth / scale))
-    local maxHeight = math.min(limits.max.height, math.floor(screenHeight / scale))
+    local hanging = compact and 0 or Layout.TAB_HEIGHT
+    local maxHeight = math.min(limits.max.height, math.floor(screenHeight / scale) - hanging)
     return math.min(math.floor(limits.min.width * (text or 1)), maxWidth),
         math.min(math.floor(limits.min.height * (text or 1)), maxHeight),
         maxWidth, maxHeight

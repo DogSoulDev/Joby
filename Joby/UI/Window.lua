@@ -14,7 +14,6 @@ local TABS = {
     { key = "map", text = "TAB_MAP", icon = "Interface\\Icons\\INV_Misc_Map_01" },
     { key = "dungeons", text = "TAB_DUNGEONS", icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" },
 }
-local TAB_HEIGHT = 32
 local TAB_NAMES = { home = "TAB_HOME", professions = "TAB_PROFESSIONS", map = "TAB_MAP",
     dungeons = "TAB_DUNGEONS", thanks = "TAB_THANKS" }
 
@@ -277,7 +276,7 @@ function Window.create(app)
 
         local selectedTab = 0
         -- The tabs hang below the window and must stay on screen with it.
-        frame:SetClampRectInsets(0, 0, 0, compact and 0 or -TAB_HEIGHT)
+        frame:SetClampRectInsets(0, 0, 0, compact and 0 or -Layout.TAB_HEIGHT)
         local previous = app:previousTab()
         backButton:SetShown(not compact and previous ~= nil)
         if previous then
