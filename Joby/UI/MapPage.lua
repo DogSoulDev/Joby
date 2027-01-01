@@ -100,6 +100,7 @@ function MapPage.create(parent, app, catalog)
         { key = "quests", text = L.PROFESSION_QUESTS },
         { key = "rares", text = L.MAP_RARES },
         { key = "spots", text = L.MY_SPOTS },
+        { key = "future", text = L.FILTER_FUTURE },
     }, function()
         mode, target = modes.value(), nil
         jump = mode == "spots"
@@ -263,13 +264,19 @@ function MapPage.create(parent, app, catalog)
                 add(resource.name, sub, resource.item and ns.Game.itemIcon(resource.item)
                     or Format.SOURCE_ICONS.node, { spot = resource.key, name = resource.name })
             end
-        elseif mode == "materials" then
+        elseif mode == "materials" or mode == "future" then
             -- A search looks in all the player's professions, not only the selected one.
             local searching = (search:GetText() or "") ~= ""
+            local function price(itemId)
+                return app:auctionPrice(itemId)
+            end
             for _, id in ipairs(searching and catalog:materialsOf(ns.Dungeons.skills(app.professions))
                 or catalog:materials(skill)) do
-                local item = catalog:item(id)
-                add(item.n, nil, ns.Game.itemIcon(id), { item = id }, nil, Format.quality(item))
+                local future = ns.Advisor.futureItem(catalog, app.character, id, price, ns.Game.itemCount)
+                if future == (mode == "future") then
+                    local item = catalog:item(id)
+                    add(item.n, nil, ns.Game.itemIcon(id), { item = id }, nil, Format.quality(item))
+                end
             end
         elseif mode == "rares" then
             for _, enemy in ipairs(catalog:rares(skill, app.character.known)) do
@@ -372,6 +379,8 @@ function MapPage.create(parent, app, catalog)
             entries = overview(skill)
             if mode == "rares" then
                 empty = L.NO_RARES
+            elseif mode == "future" and (search:GetText() or "") == "" then
+                empty = L.NO_FUTURE
             end
             local found = ns.Gathering.find(catalog, app.settings.spots, skill)
             if mode == "spots" then

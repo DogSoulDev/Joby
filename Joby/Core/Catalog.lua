@@ -489,6 +489,9 @@ function Catalog:recipeSources(recipeId)
     if not recipe then
         return list
     end
+    if recipe.a then
+        add(list, "note", nil, { note = "AUTO" })
+    end
     for index, npcId in ipairs(recipe.t or {}) do
         add(list, "trainer", "c" .. npcId, { level = recipe.tx and recipe.tx[index] })
     end
@@ -510,6 +513,37 @@ function Catalog:recipeSources(recipeId)
         end
     end
     return list
+end
+
+-- Whether the data says where to get a recipe. An auction house line alone does not:
+-- it only means the item could be traded.
+function Catalog:recipeSourced(recipeId)
+    local cache, key = self:derived(), "sourcedRecipe" .. recipeId
+    if cache[key] == nil then
+        cache[key] = false
+        for _, source in ipairs(self:recipeSources(recipeId)) do
+            if source.kind ~= "auction" then
+                cache[key] = true
+                break
+            end
+        end
+    end
+    return cache[key]
+end
+
+-- The same for a material. Crafting it only counts when that recipe can be got too.
+function Catalog:itemSourced(itemId)
+    local cache, key = self:derived(), "sourcedItem" .. itemId
+    if cache[key] == nil then
+        cache[key] = false
+        for _, source in ipairs(self:itemSources(itemId)) do
+            if source.kind ~= "craft" or self:recipeSourced(source.recipe) then
+                cache[key] = true
+                break
+            end
+        end
+    end
+    return cache[key]
 end
 
 function Catalog:itemSources(itemId)

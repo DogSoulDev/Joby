@@ -219,7 +219,7 @@ local craft = ns.Catalog.new({ get = function(section)
     })[section] or {}
 end })
 local tailor = { skillLine = 197, rank = 60, maxRank = 75 }
-local notes = { read = {}, known = {}, favorites = {} }
+local notes = { read = {}, known = {}, favorites = {}, sources = {} }
 local function kinds()
     local found = {}
     for index, action in ipairs(ns.Advisor.actions(craft, notes, tailor)) do
@@ -432,6 +432,43 @@ assert(#ns.Advisor.actions(craft, notes, { rank = 1, maxRank = 75 }) == 0, "an u
 assert(kinds() == "rank", "nothing left to learn")
 local miner = ns.Advisor.actions(craft, notes, { skillLine = 186, rank = 1, maxRank = 75 })
 assert(#miner == 1 and miner[1].kind == "gather")
+
+-- What nobody knows how to get is set apart until something says otherwise.
+local pending = { items = {
+        [1] = { n = "lost" }, [2] = { n = "sold", v = { 5 } }, [3] = { n = "made" }, [4] = { n = "formula" },
+    }, recipes = {
+        [10] = { n = "a", s = 197, l = 1, y = 2, g = 3, r = 4, i = { 4 }, m = 3, re = { 1, 1, 2, 1 } },
+        [11] = { n = "b", s = 197, l = 2, y = 3, g = 4, r = 5, t = { 5 } },
+    } }
+local later = ns.Catalog.new({ get = function(section) return pending[section] or {} end })
+local mine, prices, bags = { known = {}, favorites = {}, sources = {} }, {}, {}
+local function price(id) return prices[id] end
+local function have(id) return bags[id] or 0 end
+local function filtered(filter)
+    local found = {}
+    for index, row in ipairs(ns.Advisor.recipes(later, mine, tailor, {
+        filter = filter, order = "level", price = price,
+        matches = function() return true end,
+        evaluate = function() return {} end,
+    })) do
+        found[index] = row.id
+    end
+    return table.concat(found, " ")
+end
+local function waiting(id) return ns.Advisor.futureItem(later, mine, id, price, have) end
+assert(filtered("future") == "10" and filtered("missing") == "11" and filtered("all") == "11",
+    "an auction line alone is not a source")
+assert(waiting(1) and not waiting(2) and waiting(3), "made only by a recipe nobody can get")
+bags[1] = 1
+assert(not waiting(1), "what is owned stays")
+bags[1], prices[1], prices[4] = nil, 5, 9
+assert(not waiting(1) and filtered("future") == "" and filtered("missing") == "10 11", "somebody sells it")
+prices[4], mine.sources[10] = nil, "Vendor"
+assert(filtered("future") == "", "the game says where")
+mine.sources[10], mine.known[10] = nil, true
+assert(filtered("future") == "" and filtered("known") == "10" and not waiting(3), "already known")
+pending.recipes[12] = { n = "starter", s = 197, l = 1, y = 2, g = 3, r = 4, a = 1 }
+assert(later:recipeSourced(12), "learnt by itself with the profession")
 
 -- Every way of getting a material, each with what the player needs to know.
 local world = {

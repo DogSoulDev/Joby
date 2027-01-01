@@ -29,7 +29,9 @@ class Official:
             if int(row["SkillLine"]) in skills:
                 self.recipes[int(row["Spell"])] = {
                     "s": int(row["SkillLine"]), "l": int(row["MinSkillLineRank"]),
-                    "y": int(row["TrivialSkillLineRankLow"]), "r": int(row["TrivialSkillLineRankHigh"])}
+                    "y": int(row["TrivialSkillLineRankLow"]), "r": int(row["TrivialSkillLineRankHigh"]),
+                    # Learnt by itself on taking up the profession.
+                    "a": row["AcquireMethod"] == "1"}
         for row in _rows(folder, "SpellReagents"):
             recipe = self.recipes.get(int(row["SpellID"]))
             if recipe is not None:

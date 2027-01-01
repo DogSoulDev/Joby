@@ -497,6 +497,8 @@ class Builder:
                 entry["g"] = (client["y"] + client["r"]) // 2
             if row.k:
                 entry["k"] = row.k
+            if client.get("a"):
+                entry["a"] = 1
             product = client.get("m") or row.m
             listed = dict(row.re.items()) if row.re is not None else {}
             wanted = client.get("re") or listed
@@ -545,6 +547,8 @@ class Builder:
                 continue
             entry = {"n": name, "s": data["s"], "l": data["l"], "y": data["y"], "r": data["r"],
                      "g": (data["y"] + data["r"]) // 2, "re": reagents}
+            if data.get("a"):
+                entry["a"] = 1
             if data.get("m"):
                 entry["m"] = data["m"]
                 if data["c"] > 1:

@@ -63,7 +63,40 @@ function Advisor.actions(catalog, character, profession)
     return actions
 end
 
+-- "Future" is what nobody knows how to get yet. It stops being so by itself once the data names
+-- a source, the character has it or somebody sells it. `price(itemId)` is the auction price.
+function Advisor.futureRecipe(catalog, character, recipeId, price)
+    if character.known[recipeId] or character.sources[recipeId] or catalog:recipeSourced(recipeId) then
+        return false
+    end
+    for _, itemId in ipairs(catalog:recipe(recipeId).i or {}) do
+        if price(itemId) then
+            return false
+        end
+    end
+    return true
+end
+
+-- `have(itemId)` is how many the character owns.
+function Advisor.futureItem(catalog, character, itemId, price, have)
+    if have(itemId) > 0 or price(itemId) or catalog:itemSourced(itemId) then
+        return false
+    end
+    for _, recipeId in ipairs(catalog:producers(itemId)) do
+        if character.known[recipeId] then
+            return false
+        end
+    end
+    return true
+end
+
+-- Filters that leave the future recipes out, so that they only list what can be acted on.
+local HIDE_FUTURE = { missing = true, all = true }
+
 local FILTERS = {
+    future = function()
+        return true
+    end,
     missing = function(entry, _, character)
         return not character.known[entry.id]
     end,
@@ -103,12 +136,19 @@ local ORDERS = {
 }
 
 -- The recipes of a profession for one filter and order.
--- query: { filter, order, matches(name), evaluate(recipeId) }. Rows: { id, recipe, result }.
+-- query: { filter, order, matches(name), evaluate(recipeId), price(itemId) }.
+-- Rows: { id, recipe, result }.
 function Advisor.recipes(catalog, character, profession, query)
     local keep, order = FILTERS[query.filter], ORDERS[query.order]
+    local function shown(entry)
+        if query.filter ~= "future" and not HIDE_FUTURE[query.filter] then
+            return true
+        end
+        return Advisor.futureRecipe(catalog, character, entry.id, query.price) == (query.filter == "future")
+    end
     local rows = {}
     for _, entry in ipairs(catalog:recipesFor(profession.skillLine)) do
-        if keep(entry, profession, character) and query.matches(entry.recipe.n) then
+        if keep(entry, profession, character) and query.matches(entry.recipe.n) and shown(entry) then
             local result = query.evaluate(entry.id)
             local key
             if query.order == "skillup" then

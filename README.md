@@ -113,6 +113,9 @@ propio juego junto a tu posición.
 - Pulsa un resultado para ver todos los sitios conocidos, con el nombre de la zona y las
   coordenadas sobre el mapa.
 - El buscador ignora las tildes y busca solo en los materiales de tus profesiones.
+- Las recetas y materiales de los que **todavía no se sabe de dónde salen** van aparte, en la opción
+  **«Futuro»** del desplegable de Recetas y del Mapa. Vuelven solos a su lista cuando los datos traen
+  un origen, ya los tienes o aparecen a la venta.
 - Las **misiones de profesión** destacan: la lista dice la zona y el punto del mapa es más grande,
   con un halo dorado que parpadea.
 - Cada mapa lleva el emblema de la **Alianza**, de la **Horda** o de **zona en disputa** (posible

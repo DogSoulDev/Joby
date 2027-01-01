@@ -28,6 +28,7 @@ function RecipesPage.create(parent, app, catalog)
         { key = "known", text = L.FILTER_KNOWN },
         { key = "all", text = L.FILTER_ALL },
         { key = "favorite", text = L.SORT_FAVORITES },
+        { key = "future", text = L.FILTER_FUTURE },
     }, refresh)
     local order = Controls.choice(page, 130, {
         { key = "level", text = L.SORT_LEVEL },
@@ -197,6 +198,9 @@ function RecipesPage.create(parent, app, catalog)
             evaluate = function(id)
                 return calculator:evaluate(id)
             end,
+            price = function(itemId)
+                return app:auctionPrice(itemId)
+            end,
         })
 
         local entries = {}
@@ -234,7 +238,9 @@ function RecipesPage.create(parent, app, catalog)
         end
 
         local empty = L.NOTHING_FOUND
-        if mode == "profit" or mode == "saving" then
+        if filter.value() == "future" and (search:GetText() or "") == "" then
+            empty = L.NO_FUTURE
+        elseif mode == "profit" or mode == "saving" then
             empty = L.NEEDS_PRICES
         elseif mode == "skillup" then
             empty = app.character.read[skill] and L.NO_SKILLUP or L.NEEDS_KNOWN
