@@ -1,6 +1,6 @@
 # Joby: Technical Documentation
 
-Joby is a professions assistant addon for World of Warcraft: Forever (client 1.60.1, interface 16001), written in Lua 5.1, with a Python data pipeline. User guide: [README](README.md).
+Joby is a professions assistant addon for World of Warcraft: Forever (client 1.60.1, interface 16001), written in Lua 5.1, with a Python data pipeline. For installation, screenshots and player instructions, see the bilingual [README](README.md).
 
 ## Contents
 
@@ -58,7 +58,7 @@ Adapters  <--  Core/App (use cases)  <-->  UI (pages, widgets)
 
 ### Ports and dependency injection
 
-`App.new(settings, game, view, character, priceBook)` receives every collaborator.
+`App.new(settings, game, view, character, priceBook)` receives its game and view ports alongside the initial state.
 
 - `game`: the driven port, implemented by `Adapters/Game.lua` and `Adapters/Auction.lua`.
 - `view`: a single `render(app)` method, implemented by `UI/View.lua`.
@@ -93,7 +93,7 @@ The check is pattern based. It catches common violations, not every possible one
 | `JobyDB` | Account | Settings, auction prices per realm and faction, gathering spots, discovered recipes |
 | `JobyCharDB` | Character | Known recipes, read professions, yields, shopping list, source texts |
 
-Chat requests are never persisted.
+Chat requests are held only in memory. Reloading the interface or restarting the game clears them; the Jobs notice acceptance and compact-view selection are saved settings.
 
 ## 3. Data sanitization and security
 
@@ -124,7 +124,7 @@ The data generator escapes backslashes, quotes, line breaks, and pipe characters
 
 ## 4. Chat request detection
 
-`Core/Requests.lua` is a pure parser. It listens to channel, say, yell, and guild messages, and skips the player's own.
+The event adapter registers channel, say, yell and guild messages. The bootstrap ignores the player's own messages; the app returns without parsing the others until the player accepts the Jobs notice. After consent, messages are passed to the pure parser in `Core/Requests.lua`.
 
 1. Stop if the character has no professions or the message links a profession (an advertisement).
 2. Normalize: remove markup, lowercase, fold Spanish accents, and collapse punctuation.
@@ -133,7 +133,26 @@ The data generator escapes backslashes, quotes, line breaks, and pipe characters
 5. Require a buying intent (`lf`, `wtb`, `busco`, `pls`) or a question mark.
 6. Match, in order: linked recipe, linked material, recipe name, material name, profession keyword.
 
-Only the character's professions are considered. There is one request per sender, at most 50, each expiring after 10 minutes. Dismissing a player hides them for 10 minutes. The original message is shown in the Jobs tab and kept in memory only.
+Only the character's professions are considered. A new match replaces that sender's previous request; up to 50 requests are kept, each expiring 10 minutes after its latest match. Dismissing a player hides their requests for 10 minutes. The original message is shown in Jobs and kept in memory only.
+
+### Request status
+
+| Status | Meaning |
+|---|---|
+| `ready` | The recipe is recorded as learned and its listed materials are available, or the requested material is available |
+| `known` | The recipe is recorded as learned, but at least one listed material is missing |
+| `unchecked` | The recipe is recorded as learned, but material data is unavailable |
+| `unknown` | The recipe is not recorded as learned; this does not prove that the character does not know it |
+| `lacking` | The requested material is not available |
+| `profession` | A profession was recognized, but no specific recipe or material was identified |
+
+The first three statuses are highlighted in green, as is an available material. Inventory checks use the game's item-count API, including its bank option. Players can open the profession in game to refresh the recorded recipes; game API availability and incomplete data can affect the result.
+
+### Compact view and replies
+
+The compact window switches between professions and the same in-memory Jobs list. After consent, the app continues collecting matching requests when the window is hidden. Selecting a request opens the expanded Jobs board; when a recipe was identified, its **Recipe** button opens Joby's recipe details. It does not open Blizzard's crafting window: direct profession and recipe APIs are restricted and their behavior on Forever needs in-game verification.
+
+**Reply** prepares a whisper for the player to review and send. Joby does not send it automatically.
 
 ## 5. Robustness and performance
 
@@ -166,11 +185,12 @@ Only the character's professions are considered. There is one request per sender
 
 - Frames are built from Blizzard templates and textures, which are referenced, never redistributed.
 - The window is resizable and stays on screen. Size math lives in `Core/Layout.lua`.
-- Sizes and offsets that hold text go through `Widgets.responsive`, so they follow the text size.
+- Many text-bearing sizes and offsets use `Widgets.responsive` to follow the text size. Compact professions and long list rows can scroll when they do not fit.
 - Accessibility: text up to 130%, high contrast, and larger map markers.
-- Every action works with the mouse; no slash commands are required.
+- Every action works with the mouse; no slash commands are required. The compact-view button changes the layout; the X hides the window.
 - Languages: Spanish and English. The base data is Spanish, and `en_*` sections override names.
 - A test requires the same keys and format placeholders in every locale.
+- The [screenshot gallery](README.md#imagenes-screenshots) shows the main pages, settings and both compact views. Screenshots may depict development features not yet released.
 
 ## 8. Data pipeline
 
@@ -186,6 +206,7 @@ Client values take priority. Locations are labeled as seen in game, matched by t
 
 Safeguards:
 
+- ForeverDB Lua runs in a restricted Lua environment without OS, file, module or Python access. Lua bytecode is rejected, instruction and memory limits apply, and its manifest cannot load files outside its own directory. This is a risk reduction, not a guarantee against every possible runtime vulnerability or incorrect source data.
 - Minimum entry counts per section; otherwise the previous data is kept.
 - Output is written to a staging folder before it replaces the current files.
 - License notices are copied next to the data.
@@ -211,10 +232,12 @@ python tests\run.py
 | `test_core.lua` | Core rules, sanitization, chat parsing, architecture rules |
 | `test_smoke.lua` | Loads the whole addon on a stubbed game API and uses it like a player |
 | `test_smoke_english.lua` | The same run on an English client |
-| `test_sources.py` | Data source handling |
+| `test_sources.py` | Data source handling and restricted external Lua execution |
 | `test_hotfix_watch.py` | Hotfix watcher |
 
-The stub cannot verify visuals or real client behavior. Those need an in-game check.
+The stubbed game API cannot verify the visual layout or real client behavior. Those need an in-game check.
+The smoke test also simulates a newer game build and checks the resulting update notice without
+printing that expected notice as a real warning.
 
 ## 10. Build and release
 

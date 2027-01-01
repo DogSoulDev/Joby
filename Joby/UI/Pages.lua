@@ -52,17 +52,37 @@ end
 
 -- List of the player's professions; returns a function that redraws it.
 local function createProfessionList(parent, top)
-    local container = CreateFrame("Frame", nil, parent)
-    container:SetPoint("TOPLEFT", 20, top)
-    container:SetPoint("BOTTOMRIGHT", -20, 10)
+    local scroll = CreateFrame("ScrollFrame", nil, parent, "ScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 20, top)
+    scroll:SetPoint("BOTTOMRIGHT", -28, 10)
+    local container = CreateFrame("Frame", nil, scroll)
+    container:SetSize(1, 1)
+    scroll:SetScrollChild(container)
 
     local header = Widgets.text(container, "GameFontNormalLarge", L.PROFESSIONS_TITLE)
     header:SetPoint("TOPLEFT")
+    header:SetPoint("TOPRIGHT")
+    header:SetJustifyH("LEFT")
 
     local empty = Widgets.text(container, "GameFontHighlight", L.PROFESSIONS_EMPTY)
     empty:SetJustifyH("LEFT")
 
-    local rows = {}
+    local rows, count = {}, 0
+    local function fit()
+        local width, height = scroll:GetWidth() or 0, scroll:GetHeight() or 0
+        if width <= 0 or height <= 0 then
+            return
+        end
+        container:SetWidth(width)
+        local scale = Widgets.textScale()
+        local contentHeight = count > 0 and (28 + count * (ROW_HEIGHT + 4)) * scale
+            or 28 * scale + (empty:GetStringHeight() or 0) + 8
+        container:SetHeight(math.max(1, contentHeight))
+        if scroll.ScrollBar then
+            scroll.ScrollBar:SetShown(contentHeight > height)
+        end
+    end
+    scroll:SetScript("OnSizeChanged", fit)
     local function arrange(row, index, scale)
         local y = -(28 + (index - 1) * (ROW_HEIGHT + 4)) * scale
         row:SetPoint("TOPLEFT", 0, y)
@@ -77,8 +97,10 @@ local function createProfessionList(parent, top)
         for index, row in ipairs(rows) do
             arrange(row, index, scale)
         end
+        fit()
     end)
     return function(professions)
+        count = #professions
         empty:SetShown(#professions == 0)
         for index, profession in ipairs(professions) do
             local row = rows[index]
@@ -98,6 +120,7 @@ local function createProfessionList(parent, top)
         for index = #professions + 1, #rows do
             rows[index]:Hide()
         end
+        fit()
     end
 end
 
@@ -280,17 +303,109 @@ local function createThanks(parent, app)
     return page
 end
 
-local function createCompact(parent)
+local function createCompact(parent, app, catalog)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
-    page.update = createProfessionList(page, -16)
+
+    local professions = CreateFrame("Frame", nil, page)
+    professions:SetAllPoints()
+    local updateProfessions = createProfessionList(professions, -46)
+
+    local jobs = CreateFrame("Frame", nil, page)
+    jobs:SetAllPoints()
+    local heading = Widgets.text(jobs, "GameFontNormalLarge", L.TAB_JOBS)
+    heading:SetPoint("TOPLEFT", 20, -46)
+    local list = ns.List.new(jobs)
+    list.frame:SetPoint("TOPLEFT", 14, -72)
+    list.frame:SetPoint("BOTTOMRIGHT", -14, 12)
+
+    local showProfessions = Widgets.button(page, L.TAB_PROFESSIONS, 125, function()
+        app:selectCompactTab("professions")
+    end, 24, "GameFontNormalSmall")
+    showProfessions:SetPoint("TOPLEFT", 12, -8)
+    local showJobs = Widgets.button(page, L.TAB_JOBS, 125, function()
+        app:selectCompactTab("jobs")
+    end, 24, "GameFontNormalSmall")
+    showJobs:SetPoint("LEFT", showProfessions, "RIGHT", 8, 0)
+
+    local function sizeButtons()
+        local width = page:GetWidth()
+        if width and width > 0 then
+            width = math.max(1, math.min(125 * Widgets.textScale(), (width - 32) / 2))
+            showProfessions:SetWidth(width)
+            showJobs:SetWidth(width)
+        end
+    end
+    page:SetScript("OnSizeChanged", sizeButtons)
+    Widgets.responsive(sizeButtons)
+
+    local function requestRows(requests)
+        local ranked, entries = {}, {}
+        for index, request in ipairs(requests) do
+            local _, label, green = ns.JobsPage.status(app, catalog, request)
+            ranked[index] = { request = request, label = label, green = green, order = index }
+        end
+        table.sort(ranked, function(a, b)
+            if a.green ~= b.green then
+                return a.green == true
+            end
+            return a.order < b.order
+        end)
+        for _, row in ipairs(ranked) do
+            local request = row.request
+            local recipe = request.recipeId and catalog:recipe(request.recipeId)
+            local itemId = request.itemId or recipe and recipe.m
+            entries[#entries + 1] = {
+                text = ns.JobsPage.subject(catalog, request),
+                sub = request.sender .. " · " .. request.text,
+                note = row.label,
+                icon = itemId and ns.Game.itemIcon(itemId) or ns.Browser.LIST_ICON,
+                highlight = row.green,
+                onClick = function() app:openRequest(request.sender) end,
+                button = recipe and { text = L.JOBS_COMPACT_RECIPE, width = 70, onClick = function()
+                    app:openRequestedRecipe(request.skill, request.recipeId)
+                end } or nil,
+            }
+        end
+        return entries
+    end
+
+    function page.update(currentProfessions)
+        sizeButtons()
+        local showWork = app.settings.compactTab == "jobs"
+        local accepted = app.settings.jobsTerms
+        local requests = accepted and app.requests:list(ns.Game.now()) or {}
+        showProfessions:SetEnabled(showWork)
+        showJobs:SetEnabled(not showWork)
+        showJobs:SetText(accepted and L.JOBS_COMPACT_COUNT:format(#requests) or L.TAB_JOBS)
+        professions:SetShown(not showWork)
+        jobs:SetShown(showWork)
+        if not showWork then
+            updateProfessions(currentProfessions)
+        elseif not accepted then
+            list:set({ { text = L.JOBS_COMPACT_CONSENT, button = {
+                text = L.JOBS_COMPACT_OPEN, width = 70, onClick = function() app:openRequest(nil) end,
+            } } }, "", true)
+        else
+            list:set(requestRows(requests), L.JOBS_EMPTY, true)
+        end
+    end
+
+    local waited = 0
+    page:SetScript("OnUpdate", function(_, elapsed)
+        waited = waited + elapsed
+        if waited >= 15 then
+            waited = 0
+            page.update(app.professions)
+        end
+    end)
     return page
 end
 
 function Pages.create(parent, app)
     local catalog = ns.Catalog.new(ns.Data)
     return {
-        compact = createCompact(parent),
+        compact = createCompact(parent, app, catalog),
         home = ns.HomePage.create(parent, app, catalog, createRow),
         professions = ns.ProfessionPage.create(parent, app, catalog),
         map = ns.MapPage.create(parent, app, catalog),

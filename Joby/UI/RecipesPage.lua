@@ -283,6 +283,14 @@ function RecipesPage.create(parent, app, catalog)
         if asked then
             filter.select(asked)
         end
+        local target = app:takeRequestedRecipe()
+        if target then
+            local recipe = catalog:recipe(target)
+            if recipe and recipe.s == skill then
+                selected = target
+                search:SetText("")
+            end
+        end
         local calculator = Browser.pricing(app, catalog)
         local open = app.listOpen
         filter:SetShown(not open)

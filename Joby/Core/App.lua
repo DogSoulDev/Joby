@@ -47,9 +47,37 @@ function App:onChat(catalog, text, sender)
         skills[#skills + 1] = profession.skillLine
     end
     local found = ns.Requests.parse(catalog, text, skills, self.character.known)
-    if found and self.requests:add(sender, text, found, self.game.now()) and self.settings.tab == "jobs" then
+    if found and self.requests:add(sender, text, found, self.game.now())
+        and (self.settings.tab == "jobs" or self.settings.view == "compact") then
         self:redrawSoon()
     end
+end
+
+function App:openRequest(sender)
+    self:open()
+    self.settings.view = "expanded"
+    self.settings.tab = "jobs"
+    self.jobRequest = sender
+    self:render()
+end
+
+function App:openRequestedRecipe(skill, recipeId)
+    self:open()
+    self.settings.view = "expanded"
+    self.requestedRecipe = recipeId
+    self:showProfession(skill, "recipes", "all")
+end
+
+function App:takeJobRequest()
+    local sender = self.jobRequest
+    self.jobRequest = nil
+    return sender
+end
+
+function App:takeRequestedRecipe()
+    local recipeId = self.requestedRecipe
+    self.requestedRecipe = nil
+    return recipeId
 end
 
 function App:dismissRequest(sender)
@@ -419,6 +447,11 @@ end
 
 function App:toggleView()
     self:setView(self.settings.view == "compact" and "expanded" or "compact")
+end
+
+function App:selectCompactTab(tab)
+    self.settings.compactTab = ns.Config.sanitize({ compactTab = tab }).compactTab
+    self:render()
 end
 
 -- Picking a tab is a fresh start: there is nowhere to go back to.

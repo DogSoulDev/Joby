@@ -122,6 +122,10 @@ local function recipeNames(catalog, skill)
         local names = {}
         for _, entry in ipairs(catalog:recipesFor(skill)) do
             names[#names + 1] = { id = entry.id, name = fold(entry.recipe.n) }
+            local item = entry.recipe.m and catalog:item(entry.recipe.m)
+            if item and item.n ~= entry.recipe.n then
+                names[#names + 1] = { id = entry.id, name = fold(item.n) }
+            end
         end
         cache[key] = names
     end
@@ -239,14 +243,17 @@ function Requests.parse(catalog, text, skills, known)
     end
 end
 
--- How well the character can serve it: "ready", "known" (materials missing), "unknown"
--- (recipe not learnt), "lacking" (material not owned) or "profession" (nothing precise asked).
+-- How well the character can serve it: "ready", "known" (materials missing), "unchecked"
+-- (materials unavailable), "unknown" (recipe not recorded), "lacking" or "profession".
 function Requests.status(request, catalog, known, count)
     if request.recipeId then
         if not known[request.recipeId] then
             return "unknown"
         end
-        local reagents = catalog:recipe(request.recipeId).re or {}
+        local reagents = catalog:recipe(request.recipeId).re
+        if not reagents or #reagents == 0 then
+            return "unchecked"
+        end
         for index = 1, #reagents, 2 do
             if count(reagents[index]) < reagents[index + 1] then
                 return "known"

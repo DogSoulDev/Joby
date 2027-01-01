@@ -26,10 +26,28 @@ local TERMS = {
 local STATUS = {
     ready = { color = "ff20ff20", green = true },
     known = { color = "ff20ff20", green = true },
+    unchecked = { color = "ff20ff20", green = true },
     unknown = { color = "ff9d9d9d" },
     lacking = { color = "ffff8040" },
     profession = { color = "ffffd100" },
 }
+
+function JobsPage.status(app, catalog, request)
+    local key = ns.Requests.status(request, catalog, app.character.known, ns.Game.itemCount)
+    local style = STATUS[key]
+    local label = key == "ready" and (request.recipeId and L.JOBS_READY_RECIPE or L.JOBS_READY_ITEM)
+        or L["JOBS_" .. key:upper()]
+    return key, Format.color(style.color, label), style.green
+end
+
+function JobsPage.subject(catalog, request)
+    if request.recipeId then
+        return Format.recipeName(catalog, catalog:recipe(request.recipeId))
+    elseif request.itemId then
+        return Format.quality(catalog:item(request.itemId))
+    end
+    return L["SKILL_" .. request.skill]
+end
 
 -- A list over the scene: see-through, with a gold line on top instead of the game's inset.
 local function panel(page)
@@ -105,18 +123,11 @@ function JobsPage.create(parent, app, catalog)
     local selected, shownDetail, filter, cardAccepted, render
 
     local function status(request)
-        local key = ns.Requests.status(request, catalog, app.character.known, ns.Game.itemCount)
-        local style = STATUS[key]
-        return key, Format.color(style.color, L["JOBS_" .. key:upper()]), style.green
+        return JobsPage.status(app, catalog, request)
     end
 
     local function subject(request)
-        if request.recipeId then
-            return Format.recipeName(catalog, catalog:recipe(request.recipeId))
-        elseif request.itemId then
-            return Format.quality(catalog:item(request.itemId))
-        end
-        return L["SKILL_" .. request.skill]
+        return JobsPage.subject(catalog, request)
     end
 
     local function icon(request)
@@ -140,7 +151,7 @@ function JobsPage.create(parent, app, catalog)
 
     local function replyText(request, key)
         local recipe = request.recipeId and catalog:recipe(request.recipeId)
-        if recipe and (key == "ready" or key == "known") then
+        if recipe and (key == "ready" or key == "known" or key == "unchecked") then
             local link
             if recipe.m then
                 link = ns.Game.itemLink(recipe.m)
@@ -347,6 +358,10 @@ function JobsPage.create(parent, app, catalog)
             known = known or profession.skillLine == filter
         end
         filter = known and filter or nil
+        local requestedSender = app:takeJobRequest()
+        if requestedSender then
+            filter = nil
+        end
         for _, request in ipairs(requests) do
             local _, label, green = status(request)
             local count = counts[request.skill] or { all = 0, green = 0 }
@@ -377,6 +392,9 @@ function JobsPage.create(parent, app, catalog)
             end
             return a.order < b.order
         end)
+        if requestedSender then
+            selected = bySender[requestedSender] and requestedSender or selected
+        end
         if not bySender[selected] then
             selected = rows[1] and rows[1].request.sender
         end
@@ -391,6 +409,7 @@ function JobsPage.create(parent, app, catalog)
                 right = age(request),
                 icon = icon(request),
                 highlight = row.green,
+                highlightSelected = true,
                 selected = request.sender == selected,
                 onClick = function()
                     selected = request.sender

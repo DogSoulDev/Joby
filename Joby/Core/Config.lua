@@ -12,6 +12,7 @@ Config.SPOTS_PER_MAP = 200
 local OFFSET_LIMIT = 10000
 
 local VIEWS = { compact = true, expanded = true }
+local COMPACT_TABS = { professions = true, jobs = true }
 local TABS = { home = true, professions = true, map = true, dungeons = true, camp = true, jobs = true,
     thanks = true }
 local ANCHORS = {
@@ -82,6 +83,7 @@ function Config.sanitize(raw)
     local clean = {
         version = Config.VERSION,
         view = choice(raw.view, VIEWS, "expanded"),
+        compactTab = choice(raw.compactTab, COMPACT_TABS, "professions"),
         tab = choice(raw.tab, TABS, "home"),
         -- Unset until the player picks one: the game's language decides.
         language = choice(raw.language, LANGUAGES, nil),

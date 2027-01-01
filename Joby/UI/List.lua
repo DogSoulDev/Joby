@@ -5,7 +5,7 @@ local L, Widgets = ns.L, ns.Widgets
 -- Virtual list: only the visible rows exist, whatever the number of entries.
 -- Entry fields: text, sub, right, icon, header, selected, onClick, tooltip (lines), share,
 -- picture (16:9 thumbnail), crop (texture coordinates), portrait (draws a face, false when it cannot),
--- highlight, button ({ text, onClick, width }), item (id whose game tooltip is shown),
+-- highlight, highlightSelected, button ({ text, onClick, width }), item (id whose game tooltip is shown),
 -- title (large gold name and brighter second line), note (third line, parchment coloured).
 local List = {}
 List.__index = List
@@ -145,7 +145,9 @@ local function fill(row, entry, width, listWidth, rightWidth)
         end
     end
     row.selection:SetShown(entry.selected == true or entry.highlight == true)
-    if entry.selected then
+    if entry.selected and entry.highlight and entry.highlightSelected then
+        row.selection:SetColorTexture(0.1, 1, 0.1, 0.22)
+    elseif entry.selected then
         row.selection:SetColorTexture(1, 0.82, 0, 0.16)
     else
         row.selection:SetColorTexture(0.1, 1, 0.1, 0.1)
@@ -213,7 +215,7 @@ function List.new(parent)
     self.bar:SetPoint("TOPRIGHT", -6, -2)
     self.bar:SetPoint("BOTTOMRIGHT", -6, 2)
     self.bar:RegisterCallback("OnScroll", function(_, percentage)
-        local offset = math.floor(percentage * self:maxOffset() + 0.5)
+        local offset = self:clamp(percentage * self:maxOffset())
         if not self.drawing and offset ~= self.offset then
             self.offset = offset
             self:draw()
@@ -222,7 +224,7 @@ function List.new(parent)
 
     self.frame:EnableMouseWheel(true)
     self.frame:SetScript("OnMouseWheel", function(_, delta)
-        self.offset = self:clamp(self.offset - delta * 3)
+        self:scroll(delta)
         self:draw()
     end)
     self.frame:SetScript("OnSizeChanged", function()
@@ -276,7 +278,7 @@ end
 
 -- First offset from which everything left fits in the list.
 function List:maxOffset()
-    local room = self.frame:GetHeight() or 0
+    local room = math.max(1, self.frame:GetHeight() or 0)
     local first = #self.entries
     while first > 0 do
         room = room - self:rowHeight(self.entries[first])
@@ -285,32 +287,80 @@ function List:maxOffset()
         end
         first = first - 1
     end
-    return math.max(0, math.min(first, #self.entries - 1))
+    local offset = math.max(0, math.min(first, #self.entries - 1))
+    local entry = self.entries[offset + 1]
+    if entry then
+        local height = self:rowHeight(entry)
+        local viewport = math.max(1, self.frame:GetHeight() or 0)
+        offset = offset + math.max(0, height - viewport) / height
+    end
+    return offset
 end
 
 function List:clamp(offset)
-    return math.max(0, math.min(offset, self:maxOffset()))
+    offset = math.max(0, math.min(offset, self:maxOffset()))
+    local index = math.floor(offset)
+    local entry = self.entries[index + 1]
+    if not entry then
+        return 0
+    end
+    local height = self:rowHeight(entry)
+    local viewport = math.max(1, self.frame:GetHeight() or 0)
+    return index + math.min(offset - index, math.max(0, height - viewport) / height)
+end
+
+-- A fractional offset scrolls inside a row taller than the viewport.
+function List:scroll(delta)
+    local offset = self:clamp(self.offset)
+    local index = math.floor(offset)
+    local entry = self.entries[index + 1]
+    if not entry then
+        return
+    end
+    local viewport = math.max(1, self.frame:GetHeight() or 0)
+    local height = self:rowHeight(entry)
+    local inside = (offset - index) * height
+    local step = math.max(1, viewport * 0.8)
+    if delta < 0 then
+        local remaining = math.max(0, height - viewport)
+        if inside + 0.00001 < remaining then
+            offset = index + math.min(remaining, inside + step) / height
+        else
+            offset = index + 1
+        end
+    elseif delta > 0 then
+        if inside > 0 then
+            offset = index + math.max(0, inside - step) / height
+        elseif index > 0 then
+            local previous = self:rowHeight(self.entries[index])
+            offset = index - 1 + math.max(0, previous - viewport) / previous
+        end
+    end
+    self.offset = self:clamp(offset)
 end
 
 function List:draw()
     local maximum = self:maxOffset()
-    self.offset = math.max(0, math.min(self.offset, maximum))
+    self.offset = self:clamp(self.offset)
     self.bar:SetShown(maximum > 0)
     if maximum > 0 then
         -- The scroll bar reports changes while it is being set up; they must not move the list.
         self.drawing = true
         self.bar:SetVisibleExtentPercentage((#self.entries - maximum) / #self.entries)
-        self.bar:SetPanExtentPercentage(1 / maximum)
+        self.bar:SetPanExtentPercentage(math.min(1, 1 / maximum))
         -- Left alone while it already shows this row, so dragging the thumb stays smooth.
-        if math.floor(self.bar:GetScrollPercentage() * maximum + 0.5) ~= self.offset then
+        if math.abs(self.bar:GetScrollPercentage() * maximum - self.offset) > 0.00001 then
             self.bar:SetScrollPercentage(self.offset / maximum, true)
         end
         self.drawing = false
     end
 
     local limit = self.frame:GetHeight() or 0
-    local top, shown = 0, 0
-    for index = self.offset + 1, #self.entries do
+    local first = math.floor(self.offset)
+    local entry = self.entries[first + 1]
+    local top = entry and -(self.offset - first) * self:rowHeight(entry) or 0
+    local shown = 0
+    for index = first + 1, #self.entries do
         local entry = self.entries[index]
         local height = self:rowHeight(entry)
         if shown > 0 and top + height > limit then

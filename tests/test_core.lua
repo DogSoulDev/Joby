@@ -33,6 +33,8 @@ assert(clean.scale == ns.Config.SCALE_MAX and clean.opacity == 1 and clean.locke
 assert(clean.injected == nil and clean.iconPosition == nil and clean.expandedSize == nil)
 assert(clean.compactPosition.x == 10000 and clean.compactPosition.extra == nil)
 assert(ns.Config.sanitize("corrupt").iconShown == true)
+assert(ns.Config.sanitize({ compactTab = "jobs" }).compactTab == "jobs")
+assert(ns.Config.sanitize({ compactTab = "invalid" }).compactTab == "professions")
 
 local readable = ns.Config.sanitize({ textScale = 9, contrast = "yes", bigPins = true })
 assert(readable.textScale == ns.Config.TEXT_MAX and readable.contrast == false and readable.bigPins)
@@ -701,9 +703,11 @@ assert(shopper.professionView == "guide")
 -- Chat requests: only people asking, and only for the character's professions.
 local asking = {
     recipes = { [100] = { n = "Encantar botas: aguante menor", s = 333, l = 1 },
-        [101] = { n = "Camisa de lino", s = 197, l = 1, m = 501, re = { 600, 2 } } },
+        [101] = { n = "Camisa de lino", s = 197, l = 1, m = 501, re = { 600, 2 } },
+        [102] = { n = "Crear jubón", s = 197, l = 1, m = 502 },
+        [103] = { n = "Otro jubón", s = 197, l = 1, m = 502 } },
     items = { [501] = { n = "Camisa de lino" }, [600] = { n = "Tela de lino" },
-        [700] = { n = "Mineral de cobre", g = { 1 } } },
+        [502] = { n = "Jubón de seda" }, [700] = { n = "Mineral de cobre", g = { 1 } } },
     objects = { [1] = { n = "Filón de cobre", k = ns.Professions.GATHER_KIND[186] } },
 }
 local market = ns.Catalog.new({ get = function(section) return asking[section] or {} end })
@@ -713,6 +717,9 @@ end
 local shirt = "|cffffffff|Hitem:501::|h[Camisa de lino]|h|r"
 assert(ask("busco " .. shirt .. " pago bien").recipeId == 101)
 assert(ask("Alguien que haga camisa de LINO?").recipeId == 101)
+assert(ask("busco jubón de seda").recipeId == 102, "matches the crafted item's name")
+assert(ns.Requests.parse(market, "busco jubón de seda", { 197 }, { [103] = true }).recipeId == 103,
+    "prefers the learned recipe when several make the same item")
 assert(ask("LF |cffffd000|Henchant:100|h[Encantar botas]|h|r").recipeId == 100)
 assert(ask("busco encantar botas, aguante menor").recipeId == 100)
 assert(ask("¿Algún encantador?").skill == 333)
@@ -746,6 +753,8 @@ assert(ns.Requests.status(wanted, market, {}, count) == "unknown")
 assert(ns.Requests.status(wanted, market, { [101] = true }, count) == "known")
 bags[600] = 2
 assert(ns.Requests.status(wanted, market, { [101] = true }, count) == "ready")
+assert(ns.Requests.status({ recipeId = 102, skill = 197 }, market, { [102] = true }, count) == "unchecked",
+    "missing reagent data does not imply materials are available")
 assert(ns.Requests.status({ itemId = 700 }, market, {}, count) == "lacking")
 assert(ns.Requests.status({ skill = 333 }, market, {}, count) == "profession")
 

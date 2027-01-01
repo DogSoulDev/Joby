@@ -44,6 +44,43 @@ import camp  # noqa: E402
 import official  # noqa: E402
 import routes  # noqa: E402
 
+# Community Lua data must not have access to the build process or its credentials.
+with tempfile.TemporaryDirectory() as folder:
+    source = Path(folder)
+    for name in ("ForeverDB", "ForeverDB_Full", "ForeverDB_Locales"):
+        directory = source / name
+        directory.mkdir()
+        (directory / (name + ".toc")).write_text(name + ".lua\n", encoding="utf-8")
+        global_name = {"ForeverDB": "ForeverDB", "ForeverDB_Full": "ForeverDBFull",
+                       "ForeverDB_Locales": "ForeverDBLocale"}[name]
+        content = global_name + " = {loc={esES={}}}" if name == "ForeverDB_Locales" else global_name + " = {}"
+        (directory / (name + ".lua")).write_text(content, encoding="utf-8")
+    database = build_data.Database(source)
+    exposed = database.run("return os, io, package, python, require, loadstring, dofile, _G",
+                           "probe", database.lua.table())
+    assert exposed == (None,) * 8, "external data must not access the host or Python bridge"
+    try:
+        database.run("os.execute('unreachable')", "probe", database.lua.table())
+        raise AssertionError("external data must not run shell commands")
+    except build_data.lua51.LuaError:
+        pass
+    try:
+        database.run("while true do end", "probe", database.lua.table())
+        raise AssertionError("external data must not run indefinitely")
+    except build_data.lua51.LuaError as error:
+        assert "instruction limit exceeded" in str(error)
+    try:
+        database.run("\x1bLua", "bytecode", database.lua.table())
+        raise AssertionError("external Lua bytecode must not be loaded")
+    except ValueError:
+        pass
+    (source / "ForeverDB" / "ForeverDB.toc").write_text("../outside.lua\n", encoding="utf-8")
+    try:
+        build_data.Database(source)
+        raise AssertionError("database manifests must not read outside their directory")
+    except ValueError:
+        pass
+
 # Gathering routes: richest zones first, closed ones left out, skinning by creature level.
 assert routes.best_zones({1: 3, 2: 9, 3: 9, 4: 50}, closed={4}) == [2, 9, 3, 9, 1, 3]
 levels, medians = routes.skinning([(10, 7, {1: 3}), (10, 8, {1: 1, 2: 1}), (30, 9, {1: 9, 4: 2})], closed={4})

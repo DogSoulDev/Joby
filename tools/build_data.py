@@ -108,23 +108,40 @@ NODE_HERBS = {657410: 248821, 657411: 248823}
 
 class Database:
     def __init__(self, source, locale="esES"):
-        self.lua = lua51.LuaRuntime(unpack_returned_tuples=True)
-        self.run = self.lua.eval("function(code, name, ns) return assert(loadstring(code))(name, ns) end")
+        self.lua = lua51.LuaRuntime(unpack_returned_tuples=True, max_memory=1024 ** 3)
+        self.env, self._run = self.lua.eval("""function()
+            local env = {setmetatable = setmetatable}
+            local function run(code, name, ns)
+                local chunk = assert(loadstring(code, name))
+                setfenv(chunk, env)
+                debug.sethook(function() error("external database instruction limit exceeded") end,
+                    "", 100000000)
+                return chunk(name, ns)
+            end
+            return env, run
+        end""")()
         for folder in ("ForeverDB", "ForeverDB_Full", "ForeverDB_Locales"):
             self._load(source / folder, folder)
-        lua_globals = self.lua.globals()
-        self.core = lua_globals.ForeverDB
-        self.full = lua_globals.ForeverDBFull
+        self.core = self.env.ForeverDB
+        self.full = self.env.ForeverDBFull
         # The database's own names are the English ones.
-        self.locale = lua_globals.ForeverDBLocale.loc[locale] if locale != "enUS" else None
+        self.locale = self.env.ForeverDBLocale.loc[locale] if locale != "enUS" else None
+
+    def run(self, code, name, namespace):
+        if code.startswith("\x1b"):
+            raise ValueError("external Lua bytecode is not allowed")
+        return self._run(code, name, namespace)
 
     def _load(self, base, folder):
         namespace = self.lua.table()
         for line in next(base.glob("*.toc")).read_text(encoding="utf-8").splitlines():
             line = line.strip()
-            if line.endswith(".lua") and "API" not in line:
-                code = (base / line.replace("\\", "/")).read_text(encoding="utf-8")
-                self.run(code, folder, namespace)
+            if line.endswith(".lua"):
+                path = (base / line.replace("\\", "/")).resolve()
+                if not path.is_relative_to(base.resolve()):
+                    raise ValueError("database manifest references a file outside its directory: " + line)
+                if "API" not in line:
+                    self.run(path.read_text(encoding="utf-8"), folder, namespace)
 
     def row(self, table, key):
         data = self.full[table] if self.full[table] is not None else self.core[table]

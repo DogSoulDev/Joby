@@ -21,6 +21,12 @@ local methods = {
     SetTexture = function(self, texture)
         self.texture = texture
     end,
+    SetNormalAtlas = function(self, atlas)
+        self.normalAtlas = atlas
+    end,
+    SetColorTexture = function(self, ...)
+        self.color = { ... }
+    end,
     GetLeft = function()
         return 0
     end,
@@ -173,6 +179,9 @@ local methods = {
         self.percentage = percentage
         self:Fire("OnScroll", percentage)
     end,
+    SetScrollChild = function(self, child)
+        self.scrollChild = child
+    end,
     GetScrollPercentage = function(self)
         return self.percentage or 0
     end,
@@ -200,6 +209,8 @@ function CreateFrame(_, name, parent, template)
         frame.Init = function() end
     elseif template == "UICheckButtonTemplate" then
         frame.Text = widget()
+    elseif template == "ScrollFrameTemplate" then
+        frame.ScrollBar = widget()
     end
     if name then
         _G[name] = frame
@@ -428,7 +439,9 @@ time, date = os.time, os.date
 local printed, realPrint = {}, print
 print = function(text, ...)
     printed[#printed + 1] = text
-    realPrint(text, ...)
+    if type(text) ~= "string" or not text:find("9.9.9.999999", 1, true) then
+        realPrint(text, ...)
+    end
 end
 function GetBuildInfo()
     return "9.9.9", "999999"
@@ -662,17 +675,71 @@ local function say(event, message, sender, guid)
     loader:Fire("OnEvent", event, message, sender, "", "", "", "", 2, 2, "", 0, 1, guid)
     runTimers()
 end
+local compactToggle = find(function(frame)
+    return frame.parent == window and frame.normalAtlas == "RedButton-Condense"
+end, "compact window button")
+JobyDB.compactTab = "professions"
+compactToggle:Fire("OnClick")
+assert(JobyDB.view == "compact" and JobyDB.compactTab == "professions",
+    "compact state: " .. tostring(JobyDB.view) .. ", " .. tostring(JobyDB.compactTab))
+local compactJobs = find(function(frame) return frame.text == L.TAB_JOBS and frame.scripts.OnClick end, "compact jobs")
+local compactProfessions = find(function(frame)
+    return frame.text == L.TAB_PROFESSIONS and frame.scripts.OnClick
+end, "compact professions")
+local compactPage = compactJobs.parent
+local originalWidth = compactPage:GetWidth()
+compactPage:SetWidth(230)
+compactPage:Fire("OnSizeChanged")
+assert(compactJobs:GetWidth() + compactProfessions:GetWidth() + 32 <= 230,
+    "both compact selectors fit a narrow window")
+local professionScroll = find(function(frame)
+    return frame.template == "ScrollFrameTemplate" and frame.parent.parent == compactPage
+end, "compact professions scroll")
+professionScroll:SetSize(200, 100)
+professionScroll:Fire("OnSizeChanged", 200, 100)
+local previousProfessions, previousInfo = GetProfessions, GetProfessionInfo
+function GetProfessions() return 1, 2, 3, 4, 5, 6 end
+function GetProfessionInfo(index)
+    local skills = { 197, 164, 129, 356, 185, 186 }
+    return "Profesión " .. index, 134400, 10, 75, 0, 0, skills[index], 0
+end
+loader:Fire("OnEvent", "SKILL_LINES_CHANGED")
+runTimers()
+assert(professionScroll.scrollChild:GetHeight() > professionScroll:GetHeight()
+    and professionScroll.ScrollBar:IsShown(), "all professions remain reachable in a short compact window")
+GetProfessions, GetProfessionInfo = previousProfessions, previousInfo
+loader:Fire("OnEvent", "SKILL_LINES_CHANGED")
+runTimers()
+professionScroll:SetSize(200, 300)
+professionScroll:Fire("OnSizeChanged", 200, 300)
+assert(not professionScroll.ScrollBar:IsShown(), "the professions scrollbar hides when everything fits")
+compactPage:SetWidth(originalWidth)
+compactPage:Fire("OnSizeChanged")
+compactJobs:Fire("OnClick")
+assert(JobyDB.compactTab == "jobs")
+row(L.JOBS_COMPACT_CONSENT)
 say("CHAT_MSG_CHANNEL", "busco sastre", "Muy Pronto", "Player-5")
+row(L.JOBS_COMPACT_CONSENT).button:Fire("OnClick")
+assert(JobyDB.view == "expanded" and JobyDB.tab == "jobs")
+row(L.JOBS_TERMS_TITLE)
 press(L.ACCEPT)
 assert(JobyDB.jobsTerms, "the terms are accepted once")
 -- Nothing said before accepting was read.
 row(L.JOBS_LISTENING_TITLE)
-JobyCharDB.known[recipeId] = true
+local previouslyRead = JobyCharDB.read[recipe.s]
+JobyCharDB.known[recipeId] = nil
 say("CHAT_MSG_CHANNEL", "busco " .. recipe.n, "Ana Sol", "Player-2")
+assert(not row("Ana Sol").entry.highlight, "unrecorded recipes are not marked as learned")
+row(L.JOBS_UNKNOWN)
+spellbook[recipeId] = true
+loader:Fire("OnEvent", "SPELLS_CHANGED")
+assert(JobyCharDB.known[recipeId], "the spellbook updates the learned recipe")
 say("CHAT_MSG_SAY", "busco sastre", "Yo Mismo", "Player-1")
 say("CHAT_MSG_CHANNEL", "WTS " .. recipe.n, "Vende Dor", "Player-3")
 say("CHAT_MSG_YELL", "¿algún sastre?", "Leo Mar", "Player-4")
 assert(row("Ana Sol").entry.highlight, "what the character can make is green")
+assert(row("Ana Sol").entry.selected and row("Ana Sol").selection.color[2] == 1,
+    "a selected learned recipe stays green")
 assert(not row("Leo Mar").entry.highlight)
 row("Leo Mar"):Fire("OnClick")
 assert(row(L.JOBS_PROFESSION))
@@ -704,7 +771,56 @@ press(L.JOBS_DISMISS)
 for _, frame in ipairs(frames) do
     assert(not (visible(frame) and frame.entry and frame.entry.text == "Ana Sol"), "dismissed")
 end
+row("Leo Mar"):Fire("OnClick")
+press(L.JOBS_DISMISS)
+compactToggle:Fire("OnClick")
+assert(window:IsShown() and JobyDB.view == "compact" and JobyDB.compactTab == "jobs",
+    "the compact window remembers its jobs view")
+JobyCharDB.known[recipeId], spellbook[recipeId] = nil, nil
+say("CHAT_MSG_CHANNEL", "busco " .. recipe.n, "Marta Sol", "Player-6")
+local compactRow = row(recipe.n)
+assert(compactRow.entry.sub:find("Marta Sol", 1, true) and compactRow.entry.button,
+    "the compact view shows the sender, message and recipe shortcut")
+assert(compactRow.entry.note:find(L.JOBS_UNKNOWN, 1, true))
+spellbook[recipeId] = true
+loader:Fire("OnEvent", "SPELLS_CHANGED")
+assert(row(recipe.n).entry.highlight, "learning a recipe updates the compact request")
+find(function(frame) return frame.text == L.TAB_PROFESSIONS and frame.scripts.OnClick end,
+    "compact professions"):Fire("OnClick")
+assert(JobyDB.compactTab == "professions")
+say("CHAT_MSG_CHANNEL", "busco sastre", "Julia Sol", "Player-7")
+find(function(frame) return frame.text == L.JOBS_COMPACT_COUNT:format(2) and frame.scripts.OnClick end,
+    "compact request count"):Fire("OnClick")
+assert(JobyDB.compactTab == "jobs", "the request count updates while professions are shown")
+window.CloseButton:Fire("OnClick")
+say("CHAT_MSG_CHANNEL", "busco sastre", "Nora Sol", "Player-8")
+assert(not window:IsShown(), "new requests do not open a separate window")
+icon:Fire("OnClick", "LeftButton")
+assert(JobyDB.view == "compact" and JobyDB.compactTab == "jobs",
+    "requests are still collected while Joby is closed")
+find(function(frame) return frame.text == L.JOBS_COMPACT_COUNT:format(3) end, "closed request count")
+row(recipe.n):Fire("OnClick")
+assert(window:IsShown() and JobyDB.tab == "jobs" and row("Marta Sol").entry.selected,
+    "opening a request selects its detail")
+compactToggle:Fire("OnClick")
+row(recipe.n).button:Fire("OnClick")
+assert(window:IsShown() and JobyDB.tab == "professions", "the recipe shortcut opens Joby's profession")
+assert(row(recipe.n).entry.selected, "the requested recipe is selected")
+row(L.MATERIALS)
+choose(L.FILTER_ALL, L.FILTER_MISSING)
+compactToggle:Fire("OnClick")
+compactPage = row(recipe.n).parent.parent.parent
+local realTime = time
+time = function() return realTime() + ns.Requests.TTL end
+compactPage:Fire("OnUpdate", 15)
+time = realTime
+find(function(frame) return frame.text == L.JOBS_COMPACT_COUNT:format(0) end, "expired request count")
+find(function(frame) return frame.text == L.TAB_PROFESSIONS and frame.scripts.OnClick end,
+    "compact professions"):Fire("OnClick")
+compactToggle:Fire("OnClick")
 JobyCharDB.known[recipeId] = nil
+JobyCharDB.read[recipe.s] = previouslyRead
+spellbook[recipeId] = nil
 
 -- The bar of a profession on the home page and its shortcuts lead inside it.
 openTab(1)
@@ -1011,6 +1127,23 @@ list:draw()
 assert(list:maxOffset() == 2 and not list.rows[2].shown, "rows that do not fit are scrolled to")
 list.bar:SetScrollPercentage(1)
 assert(list.offset == 2 and list.rows[1].entry.text == "after", "the scroll bar moves the list")
+list:set({ { text = "long", sub = string.rep("x", 300) } })
+assert(list.bar:IsShown(), "an oversized single row can be scrolled")
+list.bar:SetScrollPercentage(1)
+assert(list.rows[1].points[3] > 0
+    and list.rows[1].height - list.rows[1].points[3] <= list.frame:GetHeight(),
+    "scrolling reaches the bottom of an oversized row")
+list.frame:Fire("OnMouseWheel", 1)
+assert(list.rows[1].points[3] < list.rows[1].height - list.frame:GetHeight(),
+    "the mouse wheel also moves within an oversized row")
+list:set({ { text = "long", sub = string.rep("x", 300) }, { text = "after" } })
+for _ = 1, 100 do
+    list.frame:Fire("OnMouseWheel", -1)
+end
+assert(list.rows[1].entry.text == "after", "the wheel reaches the row after an oversized one")
+list.frame:Fire("OnMouseWheel", 1)
+assert(list.rows[1].entry.text == "long" and list.rows[1].points[3] > 0,
+    "scrolling back reaches the end of the oversized row")
 
 -- Long chat messages are cut between letters, and the search ignores the case of accents.
 ns.Game.writeChat(string.rep("a", 254) .. "é")
