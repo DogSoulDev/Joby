@@ -746,10 +746,7 @@ find(function(frame) return frame.entry and frame.entry.right == L.MAP_SHORT end
 assert(JobyDB.tab == "map", "a source opens the map")
 find(function(frame) return frame.title end, "source pin")
 
-for _, view in ipairs({ L.VIEW_LEARN, L.VIEW_GUIDE, L.VIEW_RECIPES }) do
-    openView(view)
-    find(function(frame) return frame.text == L.UPDATE_PRICES end, "update prices on " .. view)
-end
+openView(L.VIEW_RECIPES)
 local updateButton = find(function(frame) return frame.text == L.UPDATE_PRICES end, "update prices")
 updateButton:Fire("OnClick")
 assert(not JobyDB.prices["Reino-Alliance"], "no scan without the auction house")
@@ -813,6 +810,11 @@ end
 -- Guide: a recipe for every stretch of tailoring, and its current rank in the list at once.
 JobyCharDB.list = JobyCharDB.list or {}
 openView(L.VIEW_GUIDE)
+assert(row(L.GUIDE_SCAN).entry.title, "the guide's own scan button")
+find(function(frame)
+    local right = frame.entry and frame.entry.right or ""
+    return right:find(L.GUIDE_WIN, 1, true) or right:find(L.GUIDE_LOSE, 1, true)
+end, "advice says whether it pays")
 assert(row(L.RANK_TITLE:format(L.RANK_1, 75)))
 row(L.GUIDE_ADD_RANK):Fire("OnClick")
 local added = 0

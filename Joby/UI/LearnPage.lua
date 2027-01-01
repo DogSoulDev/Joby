@@ -29,7 +29,7 @@ local function requirements(rank)
 end
 
 function LearnPage.create(parent, app, catalog)
-    local page = Browser.create(parent, app, 93, catalog)
+    local page = Browser.create(parent, app, 68, catalog)
     local selected, lastSkill, shownDetail, render
 
     local function trainerLines(rank)

@@ -9,6 +9,7 @@ ns.GuidePage = GuidePage
 
 local RANK_CAP = ns.Advisor.RANK_CAP
 local GAP_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
+local PRICE_ICON = "Interface\\Icons\\INV_Misc_Coin_01"
 local LIST_ICON = Browser.LIST_ICON
 local MINING = 186
 -- The auction house keeps this share of a sale.
@@ -23,7 +24,7 @@ local function money(amount)
 end
 
 function GuidePage.create(parent, app, catalog)
-    local page = Browser.create(parent, app, 93, catalog)
+    local page = Browser.create(parent, app, 68, catalog)
     -- A step of the route by number, or "advice:n" / "pick:n".
     local selected, lastSkill, shownDetail, render
 
@@ -106,12 +107,16 @@ function GuidePage.create(parent, app, catalog)
         recipeHead(add, option.id)
         local text = L["GUIDE_SAY_" .. option.kind:upper()]:format(option.from, option.to, option.crafts)
         add({ text = text })
-        add({ text = L.GUIDE_SPEND:format(price(option.cost, option.estimated)) })
+        add({ text = L.SUMMARY, header = true })
+        add({ text = L.GUIDE_SPEND, right = price(option.cost, option.estimated) })
         if option.back then
             local balance = option.back - option.cost
-            add({ text = balance >= 0
-                and Format.color("ff20ff20", L.GUIDE_EARN:format(money(option.back), money(balance)))
-                or L.GUIDE_RECOVER:format(money(option.back), money(-balance)) })
+            add({ text = L.GUIDE_BACK, right = money(option.back) })
+            add({
+                text = balance >= 0 and Format.color("ff20ff20", L.GUIDE_WIN)
+                    or Format.color("ffff8040", L.GUIDE_LOSE),
+                right = money(math.abs(balance)),
+            })
             unconfirmed(add, L.GUIDE_NOTE_CUT)
         end
         add({
@@ -181,6 +186,34 @@ function GuidePage.create(parent, app, catalog)
         recipeBody(add, step.id, step.crafts, calculator)
     end
 
+    local function priceRow()
+        local scan, time = app.scan, app:pricesTime()
+        local sub = time and L.GUIDE_SCANNED:format(ns.Game.formatTime(time)) or L.GUIDE_NO_PRICES
+        if scan.running then
+            sub = scan.total > 0 and L.SCAN_PROGRESS:format(math.floor(scan.done / scan.total * 100))
+                or L.SCAN_WAITING
+        elseif scan.error == "closed" then
+            sub = Format.color("ffff4040", L.SCAN_CLOSED)
+        elseif scan.error == "throttled" then
+            sub = Format.color("ffff4040", L.SCAN_THROTTLED)
+        end
+        return {
+            text = scan.running and L.CANCEL or L.GUIDE_SCAN,
+            sub = sub,
+            icon = PRICE_ICON,
+            title = true,
+            onClick = function()
+                if app.scan.running then
+                    app:cancelPriceUpdate()
+                else
+                    app:updatePrices(function(itemId)
+                        return catalog:item(itemId) ~= nil
+                    end)
+                end
+            end,
+        }
+    end
+
     local function choice(key, entry)
         entry.selected = key == selected
         entry.onClick = function()
@@ -188,6 +221,17 @@ function GuidePage.create(parent, app, catalog)
             render()
         end
         return entry
+    end
+
+    -- What the advice leaves in the purse: won, lost, or only spent when it cannot be sold.
+    local function outcome(option)
+        if not option.back then
+            return L.GUIDE_PAY .. "\n" .. price(option.cost, option.estimated)
+        end
+        local balance = option.back - option.cost
+        local word = balance >= 0 and Format.color("ff20ff20", L.GUIDE_WIN)
+            or Format.color("ffff8040", L.GUIDE_LOSE)
+        return word .. "\n" .. price(math.abs(balance), option.estimated)
     end
 
     local function adviceRows(entries, options)
@@ -201,7 +245,7 @@ function GuidePage.create(parent, app, catalog)
                 text = Format.recipeName(catalog, recipe),
                 sub = L["GUIDE_KIND_" .. option.kind:upper()] .. "\n"
                     .. span(option) .. " · " .. L.GUIDE_CRAFTS:format(option.crafts),
-                right = price(option.cost, option.estimated),
+                right = outcome(option),
                 icon = recipe.m and ns.Game.itemIcon(recipe.m) or LIST_ICON,
             })
         end
@@ -218,7 +262,7 @@ function GuidePage.create(parent, app, catalog)
                 text = pickName(pick),
                 sub = L["GUIDE_PICK_" .. pick.kind:upper()] .. "\n"
                     .. (zone and catalog:mapName(zone.map) or ""),
-                right = pick.price and money(pick.price) or nil,
+                right = pick.price and (money(pick.price) .. "\n" .. L.GUIDE_EACH) or nil,
                 icon = pick.item and ns.Game.itemIcon(pick.item) or profession.icon,
             })
         end
@@ -334,6 +378,7 @@ function GuidePage.create(parent, app, catalog)
         if not profession then
             page.status:SetText("")
         else
+            entries[1] = priceRow()
             pickRows(entries, picks, profession)
             adviceRows(entries, options)
             stepRows(entries, steps, profession)
