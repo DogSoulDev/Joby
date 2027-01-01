@@ -187,6 +187,23 @@ profesiones** (si todavía no tienes ninguna, se muestra todo).
 Los objetos de campamento que fabrican **tus** profesiones: qué ventaja dan a tu nivel, cuántas
 hogueras ocupan, sus materiales y cómo conseguir la receta.
 
+### Trabajo
+
+Filtra, en tu propio ordenador, el chat que ya ves (canales, decir, gritar y hermandad) y anota quién
+**pide** algo que ofrecen tus profesiones. Ignora a otros vendedores y el reclutamiento de
+hermandades.
+
+- En **verde**, lo que sabes hacer (indica si llevas los materiales). También detecta quien compra
+  lo que recolectas.
+- Reconoce enlaces de objetos y encantamientos, nombres completos de recetas y palabras como
+  «encantador» o «sastre».
+- **Responder** prepara un susurro que tú revisas y envías. **Descartar** oculta a ese jugador
+  10 minutos.
+- No publica anuncios ni contesta solo, y no guarda ni comparte mensajes: las peticiones caducan a
+  los 10 minutos.
+
+Los tratos son entre jugadores; Joby no los verifica ni se hace responsable de ellos.
+
 ### Gracias
 
 El creador, la hermandad y su estandarte. Si Joby da fallos, pulsa **«Actualizar»** y después
@@ -297,7 +314,7 @@ collector such as OneForAll. If you hide that button, recover Joby from `Esc > O
 
 | Folder | Content |
 |---|---|
-| `Joby/Core` | Pure Lua: state, validation, layout, catalogue, pricing, shopping list, what to do next (`Advisor`), leveling route (`Guide`), where to gather (`Routes`), camp objects (`Camp`), dungeon loot (`Dungeons`) and gathering spots (`Gathering`). |
+| `Joby/Core` | Pure Lua: state, validation, layout, catalogue, pricing, shopping list, what to do next (`Advisor`), leveling route (`Guide`), where to gather (`Routes`), camp objects (`Camp`), chat requests (`Requests`), dungeon loot (`Dungeons`) and gathering spots (`Gathering`). |
 | `Joby/Data` | Generated game data, built into tables only when first read. |
 | `Joby/Adapters` | The only place that reads the game API. Knows nothing about the interface. |
 | `Joby/UI` | Frames built from Blizzard templates and textures (referenced, never redistributed). |

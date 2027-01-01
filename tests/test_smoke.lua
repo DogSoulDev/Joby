@@ -397,10 +397,17 @@ C_SpellBook = {
     end,
 }
 local chat
+local whispers = {}
 ChatFrameUtil = {
     InsertLink = function() return false end,
     OpenChat = function(text) chat = text end,
+    SendTellWithMessage = function(name, text)
+        whispers[#whispers + 1] = { name = name, text = text }
+    end,
 }
+function UnitGUID()
+    return "Player-1"
+end
 local shift = false
 function IsShiftKeyDown()
     return shift
@@ -475,7 +482,7 @@ assert(io.open(coverFile, "rb"), "missing cover texture"):close()
 for _, tab in ipairs(window.Tabs) do
     tab:Fire("OnClick")
 end
-assert(JobyDB.tab == "camp" and #window.Tabs == 5)
+assert(JobyDB.tab == "jobs" and #window.Tabs == 6)
 window.ThanksButton:Fire("OnClick")
 assert(JobyDB.tab == "thanks" and window.selectedTab == 0, "thanks has no tab")
 window.ThanksButton:Fire("OnClick")
@@ -646,6 +653,34 @@ GameTooltip.AddLine = nil
 row(L.LIST_CLEAR):Fire("OnClick")
 assert(next(JobyCharDB.list) == nil)
 press(L.VIEW_RECIPES)
+
+-- The jobs tab lists what the chat asks of the character and only prepares replies.
+JobyDB.jobsNotice = false
+openTab(6)
+row(L.JOBS_NOTICE_TITLE)
+press(L.ACCEPT)
+assert(JobyDB.jobsNotice, "the notice is shown once")
+local function say(event, message, sender, guid)
+    loader:Fire("OnEvent", event, message, sender, "", "", "", "", 2, 2, "", 0, 1, guid)
+    runTimers()
+end
+JobyCharDB.known[recipeId] = true
+say("CHAT_MSG_CHANNEL", "busco " .. recipe.n, "Ana Sol", "Player-2")
+say("CHAT_MSG_SAY", "busco sastre", "Yo Mismo", "Player-1")
+say("CHAT_MSG_CHANNEL", "WTS " .. recipe.n, "Vende Dor", "Player-3")
+say("CHAT_MSG_YELL", "¿algún sastre?", "Leo Mar", "Player-4")
+assert(row("Ana Sol").entry.highlight, "what the character can make is green")
+assert(not row("Leo Mar").entry.highlight)
+row("Leo Mar"):Fire("OnClick")
+assert(row(L.JOBS_PROFESSION))
+row("Ana Sol"):Fire("OnClick")
+press(L.JOBS_REPLY)
+assert(whispers[#whispers].name == "Ana Sol" and #whispers == 1)
+press(L.JOBS_DISMISS)
+for _, frame in ipairs(frames) do
+    assert(not (visible(frame) and frame.entry and frame.entry.text == "Ana Sol"), "dismissed")
+end
+JobyCharDB.known[recipeId] = nil
 
 -- The bar of a profession on the home page and its shortcuts lead inside it.
 openTab(1)

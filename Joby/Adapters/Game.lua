@@ -6,6 +6,7 @@ ns.Game = Game
 local EVENTS = {
     "SKILL_LINES_CHANGED", "TRADE_SKILL_LIST_UPDATE", "BAG_UPDATE_DELAYED",
     "SPELLS_CHANGED", "NEW_RECIPE_LEARNED", "LOOT_READY",
+    "CHAT_MSG_CHANNEL", "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_GUILD",
 }
 
 local eventFrame
@@ -272,6 +273,15 @@ function Game.writeChat(text)
     if not ChatFrameUtil.InsertLink(text) then
         ChatFrameUtil.OpenChat(text)
     end
+end
+
+-- The game's own "click a name" whisper, which copes with two-word names. Nothing is sent.
+function Game.whisper(name, text)
+    ChatFrameUtil.SendTellWithMessage(name, text)
+end
+
+function Game.playerGUID()
+    return UnitGUID("player")
 end
 
 function Game.shiftDown()

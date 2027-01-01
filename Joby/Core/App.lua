@@ -32,7 +32,37 @@ function App.new(settings, game, view, character, priceBook)
         -- Where the player was before each shortcut took them to another tab.
         history = {},
         scan = { running = false },
+        requests = ns.Requests.new(),
     }, App)
+end
+
+-- Listens even while the window is closed, so the list is there when it is opened.
+function App:onChat(catalog, text, sender)
+    local skills = {}
+    for _, profession in ipairs(self.professions) do
+        skills[#skills + 1] = profession.skillLine
+    end
+    local found = ns.Requests.parse(catalog, text, skills, self.character.known)
+    if found and self.requests:add(sender, text, found, self.game.now()) and self.settings.tab == "jobs" then
+        self:redrawSoon()
+    end
+end
+
+function App:dismissRequest(sender)
+    self.requests:dismiss(sender, self.game.now())
+    self:render()
+end
+
+-- Only prepares the whisper: the player reads it and decides whether to send it.
+function App:replyRequest(request, text)
+    request.replied = true
+    self.game.whisper(request.sender, text)
+    self:render()
+end
+
+function App:acceptJobsNotice()
+    self.settings.jobsNotice = true
+    self:render()
 end
 
 function App:selectedProfession()
@@ -259,6 +289,11 @@ end
 
 -- Bags change many times in a row while crafting or looting: one redraw covers them all.
 function App:onBagsChanged()
+    self:redrawSoon()
+end
+
+-- Chat lines also come in bursts.
+function App:redrawSoon()
     if self.status ~= "open" or self.redrawPending then
         return
     end

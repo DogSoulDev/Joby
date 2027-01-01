@@ -5,7 +5,7 @@ local L, Widgets = ns.L, ns.Widgets
 -- Virtual list: only the visible rows exist, whatever the number of entries.
 -- Entry fields: text, sub, right, icon, header, selected, onClick, tooltip (lines), share,
 -- picture (16:9 thumbnail), crop (texture coordinates), portrait (draws a face, false when it cannot),
--- highlight, button ({ text, onClick }), item (id whose game tooltip is shown),
+-- highlight, button ({ text, onClick, width }), item (id whose game tooltip is shown),
 -- title (large gold name and brighter second line), note (third line, parchment coloured).
 local List = {}
 List.__index = List
@@ -49,8 +49,12 @@ local function leftSpace(entry, listWidth)
     return width > 0 and width + 8 or 4
 end
 
+local function buttonWidth(button)
+    return (button.width or BUTTON_WIDTH) * Widgets.textScale()
+end
+
 local function rightSpace(entry)
-    return (entry.share and 28 or 4) + (entry.button and BUTTON_WIDTH * Widgets.textScale() + 4 or 0)
+    return (entry.share and 28 or 4) + (entry.button and buttonWidth(entry.button) + 4 or 0)
 end
 
 local function createRow(list)
@@ -152,6 +156,7 @@ local function fill(row, entry, width, listWidth, rightWidth)
     row.button:SetShown(entry.button ~= nil)
     if entry.button then
         row.button:SetText(entry.button.text)
+        row.button:SetWidth(buttonWidth(entry.button))
         row.button:SetScript("OnClick", entry.button.onClick)
     end
 
@@ -191,7 +196,7 @@ end
 function List.new(parent)
     local self = setmetatable({ rows = {}, entries = {}, offset = 0 }, List)
     self.frame = CreateFrame("Frame", nil, parent)
-    Widgets.inset(parent, self.frame)
+    self.inset = Widgets.inset(parent, self.frame)
     self.frame:SetClipsChildren(true)
     self.measure = Widgets.text(self.frame, "GameFontHighlight")
     self.measure:Hide()

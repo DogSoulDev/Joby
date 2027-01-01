@@ -32,10 +32,22 @@ local function reportOutdated()
 end
 
 local repaired
+local chatCatalog
+
+-- The game may keep chat secret in some places; comparing or reading it then fails.
+local function readChat(text, sender, ...)
+    local guid = select(10, ...)
+    if sender ~= "" and guid ~= ns.Game.playerGUID() then
+        chatCatalog = chatCatalog or ns.Catalog.new(ns.Data)
+        app:onChat(chatCatalog, text, sender)
+    end
+end
 
 frame:RegisterEvent("ADDON_LOADED")
-frame:SetScript("OnEvent", function(self, event, arg1)
-    if event == "ADDON_LOADED" then
+frame:SetScript("OnEvent", function(self, event, arg1, ...)
+    if event:find("^CHAT_MSG_") then
+        pcall(readChat, arg1, ...)
+    elseif event == "ADDON_LOADED" then
         if arg1 ~= addonName then
             return
         end

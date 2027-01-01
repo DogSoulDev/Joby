@@ -27,6 +27,7 @@ Core\Gathering.lua
 Core\Camp.lua
 Core\Guide.lua
 Core\Routes.lua
+Core\Requests.lua
 Core\App.lua
 
 Data\Recipes.lua
@@ -67,6 +68,7 @@ UI\RecipesPage.lua
 UI\LearnPage.lua
 UI\GuidePage.lua
 UI\CampPage.lua
+UI\JobsPage.lua
 UI\ProfessionPage.lua
 UI\HomePage.lua
 UI\Tooltips.lua

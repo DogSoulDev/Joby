@@ -12,6 +12,7 @@ local ns = support.load({
     "Joby/Core/Camp.lua",
     "Joby/Core/Guide.lua",
     "Joby/Core/Routes.lua",
+    "Joby/Core/Requests.lua",
     "Joby/Core/App.lua",
 })
 
@@ -696,4 +697,61 @@ shopper:ensureInList({ [10] = 3, [11] = 5000 })
 assert(shopper.character.list[10] == 5 and shopper.character.list[11] == ns.Shopping.MAX)
 shopper:showProfession(197, "guide")
 assert(shopper.professionView == "guide")
+
+-- Chat requests: only people asking, and only for the character's professions.
+local asking = {
+    recipes = { [100] = { n = "Encantar botas: aguante menor", s = 333, l = 1 },
+        [101] = { n = "Camisa de lino", s = 197, l = 1, m = 501, re = { 600, 2 } } },
+    items = { [501] = { n = "Camisa de lino" }, [600] = { n = "Tela de lino" },
+        [700] = { n = "Mineral de cobre", g = { 1 } } },
+    objects = { [1] = { n = "Filón de cobre", k = ns.Professions.GATHER_KIND[186] } },
+}
+local market = ns.Catalog.new({ get = function(section) return asking[section] or {} end })
+local function ask(text, skills)
+    return ns.Requests.parse(market, text, skills or { 333, 197 }, {})
+end
+local shirt = "|cffffffff|Hitem:501::|h[Camisa de lino]|h|r"
+assert(ask("busco " .. shirt .. " pago bien").recipeId == 101)
+assert(ask("Alguien que haga camisa de LINO?").recipeId == 101)
+assert(ask("LF |cffffd000|Henchant:100|h[Encantar botas]|h|r").recipeId == 100)
+assert(ask("busco encantar botas, aguante menor").recipeId == 100)
+assert(ask("¿Algún encantador?").skill == 333)
+assert(ask("encantador?").skill == 333)
+assert(ask("LFW encantador, todas las recetas") == nil, "other sellers are ignored")
+assert(ask("WTS " .. shirt) == nil and ask("Sastre con tus mats, alguien?") == nil)
+assert(ask("la hermandad recluta, se busca sastre") == nil)
+assert(ask("busco |Htrade:x|h[Encantamiento]|h") == nil, "a profession link is an advert")
+assert(ask("mi encantador favorito") == nil, "no intent, no request")
+assert(ask("busco herrero") == nil and ask("busco sastre", {}) == nil)
+assert(ask("busco sanador para mazmorra") == nil)
+assert(ask("compro mineral de cobre", { 186 }).itemId == 700)
+assert(ask("compro mineral de cobre") == nil, "materials only matter to who gathers them")
+
+local bags = {}
+local function count(id)
+    return bags[id] or 0
+end
+local wanted = { recipeId = 101, skill = 197 }
+assert(ns.Requests.status(wanted, market, {}, count) == "unknown")
+assert(ns.Requests.status(wanted, market, { [101] = true }, count) == "known")
+bags[600] = 2
+assert(ns.Requests.status(wanted, market, { [101] = true }, count) == "ready")
+assert(ns.Requests.status({ itemId = 700 }, market, {}, count) == "lacking")
+assert(ns.Requests.status({ skill = 333 }, market, {}, count) == "profession")
+
+-- One request per player, forgotten after a while or when dismissed.
+local requests = ns.Requests.new()
+requests:add("Ana Sol", "a", { skill = 333 }, 0)
+requests:add("Ana Sol", "b", { skill = 333 }, 10)
+requests:add("Leo", "c", { skill = 197 }, 20)
+assert(#requests:list(20) == 2 and requests:list(20)[1].sender == "Leo")
+requests:dismiss("Leo", 20)
+assert(not requests:add("Leo", "c", { skill = 197 }, 30) and #requests:list(30) == 1)
+assert(#requests:list(10 + ns.Requests.TTL) == 0)
+assert(requests:add("Leo", "c", { skill = 197 }, 20 + ns.Requests.TTL))
+for index = 1, ns.Requests.MAX + 5 do
+    requests:add("P" .. index, "x", { skill = 333 }, 1000 + index)
+end
+assert(#requests:list(1100) == ns.Requests.MAX)
+
 

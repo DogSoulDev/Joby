@@ -296,6 +296,7 @@ function Pages.create(parent, app)
         map = ns.MapPage.create(parent, app, catalog),
         dungeons = ns.DungeonPage.create(parent, app, catalog),
         camp = ns.CampPage.create(parent, app, catalog),
+        jobs = ns.JobsPage.create(parent, app, catalog),
         thanks = createThanks(parent, app),
     }
 end

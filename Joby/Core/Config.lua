@@ -12,7 +12,8 @@ Config.SPOTS_PER_MAP = 200
 local OFFSET_LIMIT = 10000
 
 local VIEWS = { compact = true, expanded = true }
-local TABS = { home = true, professions = true, map = true, dungeons = true, camp = true, thanks = true }
+local TABS = { home = true, professions = true, map = true, dungeons = true, camp = true, jobs = true,
+    thanks = true }
 local ANCHORS = {
     TOPLEFT = true, TOP = true, TOPRIGHT = true,
     LEFT = true, CENTER = true, RIGHT = true,
@@ -92,6 +93,7 @@ function Config.sanitize(raw)
         tooltips = boolean(raw.tooltips, true),
         showSpots = boolean(raw.showSpots, true),
         hideGrey = boolean(raw.hideGrey, false),
+        jobsNotice = boolean(raw.jobsNotice, false),
         locked = boolean(raw.locked, false),
         iconShown = boolean(raw.iconShown, true),
         iconAngle = number(raw.iconAngle, 0, 360, DEFAULT_ICON_ANGLE),
