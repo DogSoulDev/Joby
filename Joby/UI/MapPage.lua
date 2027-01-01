@@ -108,7 +108,14 @@ function MapPage.create(parent, app, catalog)
     end)
     modes:SetPoint("TOPLEFT", 2, 0)
 
+    -- Whether the target was asked for by another tab, so that is where "back" leads.
+    local fromElsewhere = false
     local back = Widgets.button(panel, L.BACK, 80, function()
+        if fromElsewhere and app:previousTab() then
+            fromElsewhere, target = false, nil
+            app:goBack()
+            return
+        end
         target = nil
         render()
     end)
@@ -210,6 +217,7 @@ function MapPage.create(parent, app, catalog)
     end
 
     local function open(new)
+        fromElsewhere = false
         if new.overview then
             target, focus, byMap, order = nil, nil, {}, {}
             -- Coming from the home page always shows the materials, whatever was open last.
@@ -316,6 +324,7 @@ function MapPage.create(parent, app, catalog)
         if app.mapTarget and app.mapTarget ~= lastRequest then
             lastRequest = app.mapTarget
             open(app.mapTarget)
+            fromElsewhere = not app.mapTarget.overview
         end
         shownMap = shownMap or ns.Game.playerMap()
 

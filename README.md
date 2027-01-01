@@ -24,9 +24,10 @@ Creado por **Sentsumoto Inspotify**, hermandad **Haribo Boys**.
 3. Joby se abre siempre en Inicio. Las pestañas están **abajo**, como las de la ficha de personaje;
    en Profesiones y Mapa, los iconos de arriba cambian de profesión. El botón del caramelo en forma
    de corazón abre **Gracias**.
-4. Si un atajo te ha llevado a otra pestaña, vuelves con **«< Volver a …»** o con **clic derecho**
-   en la ventana (que también cierra las opciones, sale de un punto del mapa o deselecciona una
-   mazmorra).
+4. Si un atajo te ha llevado a otra pestaña, vuelves con **«< Volver a …»**, con **clic derecho**
+   en la ventana o, en el Mapa, con el botón **«Volver»**: regresas a la receta o a la mazmorra que
+   estabas mirando. El clic derecho también cierra las opciones, sale de un punto del mapa o
+   deselecciona una mazmorra.
 
 La ventana se mueve arrastrándola y cambia de tamaño desde la esquina inferior derecha. La flecha de
 arriba la reduce a una vista compacta con tus profesiones y su nivel, y el engranaje abre las
