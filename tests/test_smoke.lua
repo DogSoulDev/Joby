@@ -322,7 +322,7 @@ local function font()
     return object
 end
 for _, name in ipairs({ "Normal", "NormalSmall", "NormalLarge", "NormalHuge", "Highlight", "HighlightSmall",
-    "HighlightLarge", "Disable", "DisableSmall", "WhiteTiny" }) do
+    "HighlightLarge", "Disable", "DisableSmall", "DisableLarge", "WhiteTiny" }) do
     _G["GameFont" .. name] = font()
 end
 function CreateFont(name)
@@ -655,16 +655,18 @@ assert(next(JobyCharDB.list) == nil)
 press(L.VIEW_RECIPES)
 
 -- The jobs tab lists what the chat asks of the character and only prepares replies.
-JobyDB.jobsNotice = false
+JobyDB.jobsTerms = false
 openTab(6)
-row(L.JOBS_NOTICE_TITLE)
-press(L.ACCEPT)
-assert(JobyDB.jobsNotice, "the notice is shown once")
-row(L.JOBS_LISTENING_TITLE)
+row(L.JOBS_TERMS_TITLE)
 local function say(event, message, sender, guid)
     loader:Fire("OnEvent", event, message, sender, "", "", "", "", 2, 2, "", 0, 1, guid)
     runTimers()
 end
+say("CHAT_MSG_CHANNEL", "busco sastre", "Muy Pronto", "Player-5")
+press(L.ACCEPT)
+assert(JobyDB.jobsTerms, "the terms are accepted once")
+-- Nothing said before accepting was read.
+row(L.JOBS_LISTENING_TITLE)
 JobyCharDB.known[recipeId] = true
 say("CHAT_MSG_CHANNEL", "busco " .. recipe.n, "Ana Sol", "Player-2")
 say("CHAT_MSG_SAY", "busco sastre", "Yo Mismo", "Player-1")

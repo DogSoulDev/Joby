@@ -203,8 +203,11 @@ hermandades.
   10 minutos.
 - No publica anuncios ni contesta solo, y no guarda ni comparte mensajes: las peticiones caducan a
   los 10 minutos.
+- No lee ningún mensaje hasta que aceptas el aviso legal (normas de Blizzard y exención de
+  responsabilidad), que se muestra la primera vez.
 
-Los tratos son entre jugadores; Joby no los verifica ni se hace responsable de ellos.
+Los tratos son entre jugadores; Joby no los verifica. En la máxima medida que permita la ley, ni
+Joby ni su creador responden de estafas, pérdidas, sanciones o conductas de terceros.
 
 ### Gracias
 

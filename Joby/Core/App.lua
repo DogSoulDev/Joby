@@ -38,6 +38,10 @@ end
 
 -- Listens even while the window is closed, so the list is there when it is opened.
 function App:onChat(catalog, text, sender)
+    -- Nothing is read until the player accepts the terms.
+    if not self.settings.jobsTerms then
+        return
+    end
     local skills = {}
     for _, profession in ipairs(self.professions) do
         skills[#skills + 1] = profession.skillLine
@@ -60,8 +64,8 @@ function App:replyRequest(request, text)
     self:render()
 end
 
-function App:acceptJobsNotice()
-    self.settings.jobsNotice = true
+function App:acceptJobsTerms()
+    self.settings.jobsTerms = true
     self:render()
 end
 

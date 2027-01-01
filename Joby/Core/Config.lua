@@ -93,7 +93,7 @@ function Config.sanitize(raw)
         tooltips = boolean(raw.tooltips, true),
         showSpots = boolean(raw.showSpots, true),
         hideGrey = boolean(raw.hideGrey, false),
-        jobsNotice = boolean(raw.jobsNotice, false),
+        jobsTerms = boolean(raw.jobsTerms, false),
         locked = boolean(raw.locked, false),
         iconShown = boolean(raw.iconShown, true),
         iconAngle = number(raw.iconAngle, 0, 360, DEFAULT_ICON_ANGLE),

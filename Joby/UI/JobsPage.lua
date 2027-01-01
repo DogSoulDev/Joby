@@ -12,6 +12,16 @@ local BUTTON = 80
 local SCENE_ASPECT = 1536 / 1024
 local CHIP_WIDTH, CHIP_HEIGHT, CHIP_ICON, GAP = 130, 36, 24, 6
 local CARD_WIDTH = 520
+local TERMS_WIDTH, ACCEPT_WIDTH, ACCEPT_HEIGHT = 680, 260, 40
+-- The terms, in order; those marked are section titles.
+local TERMS = {
+    { "TITLE" }, { "INTRO" },
+    { "WHAT", true }, { "LOCAL" },
+    { "RULES", true }, { "EULA" }, { "MONEY" }, { "ADS" }, { "CONDUCT" }, { "BLIZZARD" },
+    { "TRADE", true }, { "SAFETY" },
+    { "LIABILITY", true }, { "WARRANTY" }, { "NO_LIABILITY" }, { "YOURS" },
+    { "ACCEPTING", true }, { "DECLARE" },
+}
 
 local STATUS = {
     ready = { color = "ff20ff20", green = true },
@@ -82,9 +92,15 @@ function JobsPage.create(parent, app, catalog)
     local list, detail = panel(page), panel(page)
     -- The notice and the waiting state: a card low enough to leave the scene in sight.
     local card = panel(page)
+    -- Outside the card, so it is in sight however far the terms have been scrolled.
+    local accept = Widgets.button(page, L.ACCEPT, ACCEPT_WIDTH, function()
+        ns.Game.playSound("IG_MAINMENU_OPTION_CHECKBOX_ON")
+        app:acceptJobsTerms()
+    end, ACCEPT_HEIGHT, "GameFontNormalLarge")
+    accept:SetFrameLevel(page:GetFrameLevel() + 3)
 
     local chips = {}
-    local selected, shownDetail, filter, render
+    local selected, shownDetail, filter, cardAccepted, render
 
     local function status(request)
         local key = ns.Requests.status(request, catalog, app.character.known, ns.Game.itemCount)
@@ -183,16 +199,16 @@ function JobsPage.create(parent, app, catalog)
         return entries
     end
 
-    local function notice()
-        return {
-            { text = L.JOBS_NOTICE_TITLE, title = true },
-            { text = L.JOBS_NOTICE_LOCAL },
-            { text = L.JOBS_NOTICE_LIABILITY },
-            { text = L.JOBS_NOTICE_SAFETY },
-            { text = "", button = { text = L.ACCEPT, width = BUTTON, onClick = function()
-                app:acceptJobsNotice()
-            end } },
-        }
+    local function terms()
+        local entries = {}
+        for index, part in ipairs(TERMS) do
+            entries[index] = {
+                text = L["JOBS_TERMS_" .. part[1]],
+                title = index == 1,
+                header = part[2],
+            }
+        end
+        return entries
     end
 
     -- A page not yet laid out reports no size, and gets the default one.
@@ -207,7 +223,7 @@ function JobsPage.create(parent, app, catalog)
     -- One chip for each profession, in as many rows as the width asks for. Returns their height.
     local function setChips(counts, width)
         local scale = Widgets.textScale()
-        local professions = app.settings.jobsNotice and app.professions or {}
+        local professions = app.settings.jobsTerms and app.professions or {}
         local room = width - 2 * GAP
         local perRow = math.max(1, math.min(#professions,
             math.floor((room + GAP) / (CHIP_WIDTH * scale + GAP))))
@@ -269,13 +285,19 @@ function JobsPage.create(parent, app, catalog)
         local width, height = pageSize()
         scene:SetTexCoord(ns.Layout.fill(width - 6, height - 6, SCENE_ASPECT))
         local chipsHeight = setChips(counts, width)
-        help:SetText(L.JOBS_HELP)
-        help:SetWidth(width - 24)
-        help:ClearAllPoints()
-        help:SetPoint("TOPLEFT", 12, -chipsHeight - GAP)
-        local top = chipsHeight + GAP + math.max(14 * Widgets.textScale(), help:GetStringHeight() or 0) + GAP
-        header:SetHeight(top - 3)
-        top = top + GAP
+        local accepted = app.settings.jobsTerms
+        help:SetShown(accepted)
+        header:SetShown(accepted)
+        local top = GAP
+        if accepted then
+            help:SetText(L.JOBS_HELP)
+            help:SetWidth(width - 24)
+            help:ClearAllPoints()
+            help:SetPoint("TOPLEFT", 12, -chipsHeight - GAP)
+            top = chipsHeight + GAP + math.max(14 * Widgets.textScale(), help:GetStringHeight() or 0) + GAP
+            header:SetHeight(top - 3)
+            top = top + GAP
+        end
 
         list.frame:ClearAllPoints()
         list.frame:SetPoint("TOPLEFT", GAP, -top)
@@ -286,17 +308,24 @@ function JobsPage.create(parent, app, catalog)
         return top
     end
 
-    local function setCard(entries, top)
+    local function setCard(entries, top, accepted)
         local width, height = pageSize()
+        local scale = Widgets.textScale()
+        -- Until they are accepted, the button sits under the card.
+        local bottom = accepted and 2 * GAP or ACCEPT_HEIGHT * scale + 3 * GAP
+        accept:ClearAllPoints()
+        accept:SetPoint("BOTTOM", 0, 2 * GAP)
         card.frame:ClearAllPoints()
-        card.frame:SetPoint("BOTTOM", 0, 2 * GAP)
-        card.frame:SetWidth(math.min(CARD_WIDTH * Widgets.textScale(), width - 4 * GAP))
+        card.frame:SetPoint("BOTTOM", 0, bottom)
+        card.frame:SetWidth(math.min((accepted and CARD_WIDTH or TERMS_WIDTH) * scale, width - 4 * GAP))
         local wanted = 0
         for _, entry in ipairs(entries) do
             wanted = wanted + card:rowHeight(entry)
         end
-        card.frame:SetHeight(math.min(wanted, height - top - 3 * GAP))
-        card:set(entries, "", false)
+        card.frame:SetHeight(math.min(wanted, height - top - bottom - GAP))
+        -- Redrawing must not send the reader back to the top.
+        card:set(entries, "", cardAccepted == accepted)
+        cardAccepted = accepted
     end
 
     local function waiting()
@@ -319,7 +348,7 @@ function JobsPage.create(parent, app, catalog)
     end
 
     function render()
-        local accepted = app.settings.jobsNotice
+        local accepted = app.settings.jobsTerms
         local requests = accepted and app.requests:list(ns.Game.now()) or {}
 
         local rows, bySender, counts = {}, {}, {}
@@ -345,8 +374,9 @@ function JobsPage.create(parent, app, catalog)
         list.frame:SetShown(busy)
         detail.frame:SetShown(busy)
         card.frame:SetShown(not busy)
+        accept:SetShown(not accepted)
         if not busy then
-            setCard(accepted and waiting() or notice(), top)
+            setCard(accepted and waiting() or terms(), top, accepted)
             shownDetail = nil
             return
         end
