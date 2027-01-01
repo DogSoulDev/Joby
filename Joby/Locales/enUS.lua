@@ -11,9 +11,11 @@ ns.Locales.en = {
 
     VIEW_RECIPES = "Recipes",
     VIEW_LEARN = "Training",
+    VIEW_LIST = "My list (%d)",
 
-    LIST_BUTTON = "List (%d)",
-    LIST_BACK = "Back",
+    BACK_TO = "Back to %s",
+    BACK_HELP = "Right-clicking the window does the same.",
+    CARD_MAP = "Map",
     LIST_TITLE = "Your shopping list",
     LIST_ADD = "Add to the list",
     LIST_COUNT = "On the list: %d",

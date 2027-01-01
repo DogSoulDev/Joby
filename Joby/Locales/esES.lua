@@ -10,10 +10,12 @@ local L = {
     TAB_DUNGEONS = "Mazmorras",
 
     VIEW_RECIPES = "Recetas",
-    VIEW_LEARN = "Aprender",
+    VIEW_LEARN = "Subir",
+    VIEW_LIST = "Mi lista (%d)",
 
-    LIST_BUTTON = "Lista (%d)",
-    LIST_BACK = "Volver",
+    BACK_TO = "Volver a %s",
+    BACK_HELP = "También vale el clic derecho en la ventana.",
+    CARD_MAP = "Mapa",
     LIST_TITLE = "Tu lista de la compra",
     LIST_ADD = "Añadir a la lista",
     LIST_COUNT = "En la lista: %d",

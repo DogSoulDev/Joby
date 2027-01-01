@@ -29,6 +29,8 @@ function App.new(settings, game, view, character, priceBook)
         professionView = "recipes",
         recipeFilter = nil,
         listOpen = false,
+        -- Where the player was before each shortcut took them to another tab.
+        history = {},
         scan = { running = false },
     }, App)
 end
@@ -50,7 +52,39 @@ function App:selectProfession(skill)
     self:render()
 end
 
+local MAX_HISTORY = 20
+
+-- Notes where the player is before a shortcut leaves for another tab.
+function App:remember(tab)
+    if self.settings.tab == tab then
+        return
+    end
+    self.history[#self.history + 1] = { tab = self.settings.tab, skill = self.skill,
+        view = self.professionView, list = self.listOpen }
+    if #self.history > MAX_HISTORY then
+        table.remove(self.history, 1)
+    end
+end
+
+function App:previousTab()
+    local last = self.history[#self.history]
+    return last and last.tab
+end
+
+function App:goBack()
+    local last = table.remove(self.history)
+    if not last then
+        return false
+    end
+    self.settings.tab, self.skill = last.tab, last.skill
+    self.professionView, self.listOpen = last.view, last.list
+    self.mapTarget = nil
+    self:render()
+    return true
+end
+
 function App:showOnMap(target)
+    self:remember("map")
     self.mapTarget = target
     self.settings.tab = "map"
     self:render()
@@ -58,6 +92,7 @@ end
 
 -- Opens the professions tab on one profession; `view` is "recipes" or "learn".
 function App:showProfession(skill, view, filter)
+    self:remember("professions")
     self.skill = skill
     self.mapTarget = nil
     self.professionView = view == "learn" and "learn" or "recipes"
@@ -75,11 +110,12 @@ function App:takeRecipeFilter()
 end
 
 function App:showList(open)
-    self.listOpen = open
     if open then
+        self:remember("professions")
         self.professionView = "recipes"
         self.settings.tab = "professions"
     end
+    self.listOpen = open
     self:render()
 end
 
@@ -97,9 +133,12 @@ function App:clearList()
 end
 
 function App:showGathering(skill)
+    self:remember("map")
     self.skill = skill
-    self.mapTarget = nil
-    self:selectTab("map")
+    -- The profession's own lists, not whatever was last looked up.
+    self.mapTarget = { overview = true }
+    self.settings.tab = "map"
+    self:render()
 end
 
 function App:toggleFavorite(recipeId)
@@ -336,7 +375,9 @@ function App:toggleView()
     self:setView(self.settings.view == "compact" and "expanded" or "compact")
 end
 
+-- Picking a tab is a fresh start: there is nowhere to go back to.
 function App:selectTab(tab)
+    self.history = {}
     self.settings.tab = ns.Config.sanitize({ tab = tab }).tab
     self:render()
 end

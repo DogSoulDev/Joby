@@ -12,6 +12,11 @@ function ProfessionPage.create(parent, app, catalog)
         learn = ns.LearnPage.create(page, app, catalog),
     }
     page.views = views
+    page.back = function()
+        if app.listOpen then
+            app:showList(false)
+        end
+    end
     page.update = function(professions)
         for name, view in pairs(views) do
             local active = name == app.professionView

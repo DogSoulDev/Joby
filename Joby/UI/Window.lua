@@ -9,11 +9,14 @@ ns.Window = Window
 local FRAME_NAME = "JobyWindow"
 
 local TABS = {
-    { key = "home", text = "TAB_HOME" },
-    { key = "professions", text = "TAB_PROFESSIONS" },
-    { key = "map", text = "TAB_MAP" },
-    { key = "dungeons", text = "TAB_DUNGEONS" },
+    { key = "home", text = "TAB_HOME", icon = "Interface\\Icons\\INV_Misc_Rune_01" },
+    { key = "professions", text = "TAB_PROFESSIONS", icon = "Interface\\Icons\\Trade_BlackSmithing" },
+    { key = "map", text = "TAB_MAP", icon = "Interface\\Icons\\INV_Misc_Map_01" },
+    { key = "dungeons", text = "TAB_DUNGEONS", icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" },
 }
+local TAB_HEIGHT = 32
+local TAB_NAMES = { home = "TAB_HOME", professions = "TAB_PROFESSIONS", map = "TAB_MAP",
+    dungeons = "TAB_DUNGEONS", thanks = "TAB_THANKS" }
 
 local function headerButton(frame, anchor, title, help, onClick)
     local button = CreateFrame("Button", nil, frame)
@@ -69,12 +72,12 @@ local function languageDropdown(app, frame, anchor)
     return dropdown
 end
 
-local function createTabs(app, frame, content)
+local function createTabs(app, frame)
     frame.Tabs = {}
     for index, tab in ipairs(TABS) do
-        local button = CreateFrame("Button", nil, frame, "PanelTopTabButtonTemplate")
+        local button = CreateFrame("Button", nil, frame, "PanelTabButtonTemplate")
         button:SetID(index)
-        button:SetText(L[tab.text])
+        button:SetText("|T" .. tab.icon .. ":14:14|t " .. L[tab.text])
         button:SetScript("OnClick", function()
             ns.Game.playSound("IG_CHARACTER_INFO_TAB")
             app:selectTab(tab.key)
@@ -89,7 +92,8 @@ local function createTabs(app, frame, content)
         end)
         frame.Tabs[index] = button
     end
-    frame.Tabs[1]:SetPoint("BOTTOMLEFT", content, "TOPLEFT", 64, -2)
+    -- Hanging from the bottom edge, like the character window's.
+    frame.Tabs[1]:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 11, 2)
     PanelTemplates_SetNumTabs(frame, #TABS)
 end
 
@@ -118,7 +122,33 @@ function Window.create(app)
     content:SetPoint("BOTTOMRIGHT", -8, 8)
 
     local pages = ns.Pages.create(content, app)
-    createTabs(app, frame, content)
+    createTabs(app, frame)
+
+    -- Takes the player back where a shortcut came from; right click does the same.
+    local backButton = Widgets.button(frame, L.BACK, 190, function()
+        app:goBack()
+    end, 22)
+    backButton:SetPoint("TOPLEFT", 64, -32)
+    backButton:SetFrameLevel(frame.CloseButton:GetFrameLevel())
+    Widgets.tooltip(backButton, L.BACK, L.BACK_HELP)
+
+    local function back()
+        if app.optionsShown then
+            app:showOptions(false)
+        elseif app.settings.view ~= "compact" and not app:goBack() then
+            local page = pages[app.settings.tab]
+            if page.back then
+                page.back()
+            end
+        end
+    end
+    -- Heard globally: rows, buttons and the map would swallow a click meant for the window.
+    frame:RegisterEvent("GLOBAL_MOUSE_UP")
+    frame:SetScript("OnEvent", function(self, _, button)
+        if button == "RightButton" and self:IsShown() and self:IsMouseOver() then
+            back()
+        end
+    end)
 
     local function positionKey()
         return app.settings.view == "compact" and "compactPosition" or "expandedPosition"
@@ -246,6 +276,13 @@ function Window.create(app)
         end
 
         local selectedTab = 0
+        -- The tabs hang below the window and must stay on screen with it.
+        frame:SetClampRectInsets(0, 0, 0, compact and 0 or -TAB_HEIGHT)
+        local previous = app:previousTab()
+        backButton:SetShown(not compact and previous ~= nil)
+        if previous then
+            backButton:SetText("< " .. L.BACK_TO:format(L[TAB_NAMES[previous]]))
+        end
         for index, tab in ipairs(TABS) do
             frame.Tabs[index]:SetShown(not compact)
             if tab.key == settings.tab then

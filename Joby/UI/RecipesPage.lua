@@ -13,7 +13,7 @@ local LIST_ICON = "Interface\\Icons\\INV_Misc_Note_01"
 local SKILL_COLORS = { "ff20ff20", "ffffff00", "ffff8040" }
 
 function RecipesPage.create(parent, app, catalog)
-    local page = Browser.create(parent, app, 104, "recipes")
+    local page = Browser.create(parent, app, 104, catalog)
     local selected, lastSkill, shownDetail, render
 
     local function refresh()
@@ -39,9 +39,6 @@ function RecipesPage.create(parent, app, catalog)
     local search = Controls.search(page, 130, refresh)
     search:SetPoint("LEFT", order, "RIGHT", 16, 0)
 
-    local listButton = Widgets.button(page, L.LIST_BUTTON:format(0), 110, function()
-        app:showList(not app.listOpen)
-    end)
     local update = Widgets.button(page, L.UPDATE_PRICES, 140, function()
         if app.scan.running then
             app:cancelPriceUpdate()
@@ -54,7 +51,6 @@ function RecipesPage.create(parent, app, catalog)
     local priceTime = Widgets.text(page, "GameFontDisableSmall")
     Widgets.responsive(function(scale)
         filter:SetPoint("TOPLEFT", 8, -36 * scale)
-        listButton:SetPoint("TOPRIGHT", -8, -36 * scale)
         update:SetPoint("TOPRIGHT", -8, -61 * scale)
         priceTime:SetPoint("TOPLEFT", 8, -66 * scale)
     end)
@@ -313,10 +309,6 @@ function RecipesPage.create(parent, app, catalog)
         search:SetShown(not open)
         update:SetText(app.scan.running and L.CANCEL or L.UPDATE_PRICES)
         priceTime:SetText(priceStatus())
-        local count = #Shopping.recipes(catalog, app.character.list)
-        listButton:SetText(open and L.LIST_BACK or L.LIST_BUTTON:format(count))
-        -- Only there once it has something to do.
-        listButton:SetShown(open or count > 0)
 
         if open then
             page.status:SetText(L.LIST_TITLE)

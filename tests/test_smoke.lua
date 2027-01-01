@@ -181,7 +181,7 @@ Widget.__index = function(_, key)
     end
     -- Purely visual setters do nothing; unknown fields stay nil.
     if key:match("^Set") or key:match("^Add") or key:match("^Register") or key:match("^Enable")
-        or key:match("^Clear") or key:match("^Start") or key:match("^Stop") or key:match("^Highlight")
+        or key:match("^Clear") or key:match("^Start") or key:match("^Stop") or key:match("^Highlight") or key:match("^Lock") or key:match("^Unlock")
         or key == "Raise" then
         return function() end
     end
@@ -586,6 +586,8 @@ end
 assert(recipe, "the data must contain a locatable tailoring recipe")
 
 openTab(3)
+-- Whatever was pressed above, the rest of the visit is about tailoring.
+find(function(frame) return frame.profession and frame.profession.skillLine == 197 end, "tailoring"):Fire("OnClick")
 local material = catalog:materials(197)[1]
 search(catalog:item(material).n)
 row(catalog:item(material).n):Fire("OnClick")
@@ -611,7 +613,7 @@ assert(JobyCharDB.list[recipeId] == 1)
 local press = function(text)
     find(function(frame) return frame.text == text end, text):Fire("OnClick")
 end
-press(L.LIST_BUTTON:format(1))
+press(L.VIEW_LIST:format(1))
 row(L.LIST_MATERIALS)
 assert(row(catalog:item(recipe.re[1]).n).entry.right:find("1/" .. recipe.re[2], 1, true))
 row(recipe.n):Fire("OnClick")
@@ -637,7 +639,17 @@ JobyDB.tooltips = true
 GameTooltip.AddLine = nil
 row(L.LIST_CLEAR):Fire("OnClick")
 assert(next(JobyCharDB.list) == nil)
-press(L.LIST_BACK)
+press(L.VIEW_RECIPES)
+
+-- The bar of a profession on the home page and its shortcuts lead inside it.
+openTab(1)
+press(L.CARD_MAP)
+assert(JobyDB.tab == "map", "a card shortcut opens the map")
+window:Fire("OnEvent", "GLOBAL_MOUSE_UP", "RightButton")
+assert(JobyDB.tab == "home", "a right click goes back")
+press(L.VIEW_LEARN)
+press("< " .. L.BACK_TO:format(L.TAB_HOME))
+assert(JobyDB.tab == "home", "the back button goes back")
 
 -- The home page leads to what still has to be done.
 openTab(1)
@@ -708,6 +720,8 @@ row(L.RANK_TITLE:format(L.RANK_4, 300))
 row(L.TRAINERS .. " (")
 find(function(frame) return frame.entry and frame.entry.right == L.MAP_SHORT end, "trainer"):Fire("OnClick")
 assert(JobyDB.tab == "map", "a trainer opens the map")
+window:Fire("OnEvent", "GLOBAL_MOUSE_UP", "RightButton")
+assert(JobyDB.tab == "professions", "back from the map")
 for skill in pairs(ns.Data.get("ranks")) do
     for step = 1, 4 do
         local rank = catalog:ranks(skill)[step]

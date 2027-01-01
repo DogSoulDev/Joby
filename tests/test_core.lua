@@ -166,6 +166,18 @@ assert(next(settings.prices) == nil and next(settings.discovered.recipes) == nil
 assert(kept.favorites[7] and not kept.known[5])
 assert(not ns.Config.sanitize(settings).repaired, "reported only once")
 
+-- Shortcuts remember where they came from; picking a tab starts over.
+local walker = ns.App.new(ns.Config.sanitize({}), game, view)
+walker:showProfession(197, "learn")
+walker:showOnMap({ key = "c1" })
+walker:showOnMap({ key = "c2" })
+assert(walker:previousTab() == "professions", "staying on a tab is not a step")
+assert(walker:goBack() and walker.settings.tab == "professions" and walker.professionView == "learn")
+assert(walker:goBack() and walker.settings.tab == "home" and not walker:goBack())
+walker:showGathering(186)
+walker:selectTab("dungeons")
+assert(not walker:previousTab())
+
 -- The shopping list: saved counts are checked, materials add up, and a repair keeps it.
 local shopper = ns.Config.sanitizeCharacter({ list = { [10] = 2, [11] = 1, [12] = 5000, [99] = 1 } })
 assert(shopper.list[10] == 2 and shopper.list[12] == nil)

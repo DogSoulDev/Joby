@@ -499,6 +499,17 @@ function DungeonPage.create(parent, app, catalog)
         lastShown = showing
     end
 
+    function page.back()
+        if mapView then
+            mapView = false
+        elseif selected then
+            selected = nil
+        else
+            return
+        end
+        refresh()
+    end
+
     page.update = render
     return page
 end

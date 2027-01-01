@@ -6,37 +6,53 @@ local Widgets, Controls = ns.Widgets, ns.Controls
 local Browser = {}
 ns.Browser = Browser
 
--- The two views of a profession, as a pair of buttons at the end of the profession bar.
-local function viewSwitch(bar, app, active)
-    local previous
-    for _, view in ipairs({ "learn", "recipes" }) do
-        local button = Widgets.button(bar, ns.L["VIEW_" .. view:upper()], 96, function()
-            app:showProfession(app.skill, view)
-        end, 22)
+-- The views of a profession as sub-tabs at the end of the profession bar; returns their redraw.
+local function viewSwitch(bar, app, catalog)
+    local buttons, previous = {}, nil
+    for _, view in ipairs({ "list", "recipes", "learn" }) do
+        local button = Widgets.button(bar, "", 104, function()
+            if view == "list" then
+                app:showList(true)
+            else
+                app:showProfession(app.skill, view)
+            end
+        end, 24)
         if previous then
             button:SetPoint("RIGHT", previous, "LEFT", -4, 0)
         else
             button:SetPoint("RIGHT", 0, 0)
         end
-        if view == active then
-            local line = button:CreateTexture(nil, "OVERLAY")
-            line:SetColorTexture(1, 0.82, 0, 1)
-            line:SetHeight(2)
-            line:SetPoint("BOTTOMLEFT", 4, -2)
-            line:SetPoint("BOTTOMRIGHT", -4, -2)
-            if button.LockHighlight then
+        button.line = button:CreateTexture(nil, "OVERLAY")
+        button.line:SetColorTexture(1, 0.82, 0, 1)
+        button.line:SetHeight(3)
+        button.line:SetPoint("BOTTOMLEFT", 4, -3)
+        button.line:SetPoint("BOTTOMRIGHT", -4, -3)
+        buttons[view], previous = button, button
+    end
+    return function()
+        local active = app.listOpen and "list" or app.professionView
+        for view, button in pairs(buttons) do
+            button:SetText(view == "list" and ns.L.VIEW_LIST:format(#ns.Shopping.recipes(catalog, app.character.list))
+                or ns.L["VIEW_" .. view:upper()])
+            button.line:SetShown(view == active)
+            if view == active then
                 button:LockHighlight()
+            else
+                button:UnlockHighlight()
             end
         end
-        previous = button
     end
 end
 
-function Browser.create(parent, app, top, view)
+function Browser.create(parent, app, top, catalog)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
     page.bar = Controls.professionBar(page, app)
-    viewSwitch(page.bar, app, view)
+    local switch, update = viewSwitch(page.bar, app, catalog), page.bar.update
+    page.bar.update = function()
+        switch()
+        return update()
+    end
 
     page.status = Widgets.text(page, "GameFontHighlightSmall")
     page.status:SetJustifyH("LEFT")

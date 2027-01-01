@@ -21,8 +21,12 @@ Creado por **Sentsumoto Inspotify**, hermandad **Haribo Boys**.
 1. [Instálalo](#install) y entra con tu personaje.
 2. Pulsa el botón redondo de Joby en el minimapa (clic: abrir o cerrar; clic derecho: menú;
    arrastrar: moverlo).
-3. Joby se abre siempre en Inicio. Elige una pestaña; en Profesiones y Mapa, los iconos de
-   arriba cambian de profesión. El botón del caramelo en forma de corazón abre **Gracias**.
+3. Joby se abre siempre en Inicio. Las pestañas están **abajo**, como las de la ficha de personaje;
+   en Profesiones y Mapa, los iconos de arriba cambian de profesión. El botón del caramelo en forma
+   de corazón abre **Gracias**.
+4. Si un atajo te ha llevado a otra pestaña, vuelves con **«< Volver a …»** o con **clic derecho**
+   en la ventana (que también cierra las opciones, sale de un punto del mapa o deselecciona una
+   mazmorra).
 
 La ventana se mueve arrastrándola y cambia de tamaño desde la esquina inferior derecha. La flecha de
 arriba la reduce a una vista compacta con tus profesiones y su nivel, y el engranaje abre las
@@ -48,8 +52,9 @@ fabrica.
 ### Inicio
 
 Lo que te queda por hacer, de un vistazo: la portada de Joby y, debajo, una tarjeta por profesión
-(en una, dos o tres columnas según el ancho) con accesos directos: el
-siguiente rango que te toca, las recetas que **ya puedes aprender** en un instructor, la ventana de
+(en una, dos o tres columnas según el ancho). La barra de la profesión abre sus recetas, debajo hay
+atajos a **Recetas**, **Subir** y **Mapa**, y después lo que toca hacer: el
+siguiente rango, las recetas que **ya puedes aprender** en un instructor, la ventana de
 la profesión que falta por abrir o dónde recolectar. También resume tu lista de la compra.
 
 ### Iconos de objetos
@@ -59,7 +64,7 @@ profesiones se usa y cuánto pide tu lista de la compra. Se puede desactivar en 
 
 ### Profesiones
 
-Arriba se elige la profesión y, a la derecha, **Recetas** o **Aprender**.
+Arriba se elige la profesión y, a la derecha, las subpestañas **Subir**, **Recetas** y **Mi lista**.
 
 #### Recetas
 
@@ -70,7 +75,7 @@ conseguirlo, y las cuentas: coste, precio de venta, beneficio y si compensa.
 
 - Ordena por nivel, ganar oro, ahorrar o subir habilidad. El color de «Nivel necesario» indica si la
   receta aún sube habilidad (naranja, amarillo, verde o gris).
-- **«Añadir a la lista»** monta tu **lista de la compra**: el botón «Lista» suma todos los materiales,
+- **«Añadir a la lista»** monta tu **lista de la compra**: la subpestaña «Mi lista» suma todos los materiales,
   cuántos tienes y cuánto cuesta lo que falta.
 - Pulsa **«Actualizar precios»** con la casa de subastas abierta (el juego permite un análisis
   completo cada 15 minutos). Si tienes Auctionator, sus precios sirven de reserva.
@@ -79,7 +84,7 @@ conseguirlo, y las cuentas: coste, precio de venta, beneficio y si compensa.
 
 Joby nunca compra, puja ni publica nada: solo lee.
 
-#### Aprender
+#### Subir
 
 Solo lo necesario para aprender y subir cada profesión. Cada rango sube el máximo en 75 puntos
 (75, 150, 225 y 300) y Joby selecciona el siguiente que te toca.
@@ -88,7 +93,7 @@ Solo lo necesario para aprender y subir cada profesión. Cada rango sube el máx
 - Muestra los instructores de la Alianza, el libro o la misión, según el rango.
 - Al pulsar un instructor, el mapa enseña dónde está.
 
-![Vista Aprender](assets/screenshots/aprender.png)
+![Vista Subir](assets/screenshots/aprender.png)
 
 ### Mapa
 

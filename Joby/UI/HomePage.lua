@@ -64,6 +64,14 @@ local function actionLines(app, catalog, profession)
     return lines
 end
 
+-- The places a profession leads to, always in the same order under its bar.
+local SHORTCUTS = {
+    { text = "VIEW_RECIPES", run = function(app, skill) app:showProfession(skill, "recipes") end },
+    { text = "VIEW_LEARN", run = function(app, skill) app:showProfession(skill, "learn") end },
+    { text = "CARD_MAP", run = function(app, skill) app:showGathering(skill) end },
+}
+local SHORTCUT_HEIGHT = 20
+
 local function createAction(parent)
     local button = CreateFrame("Button", nil, parent)
     button:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
@@ -157,7 +165,31 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
         card.row:SetPoint("TOPLEFT", 6, -2)
         card.row:SetPoint("TOPRIGHT", -2, -2)
         card.actions = {}
+        -- The icon and the bar are a door too: to the recipes.
+        card.open = CreateFrame("Button", nil, card)
+        card.open:SetAllPoints(card.row)
+        card.open:SetFrameLevel(card.row:GetFrameLevel() + 3)
+        card.open:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+        card.open:SetScript("OnClick", function()
+            app:showProfession(card.skill, "recipes")
+        end)
+        card.shortcuts = {}
+        for index, shortcut in ipairs(SHORTCUTS) do
+            card.shortcuts[index] = Widgets.button(card, L[shortcut.text], 70, function()
+                shortcut.run(app, card.skill)
+            end, SHORTCUT_HEIGHT, "GameFontNormalSmall")
+        end
         return card
+    end
+
+    -- The shortcuts share the width of the card.
+    local function setShortcuts(card, top, scale, cardWidth)
+        local width = (cardWidth - 8 - (#SHORTCUTS - 1) * 4) / #SHORTCUTS
+        for index, button in ipairs(card.shortcuts) do
+            button:SetSize(width, SHORTCUT_HEIGHT * scale)
+            button:SetPoint("TOPLEFT", 4 + (index - 1) * (width + 4), -top)
+        end
+        return SHORTCUT_HEIGHT * scale + 4
     end
 
     -- Fills the action lines of a card and returns the height they need.
@@ -245,7 +277,9 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
                 card.row.bar:SetValue(profession.rank)
                 local bonus = profession.bonus > 0 and (" (+" .. profession.bonus .. ")") or ""
                 card.row.value:SetText(profession.rank .. bonus .. " / " .. profession.maxRank)
+                card.skill = profession.skillLine
                 local height = CARD_HEIGHT * scale
+                height = height + setShortcuts(card, height, scale, cardWidth)
                 heights[index] = height
                     + setActions(card, actionLines(app, catalog, profession), height, scale, cardWidth) + 4
                 tallest = math.max(tallest, heights[index])

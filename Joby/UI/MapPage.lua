@@ -208,6 +208,11 @@ function MapPage.create(parent, app, catalog)
     end
 
     local function open(new)
+        if new.overview then
+            target, focus, byMap, order = nil, nil, {}, {}
+            jump = mode == "spots"
+            return
+        end
         target, focus = new, nil
         if new.spot then
             local here = ns.Game.playerMap()
