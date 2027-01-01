@@ -122,7 +122,7 @@ local function createScrollPage(parent, contentHeight, onWidth)
             scroll.ScrollBar:SetShown(content:GetHeight() > height)
         end
     end)
-    return page, content
+    return page, content, scroll
 end
 
 local function stoneBackground(page)
@@ -154,8 +154,12 @@ local DEVELOPER_URL = "https://dogsouldev.github.io/Web/"
 
 local function createThanks(parent, app)
     local wrapped = {}
-    local body, gryphons
-    local page, content = createScrollPage(parent, 576, function(width)
+    local stack = {}
+    local body, gryphons, content, scroll
+
+    -- The card is only as tall as its contents, so there is no empty black to scroll through.
+    local function layout()
+        local width = scroll:GetWidth()
         local bodyWidth = math.max(240, math.min(440, width - 16))
         body:SetWidth(bodyWidth)
         for _, label in ipairs(wrapped) do
@@ -166,13 +170,31 @@ local function createThanks(parent, app)
             gryphon:SetShown(art >= 64)
             gryphon:SetSize(math.max(art, 1), math.max(art, 1))
         end
+
+        local cardHeight = 20 + 20 -- top and bottom padding
+        for _, item in ipairs(stack) do
+            local region = item.region
+            cardHeight = cardHeight + item.gap
+                + (region.GetStringHeight and region:GetStringHeight() or region:GetHeight())
+        end
+        body:SetHeight(cardHeight)
+        local height = scroll:GetHeight()
+        content:SetHeight(math.max(cardHeight + 16, height))
+        if scroll.ScrollBar then
+            scroll.ScrollBar:SetShown(cardHeight + 16 > height)
+        end
+    end
+
+    local page
+    page, content, scroll = createScrollPage(parent, 1, function()
+        layout()
     end)
     stoneBackground(page)
     gryphons = gryphonPair(page)
 
     body = CreateFrame("Frame", nil, content)
-    body:SetSize(440, 560)
-    body:SetPoint("TOP", 0, -8)
+    body:SetSize(440, 1)
+    body:SetPoint("CENTER")
     local border = CreateFrame("Frame", nil, body, "DialogBorderDarkTemplate")
     border:SetAllPoints()
 
@@ -180,13 +202,17 @@ local function createThanks(parent, app)
     icon:SetSize(56, 56)
     icon:SetPoint("TOP", 0, -20)
     icon:SetTexture(Widgets.ICON)
+    stack[1] = { region = icon, gap = 0 }
 
     local previous = icon
+    local function place(region, gap)
+        region:SetPoint("TOP", previous, "BOTTOM", 0, -gap)
+        previous = region
+        stack[#stack + 1] = { region = region, gap = gap }
+        return region
+    end
     local function add(font, text, gap)
-        local label = Widgets.text(body, font, text)
-        label:SetPoint("TOP", previous, "BOTTOM", 0, -gap)
-        previous = label
-        return label
+        return place(Widgets.text(body, font, text), gap)
     end
 
     add("GameFontNormalHuge", L.ADDON_NAME, 8)
@@ -203,9 +229,8 @@ local function createThanks(parent, app)
 
     local emblem = body:CreateTexture(nil, "ARTWORK")
     emblem:SetSize(56, 56)
-    emblem:SetPoint("TOP", previous, "BOTTOM", 0, -2)
     emblem:SetTexture("Interface\\Timer\\Alliance-Logo")
-    previous = emblem
+    place(emblem, 2)
 
     local message = add("GameFontNormalLarge", L.THANKS_MESSAGE, 6)
     wrapped[#wrapped + 1] = message
@@ -222,8 +247,7 @@ local function createThanks(parent, app)
         end)
         confirm:Show()
     end)
-    button:SetPoint("TOP", message, "BOTTOM", 0, -14)
-    previous = button
+    place(button, 14)
 
     status = add("GameFontHighlightSmall", L.REFRESH_HINT, 8)
     wrapped[#wrapped + 1] = status
@@ -251,10 +275,7 @@ local function createThanks(parent, app)
     page:SetScript("OnHide", dismiss)
     page.update = function()
         dismiss()
-        -- Larger lettering needs a taller card.
-        local extra = (Widgets.textScale() - 1) * 300
-        body:SetHeight(560 + extra)
-        content:SetHeight(576 + extra)
+        layout()
     end
     return page
 end
