@@ -413,7 +413,7 @@ function App:saveSize(width, height)
     self.settings[key] = ns.Config.sanitize({ [key] = { width = width, height = height } })[key]
 end
 
-function App:resetLayout()
-    ns.Config.resetLayout(self.settings)
-    self:render()
+-- Takes effect when the interface is loaded again, which the caller does right after.
+function App:resetInterface()
+    ns.Config.resetInterface(self.settings)
 end

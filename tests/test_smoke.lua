@@ -814,6 +814,19 @@ assert(window:GetWidth() <= 800 and window:GetHeight() <= 600, "a smaller screen
 UIParent:SetSize(1920, 1080)
 window:Fire("OnEvent", "UI_SCALE_CHANGED")
 
+-- Resetting puts every option back, keeps what the player collected, and needs a reload.
+local spotsBefore, pricesBefore = JobyDB.spots, JobyDB.prices
+JobyDB.opacity, JobyDB.locked, JobyDB.showSpots, JobyDB.language = 0.5, true, false, "en"
+JobyCharDB.list[recipeId] = 2
+menuButtons[L.OPTIONS]()
+find(function(frame) return frame.text == L.OPTION_RESET end, "reset"):Fire("OnClick")
+find(isSecure, "reset reload"):Fire("PreClick")
+assert(JobyDB.opacity == 1 and not JobyDB.locked and JobyDB.showSpots and JobyDB.language == nil)
+assert(JobyDB.spots == spotsBefore and JobyDB.prices == pricesBefore and JobyCharDB.list[recipeId] == 2)
+find(isSecure, "reset reload").parent:Hide()
+JobyCharDB.list[recipeId] = nil
+find(function(frame) return frame.template == "UIPanelCloseButton" end, "close options"):Fire("OnClick")
+
 -- Zones are marked with who they belong to.
 local factions = ns.Data.get("factions")
 assert(factions[1453] == "A" and factions[1454] == "H" and factions[1434] == "C")

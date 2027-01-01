@@ -47,6 +47,28 @@ local function slider(parent, text, minimum, maximum, onCommit)
     return control
 end
 
+-- Resetting reloads the interface, which the game does not allow in combat. Returns the function
+-- that asks for it and the one that withdraws the question.
+local function resetDialog(app)
+    local popup
+    local function ask()
+        if ns.Game.inCombat() then
+            print("|cffffd100" .. L.RESET_COMBAT .. "|r")
+            return
+        end
+        popup = popup or Widgets.reloadConfirm(L.RESET_CONFIRM, function()
+            app:resetInterface()
+        end)
+        popup:Show()
+    end
+    local function dismiss()
+        if popup and popup:IsShown() and not ns.Game.inCombat() then
+            popup:Hide()
+        end
+    end
+    return ask, dismiss
+end
+
 -- Options popup shown inside the Joby window.
 function Options.createPopup(app, window)
     -- Has to fit inside the compact window too.
@@ -118,16 +140,12 @@ function Options.createPopup(app, window)
         name:SetPoint("LEFT", swatch, "RIGHT", 8, 0)
     end
 
-    local confirm = Widgets.confirm(window, L.RESET_CONFIRM, function()
-        app:resetLayout()
-    end)
+    local askReset, dismissReset = resetDialog(app)
     local forget = Widgets.confirm(window, L.SPOTS_CLEAR_CONFIRM, function()
         app:clearSpots()
     end)
 
-    local reset = Widgets.button(general, L.OPTION_RESET, 190, function()
-        confirm:Show()
-    end)
+    local reset = Widgets.button(general, L.OPTION_RESET, 190, askReset)
     reset:SetPoint("BOTTOM", 0, 20)
 
     local clear = Widgets.button(map, L.SPOTS_CLEAR, 190, function()
@@ -152,7 +170,7 @@ function Options.createPopup(app, window)
     local function render()
         popup:SetShown(app.optionsShown)
         if not app.optionsShown then
-            confirm:Hide()
+            dismissReset()
             forget:Hide()
             showPage(general)
             return
@@ -193,13 +211,7 @@ function Options.createGamePanel(app)
     end)
     icon:SetPoint("TOPLEFT", open, "BOTTOMLEFT", 0, -12)
 
-    local confirm = Widgets.confirm(panel, L.RESET_CONFIRM, function()
-        app:resetLayout()
-    end)
-
-    local reset = Widgets.button(panel, L.OPTION_RESET, 190, function()
-        confirm:Show()
-    end)
+    local reset = Widgets.button(panel, L.OPTION_RESET, 190, (resetDialog(app)))
     reset:SetPoint("TOPLEFT", icon, "BOTTOMLEFT", 0, -12)
 
     panel:SetScript("OnShow", function()

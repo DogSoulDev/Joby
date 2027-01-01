@@ -253,12 +253,15 @@ function Config.sanitizeSpots(raw)
     return clean
 end
 
-function Config.resetLayout(settings)
-    for _, key in ipairs(POSITION_KEYS) do
+-- Everything the player can change goes back to how it was installed. What Joby has collected
+-- for them (prices, gathering spots and recipes) is not a setting and stays.
+function Config.resetInterface(settings)
+    local prices, spots, discovered = settings.prices, settings.spots, settings.discovered
+    for key in pairs(settings) do
         settings[key] = nil
     end
-    settings.expandedSize = nil
-    settings.compactSize = nil
-    settings.scale = 1
-    settings.iconAngle = DEFAULT_ICON_ANGLE
+    for key, value in pairs(Config.sanitize()) do
+        settings[key] = value
+    end
+    settings.prices, settings.spots, settings.discovered = prices, spots, discovered
 end

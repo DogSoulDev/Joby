@@ -99,10 +99,11 @@ local L = {
     OPTION_OPACITY = "Opacidad",
     OPTION_LOCK = "Bloquear posición",
     OPTION_ICON = "Mostrar icono",
-    OPTION_RESET = "Restablecer posiciones",
+    OPTION_RESET = "Restablecer interfaz",
     ICON_HIDDEN_HELP = "Si ocultas el icono, puedes recuperarlo en Esc > Opciones > AddOns > Joby.",
 
-    RESET_CONFIRM = "¿Quieres restablecer la posición y el tamaño de la ventana y del icono?",
+    RESET_CONFIRM = "¿Dejar Joby como recién instalado? Se recargará la interfaz. Tu lista y tus datos se conservan.",
+    RESET_COMBAT = "No se puede restablecer en combate.",
     ACCEPT = "Aceptar",
     CANCEL = "Cancelar",
 

@@ -99,10 +99,11 @@ ns.Locales.en = {
     OPTION_OPACITY = "Opacity",
     OPTION_LOCK = "Lock position",
     OPTION_ICON = "Show icon",
-    OPTION_RESET = "Reset positions",
+    OPTION_RESET = "Reset interface",
     ICON_HIDDEN_HELP = "If you hide the icon, you can get it back in Esc > Options > AddOns > Joby.",
 
-    RESET_CONFIRM = "Reset the position and size of the window and the icon?",
+    RESET_CONFIRM = "Make Joby like newly installed? The interface will reload. Your list and data are kept.",
+    RESET_COMBAT = "You cannot reset while in combat.",
     ACCEPT = "Accept",
     CANCEL = "Cancel",
 

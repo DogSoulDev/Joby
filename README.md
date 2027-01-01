@@ -35,6 +35,10 @@ permite agrandar el texto (hasta un 130 %), activar el alto contraste y agrandar
 Al agrandar el texto crecen con él los botones, las pestañas, las listas, los avisos y el tamaño mínimo
 de la ventana; si no cabe en tu pantalla, el aumento se limita solo.
 
+Si algo queda mal, **«Restablecer interfaz»** deja todas las opciones, la ventana, el icono y el idioma
+como recién instalados y recarga la interfaz (no se puede en combate). Tu lista de la compra, tus
+recetas, los precios y los puntos de recolección se conservan.
+
 ### Idioma
 
 El desplegable de arriba, junto al engranaje, cambia todo Joby entre **Español** e **Inglés**: textos
