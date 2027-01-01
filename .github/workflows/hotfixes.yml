@@ -1,0 +1,29 @@
+name: Watch Blizzard hotfixes
+
+# Apart from the release workflow on purpose: if this fails, releases go on.
+on:
+  schedule:
+    - cron: "43 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: write
+
+concurrency: hotfixes
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # GitHub switches off schedules after 60 days without activity; this resets that timer.
+      - run: gh workflow enable hotfixes.yml --repo "$GITHUB_REPOSITORY"
+
+      - run: |
+          gh repo clone "$GITHUB_REPOSITORY" .
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --upgrade pip lupa
+          "$RUNNER_TEMP/venv/bin/python" tools/hotfix_watch.py
