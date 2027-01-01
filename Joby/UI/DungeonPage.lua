@@ -330,8 +330,8 @@ function DungeonPage.create(parent, app, catalog)
         end
         add("trash", L.TRASH, Format.SOURCE_ICONS.container, itemRows(gather(own, dungeon.t)))
         add("skin", L.SOURCE_SKIN, Format.SOURCE_ICONS.skin, itemRows(gather(own, nil, dungeon.s)))
-        add("gather", L.GATHERING, Format.SOURCE_ICONS.node,         gatheringRows(own, dungeon))
-                add("trainers", L.TRAINERS, Format.SOURCE_ICONS.trainer, trainerRows(own, dungeon))
+        add("gather", L.GATHERING, Format.SOURCE_ICONS.node, gatheringRows(own, dungeon))
+        add("trainers", L.TRAINERS, Format.SOURCE_ICONS.trainer, trainerRows(own, dungeon))
         add("quests", L.PROFESSION_REWARDS, Format.SOURCE_ICONS.quest, questRows(own, dungeon))
         return extras
     end

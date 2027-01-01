@@ -1115,6 +1115,13 @@ assert(results[#results] == "closed" and not listener.events.AUCTION_HOUSE_CLOSE
 scan()
 runTimers()
 assert(results[#results] == "throttled", "a silent server is not waited for for ever")
+local rows = auctionRows
+auctionRows = {}
+scan()
+listener:Fire("OnEvent", "REPLICATE_ITEM_LIST_UPDATE")
+runTimers()
+assert(results[#results] == "throttled", "an empty answer must not replace the saved prices")
+auctionRows = rows
 scan()
 ns.Game.cancelScan()
 local count = #results

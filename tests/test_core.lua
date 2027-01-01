@@ -509,6 +509,12 @@ assert(trader.settings.compactSize.height == 420)
 trader:toggleView()
 assert(trader.settings.view == "expanded")
 
+-- Quests without a skill value sort with those that ask for 0, by id.
+local asked = ns.Catalog.new({ get = function()
+    return { [1] = { s = 197 }, [2] = { s = 197, sv = 0 }, [3] = { s = 197, sv = 50 }, [4] = { s = 197 } }
+end })
+assert(table.concat(asked:quests(197), ",") == "1,2,4,3")
+
 -- Saved window sizes, and texts taken from the game, are checked on load.
 local sized = ns.Config.sanitize({ compactSize = { width = 300, height = 420, x = 1 } })
 assert(sized.compactSize.width == 300 and sized.compactSize.x == nil)

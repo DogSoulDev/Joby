@@ -254,8 +254,9 @@ function Catalog:quests(skill)
     end
     local quests = self:section("quests")
     table.sort(list, function(a, b)
-        if quests[a].sv ~= quests[b].sv then
-            return (quests[a].sv or 0) < (quests[b].sv or 0)
+        local first, second = quests[a].sv or 0, quests[b].sv or 0
+        if first ~= second then
+            return first < second
         end
         return a < b
     end)

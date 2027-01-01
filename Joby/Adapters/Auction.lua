@@ -59,7 +59,12 @@ frame:SetScript("OnEvent", function(_, event)
     -- The list keeps filling for a moment after the first event.
     C_Timer.After(1, function()
         if scan == current then
-            readBatch(current, 0, C_AuctionHouse.GetNumReplicateItems())
+            local total = C_AuctionHouse.GetNumReplicateItems()
+            -- An empty list is a refused scan, not an empty auction house: keep the old prices.
+            if total == 0 then
+                return finish(nil, "throttled")
+            end
+            readBatch(current, 0, total)
         end
     end)
 end)
