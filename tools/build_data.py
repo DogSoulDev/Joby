@@ -31,6 +31,9 @@ OUTPUT = ROOT / "Joby" / "Data"
 ADDON = OUTPUT.parent
 BASELINE = ROOT / "tools" / "baseline_client_spells.json"
 SPANISH_NAMES = ROOT / "tools" / "names_esES.json"
+BOSS_NAMES = ROOT / "tools" / "names_boss.json"
+# Client encounters the database lists under the names of who is fought: Ravus and Darlissa.
+COVERED_ENCOUNTERS = {3485}
 
 # How much a "where to get it" fact can be trusted.
 UNVERIFIED, CONTRASTED, SEEN_IN_GAME = 0, 1, 2
@@ -127,8 +130,10 @@ def pairs_of(table):
 
 
 class Builder:
-    def __init__(self, db, official, classic=None):
+    def __init__(self, db, official, classic=None, boss_names=None):
         self.db, self.official, self.classic = db, official, classic
+        # Creature id -> name, for bosses the database leaves unnamed.
+        self.boss_names = boss_names or {}
         self.stats = Counter()
         self.recipes, self.items, self.npcs, self.objects = {}, {}, {}, {}
         self.quests, self.maps, self.gathered, self.fished = {}, {}, {}, {}
@@ -660,13 +665,57 @@ class Builder:
         names = []
         for npc_id in npc_ids:
             row = self.db.row("npc", npc_id)
-            name = self.db.name("npc", npc_id, row[1] if row is not None else None)
+            name = self.db.name("npc", npc_id, (row[1] if row is not None else None) or self.boss_names.get(npc_id))
             if name and name not in names:
                 names.append(name)
         if not names and boss.e:
             encounter = self.db.core.enc[boss.e]
             names = [encounter[1]] if encounter is not None else []
         return " / ".join(names)
+
+    def english_name(self, npc_id):
+        row = self.db.row("npc", npc_id)
+        return ((row[1] if row is not None else None) or self.boss_names.get(npc_id) or "").lower()
+
+    def named_npcs(self, name, inside):
+        """The creature called `name`, looking inside the instance first."""
+        for candidates in (inside, self.db.core.npc):
+            found = sorted(npc for npc in candidates if self.english_name(npc) == name.lower())
+            if found:
+                return found[:1]
+        return []
+
+    def instance_bosses(self, instance_id, instance, inside):
+        """[(name, npc ids, loot pool)]: the database journal plus the fights only the client lists.
+        Which bosses appear, and in what order, must not depend on the language."""
+        new = instance_id >= FIRST_NEW_INSTANCE
+        encounters = self.official.encounters.get(instance_id, [])
+        order = {encounter_id: index for index, (encounter_id, _, _) in enumerate(encounters)}
+        localized = {encounter_id: name for encounter_id, _, name in encounters}
+        by_name = {english.lower(): encounter_id for encounter_id, english, _ in encounters}
+        covered, found = set(COVERED_ENCOUNTERS), []
+        for _, boss in sorted(instance.b.items()) if instance.b is not None else []:
+            npc_ids = array(boss.n)
+            matches = [by_name[name] for name in map(self.english_name, npc_ids) if name in by_name]
+            if new and boss.e in order:
+                matches.insert(0, boss.e)
+            covered.update(matches)
+            # New bosses have no translation in the database, but the client names their fight.
+            name = localized[matches[0]] if new and matches else self.boss_name(boss, npc_ids)
+            if name:
+                found.append((order.get(matches[0]) if matches else None, name, npc_ids, array(boss.i)))
+        for encounter_id, english, name in encounters:
+            if encounter_id in covered:
+                continue
+            npc_ids = self.named_npcs(english, inside)
+            # Classic lists also name events and chests, which are not creatures.
+            if new or npc_ids:
+                if npc_ids and not new:
+                    name = self.db.name("npc", npc_ids[0], name)
+                found.append((order[encounter_id], name, npc_ids, []))
+        if new:
+            found.sort(key=lambda entry: len(order) if entry[0] is None else entry[0])
+        return [entry[1:] for entry in found]
 
     def boss_entry(self, name, npc_ids, loot, skins):
         entry = {"n": name}
@@ -734,7 +783,8 @@ class Builder:
         dungeons = {}
         for instance_id, instance in self.instances.items():
             entry = {"n": self.official.map_names.get(instance_id)
-                     or self.db.name("map", instance_id, instance.n), "l": instance.lv or 0}
+                     or self.db.name("map", instance_id, instance.n),
+                     "l": self.official.instance_levels.get(instance_id) or instance.lv or 0}
             if instance.raid:
                 entry["raid"] = True
             entrances = array(instance.x)
@@ -745,15 +795,13 @@ class Builder:
             if points:
                 entry["x"] = points
 
+            inside = spawns.get(instance_id, set())
+            npcs = {int(key[1:]) for key in inside if key[0] == "c"}
+            objects = {int(key[1:]) for key in inside if key[0] == "o"}
             bosses, boss_npcs = [], set()
-            for _, boss in sorted(instance.b.items()) if instance.b is not None else []:
-                npc_ids = array(boss.n)
+            for name, npc_ids, pool in self.instance_bosses(instance_id, instance, npcs):
                 boss_npcs.update(npc_ids)
-                name = self.boss_name(boss, npc_ids)
-                if not name:
-                    continue
                 loot = []
-                pool = array(boss.i)
                 # Recipes the journal leaves out but this boss is known to drop.
                 unlisted = sorted(item_id for item_id, chances in recipe_drops.items() if item_id not in pool
                                   and max(chances.get(npc, 0) for npc in npc_ids or [0]) >= MIN_TRASH_CHANCE)
@@ -782,9 +830,6 @@ class Builder:
             if instance_id >= FIRST_NEW_INSTANCE:
                 entry["new"] = True
 
-            inside = spawns.get(instance_id, set())
-            npcs = {int(key[1:]) for key in inside if key[0] == "c"}
-            objects = {int(key[1:]) for key in inside if key[0] == "o"}
             trash, skinned = {}, {}
             for item_id in wanted:
                 found = [chance for npc, chance in drops[item_id].items()
@@ -939,7 +984,12 @@ def main():
             classic = Classic(dump, official.teaches)
         except Exception as error:  # the second opinion is optional
             report.append("classic database unreadable, skipped (%s)" % error)
-    builder = Builder(Database(source), official, classic)
+    database = Database(source)
+    unnamed = {npc_id for instance in database.core.inst.values() if instance.b is not None
+               for boss in instance.b.values() for npc_id in array(boss.n)
+               if database.row("npc", npc_id) is None or not database.row("npc", npc_id)[1]}
+    boss_names = sources.item_names(BOSS_NAMES, unnamed, report, sources.NPC_NAME_URL)
+    builder = Builder(database, official, classic, boss_names)
     data = builder.build()
     spanish = sources.item_names(SPANISH_NAMES, official.untranslated & set(data["items"]), report)
     for recipe in data["recipes"].values():
@@ -957,7 +1007,7 @@ def main():
 
     staging = OUTPUT.with_name("Data.new")
     staging.mkdir(parents=True, exist_ok=True)
-    english = Builder(Database(source, "enUS"), Official(client, SKILLS, client / "enUS"), classic)
+    english = Builder(Database(source, "enUS"), Official(client, SKILLS, client / "enUS"), classic, boss_names)
     data.update(translate(data, english))
     for section, entries in data.items():
         name = "".join(part[0].upper() + part[1:] for part in section.split("_")) + ".lua"

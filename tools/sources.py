@@ -28,16 +28,21 @@ TABLES = {
     "UiMap": ("ID", "Name_lang"),
     "AreaTable": ("ID", "AreaName_lang", "ParentAreaID", "FactionGroupMask"),
     "LoadingScreens": ("ID", "NarrowScreenFileDataID", "MainImageFileDataID"),
+    "DungeonEncounter": ("ID", "Name_lang", "MapID", "DifficultyID", "OrderIndex"),
+    "LFGDungeons": ("Name_lang", "ContentTuningID"),
+    "ContentTuning": ("ID", "MinLevelSquish"),
 }
 # Tables whose names are also needed in English, kept in an "enUS" folder beside the others.
-ENGLISH_TABLES = ("SpellName", "ItemSparse", "Map", "UiMap", "AreaTable")
+ENGLISH_TABLES = ("SpellName", "ItemSparse", "Map", "UiMap", "AreaTable", "DungeonEncounter", "LFGDungeons")
 # Tables without names, taken from the English client: it receives the hotfixes first.
 NAMELESS_TABLES = ("SkillLineAbility", "SpellReagents", "SpellEffect", "Item", "ItemEffect",
-                   "ItemXItemEffect", "LoadingScreens")
+                   "ItemXItemEffect", "LoadingScreens", "ContentTuning")
 # Names of hotfixed items the Spanish tables do not carry yet.
 NAME_URL = "https://nether.wowhead.com/forever/tooltip/item/{id}?locale=6"
+# English names of creatures the community database leaves unnamed.
+NPC_NAME_URL = "https://nether.wowhead.com/forever/tooltip/npc/{id}?locale=0"
 # Tables with fewer rows than the usual sanity limit.
-SMALL_TABLES = {"Map": 40, "UiMap": 40, "LoadingScreens": 40}
+SMALL_TABLES = {"Map": 40, "UiMap": 40, "LoadingScreens": 40, "LFGDungeons": 30, "ContentTuning": 30}
 
 FOREVER_URLS = (
     "https://codeload.github.com/foreverfraddons/forever-db/zip/refs/heads/main",
@@ -119,18 +124,19 @@ def official(cache, report):
     return newest
 
 
-def item_names(path, ids, report):
-    """Spanish names of `ids`, remembered in `path` so each is asked for only once."""
+def item_names(path, ids, report, url=NAME_URL):
+    """Names of `ids` (Spanish items unless `url` says otherwise), remembered in `path` so each
+    is asked for only once."""
     names = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     for item_id in sorted(ids):
         if str(item_id) in names:
             continue
         try:
-            request = urllib.request.Request(NAME_URL.format(id=item_id), headers={"User-Agent": "Joby-data-build"})
+            request = urllib.request.Request(url.format(id=item_id), headers={"User-Agent": "Joby-data-build"})
             with urllib.request.urlopen(request, timeout=30) as response:
                 name = json.loads(response.read())["name"]
         except Exception as error:  # the English name stays until a later build finds it
-            report.append("no Spanish name for item %d (%s)" % (item_id, error))
+            report.append("no name for %d (%s)" % (item_id, error))
             continue
         names[str(item_id)] = name
     path.write_text(json.dumps(names, ensure_ascii=False, indent=0, sort_keys=True) + "\n",

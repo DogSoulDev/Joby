@@ -34,3 +34,40 @@ with tempfile.TemporaryDirectory() as folder:
     report = []
     assert sources.fetch(cache, [down, bad.as_uri()], only_good, report) == cache
     assert cache.read_bytes() == b"good" and "cached" in report[-1]
+
+
+# --- bosses: the database journal completed with the fights the client lists ---
+from types import SimpleNamespace  # noqa: E402
+
+import build_data  # noqa: E402
+
+
+class Journal(dict):
+    def __len__(self):
+        return max(self, default=0)
+
+
+def npc_list(*ids):
+    return Journal(enumerate(ids, 1))
+
+
+database = SimpleNamespace(
+    core=SimpleNamespace(inst={}, enc={}, npc={10: {1: "Nameless Keeper"}, 20: {1: "Ironaya"}}),
+    row=lambda table, key: {10: {1: "Ravus"}, 20: {1: "Ironaya"}}.get(key),
+    name=lambda kind, key, fallback=None: fallback)
+official = SimpleNamespace(encounters={
+    3000: [(1, "Sonya", "Sonya ES"), (2, "The Council", "El Consejo")],
+    70: [(3, "Ironaya", "Hierraya"), (4, "Ring of Law", "Círculo")]})
+builder = build_data.Builder(database, official, boss_names={30: "Sonya"})
+
+
+def bosses(instance_id, *journal):
+    instance = SimpleNamespace(b=Journal((index, SimpleNamespace(n=npcs, i=None, e=None))
+                                         for index, npcs in enumerate(journal, 1)))
+    return [(name, ids) for name, ids, _ in builder.instance_bosses(instance_id, instance, set())]
+
+
+# A nameless creature is recovered, and a new fight without one is still listed, in client order.
+assert bosses(3000, npc_list(30)) == [("Sonya ES", [30]), ("El Consejo", [])]
+# Classic: a missing creature is added; an event that is no creature is not.
+assert bosses(70) == [("Hierraya", [20])]

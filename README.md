@@ -186,6 +186,10 @@ notices: `Joby/Data/LICENSE-*.txt`. Blizzard names and game data belong to Blizz
 Items added by hotfix have no Spanish name in the client tables; it is taken from
 [Wowhead](https://www.wowhead.com) and cached in `tools/names_esES.json`.
 
+Dungeon and raid fights are the ForeverDB journal completed with the client's encounter list, and
+instance levels are the ones of the client's group finder. Bosses ForeverDB leaves unnamed are named
+by Wowhead (`tools/names_boss.json`).
+
 The game gives addons no internet access, so data is refreshed here and shipped with each release:
 
 ```

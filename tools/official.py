@@ -8,6 +8,10 @@ SKILL_RANK = "118"
 # Item effect that teaches a spell, and binding when picked up.
 TEACHES_ON_USE, BIND_ON_PICKUP = "6", "1"
 ZONE_FACTIONS = {"0": "C", "2": "A", "4": "H"}
+# Group finder entries that are not called like their map.
+FINDER_MAPS = {"Stormwind Stockades": 34, "Sunken Temple": 109, "Zul'Farak": 209, "Onyxia": 249,
+               "Lower Blackrock Spire": 229, "Upper Blackrock Spire": 229, "Dire Maul - East": 429,
+               "Dire Maul - West": 429, "Dire Maul - North": 429, "Hall of Thanes": 3065}
 
 
 def _rows(folder, table):
@@ -56,6 +60,7 @@ class Official:
             if wide:
                 self.wide_pictures.add(int(row["ID"]))
         self.zone_names = {int(row["ID"]): row["Name_lang"] for row in _rows(names, "UiMap")}
+        self._read_instances(folder, names)
         areas = {int(row["ID"]): row for row in _rows(names, "AreaTable")}
         # Subzone id -> name of the zone it belongs to.
         self.area_zones = {}
@@ -97,3 +102,27 @@ class Official:
             spell = effects.get(row["ItemEffectID"])
             if spell in self.recipes:
                 self.taught_by.setdefault(spell, []).append(int(row["ItemID"]))
+
+    def _read_instances(self, folder, names):
+        english = folder / "enUS"
+        # Map -> [(encounter id, English name, name)] in the order they are fought.
+        localized = {row["ID"]: row["Name_lang"] for row in _rows(names, "DungeonEncounter")}
+        self.encounters = {}
+        # Other difficulties repeat the same fights for other versions of the game.
+        rows = [row for row in _rows(english, "DungeonEncounter") if row["DifficultyID"] == "0"]
+        for row in sorted(rows, key=lambda row: (int(row["OrderIndex"]), int(row["ID"]))):
+            self.encounters.setdefault(int(row["MapID"]), []).append(
+                (int(row["ID"]), row["Name_lang"], localized.get(row["ID"]) or row["Name_lang"]))
+        # Map -> the level the group finder gives the instance.
+        maps = {plain_name(row["MapName_lang"]): int(row["ID"]) for row in _rows(english, "Map")}
+        maps.update({plain_name(name): map_id for name, map_id in FINDER_MAPS.items()})
+        tuning = {row["ID"]: int(row["MinLevelSquish"]) for row in _rows(folder, "ContentTuning")}
+        self.instance_levels = {}
+        for row in _rows(english, "LFGDungeons"):
+            map_id, level = maps.get(plain_name(row["Name_lang"])), tuning.get(row["ContentTuningID"], 0)
+            if map_id and level:
+                self.instance_levels[map_id] = min(level, self.instance_levels.get(map_id, level))
+
+
+def plain_name(name):
+    return name.lower().removeprefix("the ")
