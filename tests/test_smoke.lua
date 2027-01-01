@@ -645,6 +645,10 @@ press(L.VIEW_RECIPES)
 openTab(1)
 press(L.CARD_MAP)
 assert(JobyDB.tab == "map", "a card shortcut opens the map")
+GetMouseFoci = function() return { UIParent } end
+window:Fire("OnEvent", "GLOBAL_MOUSE_UP", "RightButton")
+assert(JobyDB.tab == "map", "a right click on something covering the window is not for Joby")
+GetMouseFoci = nil
 window:Fire("OnEvent", "GLOBAL_MOUSE_UP", "RightButton")
 assert(JobyDB.tab == "home", "a right click goes back")
 press(L.VIEW_LEARN)

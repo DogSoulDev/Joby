@@ -171,11 +171,14 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
         card.open:SetFrameLevel(card.row:GetFrameLevel() + 3)
         card.open:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
         card.open:SetScript("OnClick", function()
+            ns.Game.playSound("IG_CHARACTER_INFO_TAB")
             app:showProfession(card.skill, "recipes")
         end)
+        Widgets.tooltip(card.open, L.VIEW_RECIPES)
         card.shortcuts = {}
         for index, shortcut in ipairs(SHORTCUTS) do
             card.shortcuts[index] = Widgets.button(card, L[shortcut.text], 70, function()
+                ns.Game.playSound("IG_CHARACTER_INFO_TAB")
                 shortcut.run(app, card.skill)
             end, SHORTCUT_HEIGHT, "GameFontNormalSmall")
         end

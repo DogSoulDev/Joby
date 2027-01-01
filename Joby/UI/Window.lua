@@ -17,6 +17,25 @@ local TABS = {
 local TAB_NAMES = { home = "TAB_HOME", professions = "TAB_PROFESSIONS", map = "TAB_MAP",
     dungeons = "TAB_DUNGEONS", thanks = "TAB_THANKS" }
 
+-- Whether the pointer is on the window itself, not on a menu or another window covering it.
+local function pointedAt(window)
+    local focus
+    if GetMouseFoci then
+        focus = GetMouseFoci()[1]
+    elseif GetMouseFocus then
+        focus = GetMouseFocus()
+    else
+        return window:IsMouseOver()
+    end
+    while focus and not (focus.IsForbidden and focus:IsForbidden()) do
+        if focus == window then
+            return true
+        end
+        focus = focus:GetParent()
+    end
+    return false
+end
+
 local function headerButton(frame, anchor, title, help, onClick)
     local button = CreateFrame("Button", nil, frame)
     button:SetSize(24, 24)
@@ -125,6 +144,7 @@ function Window.create(app)
 
     -- Takes the player back where a shortcut came from; right click does the same.
     local backButton = Widgets.button(frame, L.BACK, 190, function()
+        ns.Game.playSound("IG_CHARACTER_INFO_TAB")
         app:goBack()
     end, 22)
     backButton:SetPoint("TOPLEFT", 64, -32)
@@ -144,7 +164,7 @@ function Window.create(app)
     -- Heard globally: rows, buttons and the map would swallow a click meant for the window.
     frame:RegisterEvent("GLOBAL_MOUSE_UP")
     frame:SetScript("OnEvent", function(self, _, button)
-        if button == "RightButton" and self:IsShown() and self:IsMouseOver() then
+        if button == "RightButton" and self:IsShown() and pointedAt(self) then
             back()
         end
     end)

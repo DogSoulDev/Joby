@@ -11,6 +11,7 @@ local function viewSwitch(bar, app, catalog)
     local buttons, previous = {}, nil
     for _, view in ipairs({ "list", "recipes", "learn" }) do
         local button = Widgets.button(bar, "", 104, function()
+            ns.Game.playSound("IG_CHARACTER_INFO_TAB")
             if view == "list" then
                 app:showList(true)
             else

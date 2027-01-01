@@ -302,6 +302,7 @@ end
 -- the gathering spots starts over. The caller then reloads the interface, which reads the addon's files again.
 function App:repair()
     local settings, character = self.settings, self.character
+    self.history = {}
     -- Emptied rather than replaced: the price service holds on to this table.
     local prices = settings.prices or {}
     for key in pairs(prices) do
@@ -333,6 +334,7 @@ function App:open()
     -- Every opening starts on the home tab; changing the view of an open window keeps the tab.
     if self.status ~= "open" then
         self.settings.tab = "home"
+        self.history = {}
     end
     self.status = "open"
     self:loadProfessions()
