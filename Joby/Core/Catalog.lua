@@ -562,8 +562,12 @@ function Catalog:itemSources(itemId)
             add(list, object.k == "f" and "fishing" or "node", "o" .. objectId, { skill = object.sk })
         end
     end
+    local anywhere = {}
+    for _, uiMap in ipairs(item.fa or {}) do
+        anywhere[uiMap] = true
+    end
     for _, uiMap in ipairs(item.fz or {}) do
-        add(list, "water", nil, { map = uiMap, level = 0 })
+        add(list, "water", nil, { map = uiMap, level = 0, anywhere = anywhere[uiMap] })
     end
     for _, skin in ipairs(item.sk or {}) do
         add(list, "skin", "c" .. skin[1], { chance = skin[2], level = skin[3] })

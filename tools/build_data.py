@@ -144,6 +144,7 @@ class Builder:
         self.stats = Counter()
         self.recipes, self.items, self.npcs, self.objects = {}, {}, {}, {}
         self.quests, self.maps, self.gathered, self.fished = {}, {}, {}, {}
+        self.fished_anywhere = {}
         self.instances = {key: value for key, value in db.core.inst.items()}
 
     # --- world entities ---
@@ -389,6 +390,8 @@ class Builder:
             entry["g"] = list(unique.values())[:MAX_NODES]
         if item_id in self.fished:
             entry["fz"] = self.fished[item_id]
+        if item_id in self.fished_anywhere:
+            entry["fa"] = self.fished_anywhere[item_id]
         if item_id in HOW:
             entry["how"] = HOW[item_id]
         reachable = any(self.objects[node].get("p") or self.objects[node].get("dg") for node in nodes)
@@ -456,6 +459,10 @@ class Builder:
         for ui_map, name in sorted(self.official.zone_names.items(), reverse=True):
             if ui_map not in HORDE_MAPS:
                 zones[name] = ui_map
+        # Every water with its own catches, by zone.
+        waters = {}
+        for area in set().union(*self.classic.fishing.values()):
+            waters.setdefault(zones.get(self.official.area_zones.get(area)), set()).add(area)
         for item_id, areas in self.classic.fishing.items():
             client = self.official.items.get(item_id)
             row = self.db.row("item", item_id)
@@ -465,6 +472,11 @@ class Builder:
             maps = [ui_map for ui_map in found if self.map_name(ui_map)]
             if maps:
                 self.fished[item_id] = sorted(maps, key=self.map_name)
+            # Anywhere: the zone's general water and every part with its own catches give it.
+            anywhere = [ui_map for ui_map in maps
+                        if waters[ui_map] <= areas and waters[ui_map] & self.official.root_areas]
+            if anywhere:
+                self.fished_anywhere[item_id] = sorted(anywhere)
 
     def index_rewards(self):
         rewards = {}

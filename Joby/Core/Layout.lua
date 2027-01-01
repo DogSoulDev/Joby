@@ -59,7 +59,21 @@ function Layout.cards(width, count, text, gap)
     text = text or 1
     local columns = clamp(math.floor((width + gap) / (220 * text + gap)), 1, math.max(1, math.min(count, 3)))
     local cardWidth = math.floor((width - (columns - 1) * gap) / columns)
-    return columns, math.min(cardWidth, math.floor(340 * text))
+    return columns, math.min(cardWidth, math.floor(310 * text))
+end
+
+-- Texture coordinates that cover an area with a picture of another shape without stretching it:
+-- the sides are trimmed evenly, and height is lost mostly from the bottom.
+function Layout.fill(width, height, aspect)
+    local shape = width / math.max(height, 1)
+    if shape > aspect then
+        local shown = aspect / shape
+        local top = (1 - shown) * 0.25
+        return 0, 1, top, top + shown
+    end
+    local shown = shape / aspect
+    local left = (1 - shown) / 2
+    return left, left + shown, 0, 1
 end
 
 -- The picture of the home page sits above the cards and keeps at least half of the height; cards

@@ -49,7 +49,12 @@ local columns, cardWidth = ns.Layout.cards(700, 5, 1, 8)
 assert(columns == 3 and cardWidth == 228)
 assert(ns.Layout.cards(420, 5, 1, 8) == 1 and ns.Layout.cards(700, 5, 1.5, 8) == 2)
 columns, cardWidth = ns.Layout.cards(1100, 1, 1, 8)
-assert(columns == 1 and cardWidth == 340, "a single card does not stretch")
+assert(columns == 1 and cardWidth == 310, "a single card does not stretch")
+-- The background keeps its shape: a wider page trims height, a taller one trims the sides.
+local left, right, top, bottom = ns.Layout.fill(1000, 250, 2)
+assert(left == 0 and right == 1 and top == 0.125 and bottom == 0.625)
+left, right, top, bottom = ns.Layout.fill(500, 500, 2)
+assert(left == 0.25 and right == 0.75 and top == 0 and bottom == 1)
 assert(ns.Layout.cards(700, 0, 1, 8) == 1)
 local coverSide, cardsArea = ns.Layout.cover(760, 700, 170)
 assert(coverSide == 506 and cardsArea == 170)
@@ -473,7 +478,7 @@ assert(later:recipeSourced(12), "learnt by itself with the profession")
 -- Every way of getting a material, each with what the player needs to know.
 local world = {
     items = {
-        [1] = { n = "mat", c = 7, how = "LOTUS", v = { 5 }, buy = 10, g = { 100, 101, 999 }, fz = { 7 },
+        [1] = { n = "mat", c = 7, how = "LOTUS", v = { 5 }, buy = 10, g = { 100, 101, 999 }, fz = { 7, 8 }, fa = { 7 },
             sk = { { 6, 20, 30 } }, dn = 500, d = { { "c1", 0.01 }, { "c2", 0.01 }, { "c3", 0.01 },
                 { "c4", 0.01 }, { "o7", 0.01 } } },
         [2] = { n = "formula", i = true, how = "FISH", qr = { 44 }, v = { 5 }, d = { { "o7", 50 } } },
@@ -496,6 +501,13 @@ for _, kind in ipairs({ "note", "vendor", "node", "fishing", "water", "skin", "w
     assert(mat:find(kind, 1, true), kind)
 end
 local taught = kindsOf(sourced:recipeSources(20))
+local anywhere = {}
+for _, source in ipairs(sourced:itemSources(1)) do
+    if source.kind == "water" then
+        anywhere[source.map] = source.anywhere or false
+    end
+end
+assert(anywhere[7] == true and anywhere[8] == false, "only the zones in fa are fished anywhere")
 assert(taught == "trainer note vendor quest container auction", taught)
 assert(#sourced:itemSources(404) == 0 and #sourced:recipeSources(404) == 0)
 

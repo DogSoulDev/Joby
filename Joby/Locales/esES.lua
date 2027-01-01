@@ -148,6 +148,7 @@ local L = {
     SOURCE_NODE = "Recolección",
     SOURCE_FISHING = "Banco de pesca",
     SOURCE_WATER = "Pesca en aguas abiertas",
+    FISH_ANYWHERE = "Pica en cualquier agua de la zona",
     SOURCE_CRAFT = "Fabricación",
     SOURCE_DISENCHANT = "Desencantar",
     SOURCE_AUCTION = "Subasta",

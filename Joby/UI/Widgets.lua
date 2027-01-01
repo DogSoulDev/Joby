@@ -7,6 +7,7 @@ Widgets.ICON = "Interface\\AddOns\\Joby\\Art\\Icon.tga"
 -- Relative to the game folder, so it works wherever the player installed World of Warcraft.
 Widgets.COVER = "Interface\\AddOns\\Joby\\Art\\Cover.tga"
 Widgets.STANDARD = "Interface\\AddOns\\Joby\\Art\\Standard.tga"
+Widgets.STORMWIND = "Interface\\AddOns\\Joby\\Art\\Stormwind.tga"
 
 function Widgets.tooltip(owner, title, ...)
     local lines = { ... }

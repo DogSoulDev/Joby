@@ -167,6 +167,9 @@ function Format.source(catalog, source)
     if location and location.x and location.zone then
         detail[#detail + 1] = location.zone .. " (" .. Format.coords(location) .. ")"
     end
+    if source.anywhere then
+        detail[#detail + 1] = L.FISH_ANYWHERE
+    end
     if source.skill and source.skill > 0 then
         detail[#detail + 1] = L.SKILL_NEEDED:format(source.skill)
     end

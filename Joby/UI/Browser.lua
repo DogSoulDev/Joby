@@ -51,13 +51,11 @@ function Browser.create(parent, app, top, catalog)
     page.bar = Controls.professionBar(page, app)
     local update = page.bar.update
     local switch, leftmost = viewSwitch(page.bar, app, catalog)
-    page.bar.label:SetJustifyH("LEFT")
-    page.bar.label:SetWordWrap(false)
     page.bar.update = function()
         switch()
         local selected = update()
         -- A long name is cut short before it reaches the sub-tabs.
-        page.bar.label:SetPoint("RIGHT", leftmost, "LEFT", -8, 0)
+        page.bar.text:SetPoint("RIGHT", leftmost, "LEFT", -8, 0)
         return selected
     end
 
@@ -121,6 +119,9 @@ local function whereToGet(catalog, itemId)
     local text = line.text
     if line.location and line.location.zone then
         text = text .. " · " .. line.location.zone
+    end
+    if sources[1].anywhere then
+        text = text .. " · " .. ns.L.FISH_ANYWHERE
     end
     if #sources > 1 then
         text = text .. " · " .. ns.L.MORE_SOURCES:format(#sources - 1)

@@ -11,11 +11,20 @@ function Controls.professionBar(parent, app)
     local bar = CreateFrame("Frame", nil, parent)
     bar:SetPoint("TOPLEFT", 8, -6)
     bar:SetPoint("TOPRIGHT", -8, -6)
-    bar:SetHeight(30)
+    bar:SetHeight(36)
 
-    local label = Widgets.text(bar, "GameFontNormal")
-    bar.label = label
-    label:SetPoint("LEFT")
+    -- The chosen name over its skill, in whatever room the icons and the sub-tabs leave.
+    local text = CreateFrame("Frame", nil, bar)
+    text:SetHeight(34)
+    text:SetPoint("RIGHT", 0, 0)
+    bar.text = text
+    local label = Widgets.text(text, "GameFontNormalLarge")
+    label:SetPoint("TOPLEFT")
+    label:SetPoint("TOPRIGHT")
+    label:SetJustifyH("LEFT")
+    label:SetWordWrap(false)
+    local rank = Widgets.text(text, "GameFontHighlight")
+    rank:SetPoint("BOTTOMLEFT")
     local buttons = {}
 
     function bar.update()
@@ -24,13 +33,13 @@ function Controls.professionBar(parent, app)
             local button = buttons[index]
             if not button then
                 button = CreateFrame("Button", nil, bar)
-                button:SetSize(28, 28)
-                button:SetPoint("LEFT", (index - 1) * 32, 0)
+                button:SetSize(34, 34)
+                button:SetPoint("LEFT", (index - 1) * 38, 0)
                 button.icon = button:CreateTexture(nil, "ARTWORK")
                 button.icon:SetAllPoints()
                 local slot = button:CreateTexture(nil, "ARTWORK", nil, 1)
                 slot:SetTexture("Interface\\Buttons\\UI-Quickslot2")
-                slot:SetSize(48, 48)
+                slot:SetSize(58, 58)
                 slot:SetPoint("CENTER")
                 button.glow = button:CreateTexture(nil, "OVERLAY")
                 button.glow:SetAllPoints()
@@ -53,12 +62,13 @@ function Controls.professionBar(parent, app)
         for index = #app.professions + 1, #buttons do
             buttons[index]:Hide()
         end
-        label:ClearAllPoints()
-        label:SetPoint("LEFT", #app.professions * 32 + 8, 0)
+        text:SetPoint("LEFT", #app.professions * 38 + 8, 0)
         if selected then
-            label:SetText(("%s  %d/%d"):format(selected.name, selected.rank, selected.maxRank))
+            label:SetText(selected.name)
+            rank:SetText(("%d/%d"):format(selected.rank, selected.maxRank))
         else
             label:SetText(L.PROFESSIONS_EMPTY)
+            rank:SetText("")
         end
         return selected
     end

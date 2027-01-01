@@ -66,6 +66,8 @@ class Official:
         areas = {int(row["ID"]): row for row in _rows(names, "AreaTable")}
         # Subzone id -> name of the zone it belongs to.
         self.area_zones = {}
+        # Areas that are a zone themselves, not a part of one.
+        self.root_areas = {area_id for area_id, row in areas.items() if int(row["ParentAreaID"]) not in areas}
         for area_id, row in areas.items():
             while int(row["ParentAreaID"]) in areas:
                 row = areas[int(row["ParentAreaID"])]

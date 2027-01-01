@@ -13,7 +13,7 @@ local LIST_ICON = "Interface\\Icons\\INV_Misc_Note_01"
 local SKILL_COLORS = { "ff20ff20", "ffffff00", "ffff8040" }
 
 function RecipesPage.create(parent, app, catalog)
-    local page = Browser.create(parent, app, 104, catalog)
+    local page = Browser.create(parent, app, 110, catalog)
     local selected, lastSkill, shownDetail, render
 
     local function refresh()
@@ -51,9 +51,9 @@ function RecipesPage.create(parent, app, catalog)
     end)
     local priceTime = Widgets.text(page, "GameFontDisableSmall")
     Widgets.responsive(function(scale)
-        filter:SetPoint("TOPLEFT", 8, -36 * scale)
-        update:SetPoint("TOPRIGHT", -8, -61 * scale)
-        priceTime:SetPoint("TOPLEFT", 8, -66 * scale)
+        filter:SetPoint("TOPLEFT", 8, -42 * scale)
+        update:SetPoint("TOPRIGHT", -8, -67 * scale)
+        priceTime:SetPoint("TOPLEFT", 8, -72 * scale)
     end)
 
     local function priceStatus()

@@ -6,7 +6,10 @@ local L, Widgets, Advisor, Shopping = ns.L, ns.Widgets, ns.Advisor, ns.Shopping
 local HomePage = {}
 ns.HomePage = HomePage
 
-local CARD_HEIGHT, ACTION_HEIGHT, GAP = 42, 20, 8
+local CARD_HEIGHT, ACTION_HEIGHT, GAP = 36, 18, 8
+local ICON_SIZE, BAR_HEIGHT = 28, 12
+-- Width over height of the scene stored in Art\Stormwind.tga.
+local SCENE_ASPECT = 1536 / 878
 local LIST_ICON = "Interface\\Icons\\INV_Misc_Note_01"
 
 -- How each kind of Advisor action looks and where a click leads.
@@ -70,7 +73,7 @@ local SHORTCUTS = {
     { text = "VIEW_RECIPES", run = function(app, skill) app:showProfession(skill, "recipes") end },
     { text = "CARD_MAP", run = function(app, skill) app:showGathering(skill) end },
 }
-local SHORTCUT_HEIGHT = 20
+local SHORTCUT_HEIGHT = 18
 
 local function createAction(parent)
     local button = CreateFrame("Button", nil, parent)
@@ -89,17 +92,14 @@ local function createAction(parent)
     return button
 end
 
-function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, createRow)
+function HomePage.create(parent, app, catalog, createRow)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
-    stoneBackground(page)
 
-    local sides = {}
-    for index, gryphon in ipairs(gryphonPair(page)) do
-        local crest = page:CreateTexture(nil, "ARTWORK")
-        crest:SetTexture("Interface\\Timer\\Alliance-Logo")
-        sides[index] = { gryphon = gryphon, crest = crest }
-    end
+    local scene = page:CreateTexture(nil, "BACKGROUND")
+    scene:SetPoint("TOPLEFT", 3, -3)
+    scene:SetPoint("BOTTOMRIGHT", -3, 3)
+    scene:SetTexture(Widgets.STORMWIND)
 
     local scroll = CreateFrame("ScrollFrame", nil, page, "ScrollFrameTemplate")
     scroll:SetPoint("BOTTOM", 0, 8)
@@ -136,21 +136,7 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
         holder:SetSize(side, side)
         holder:ClearAllPoints()
         holder:SetPoint("CENTER", page, "CENTER", 0, area / 2)
-        local margin = (width - side) / 2 - 10
-        local art = math.floor(math.min(margin, 160, height / 2))
-        for index, pieces in ipairs(sides) do
-            local direction = index == 1 and -1 or 1
-            local shown = count == 0 and art >= 48
-            pieces.gryphon:SetShown(shown)
-            pieces.crest:SetShown(shown)
-            if shown then
-                pieces.gryphon:SetSize(art, art)
-                pieces.crest:SetSize(art * 0.75, art * 0.75)
-                pieces.crest:ClearAllPoints()
-                -- Centred in the free space beside the picture.
-                pieces.crest:SetPoint("CENTER", page, "CENTER", direction * (width + side) / 4, height / 5)
-            end
-        end
+        scene:SetTexCoord(ns.Layout.fill(width - 6, height - 6, SCENE_ASPECT))
         if scroll.ScrollBar then
             scroll.ScrollBar:SetShown(count > 0 and content:GetHeight() > area)
         end
@@ -160,7 +146,7 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
         local card = CreateFrame("Frame", nil, content)
         local background = card:CreateTexture(nil, "BACKGROUND")
         background:SetAllPoints()
-        background:SetColorTexture(0, 0, 0, 0.55)
+        background:SetColorTexture(0, 0, 0, 0.75)
         card.row = createRow(card)
         card.row:SetPoint("TOPLEFT", 6, -2)
         card.row:SetPoint("TOPRIGHT", -2, -2)
@@ -247,7 +233,7 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
                 listCard = CreateFrame("Frame", nil, content)
                 local background = listCard:CreateTexture(nil, "BACKGROUND")
                 background:SetAllPoints()
-                background:SetColorTexture(0.25, 0.18, 0, 0.7)
+                background:SetColorTexture(0.25, 0.18, 0, 0.85)
                 listCard.actions = {}
             end
             local missing = Shopping.missing(materials, ns.Game.itemCount)
@@ -272,8 +258,8 @@ function HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, cre
                     cards[index] = card
                 end
                 card.row:SetHeight((CARD_HEIGHT - 2) * scale)
-                card.row.icon:SetSize(32 * scale, 32 * scale)
-                card.row.bar:SetHeight(14 * scale)
+                card.row.icon:SetSize(ICON_SIZE * scale, ICON_SIZE * scale)
+                card.row.bar:SetHeight(BAR_HEIGHT * scale)
                 card.row.icon:SetTexture(profession.icon)
                 card.row.name:SetText(profession.name)
                 card.row.bar:SetMinMaxValues(0, math.max(profession.maxRank, 1))

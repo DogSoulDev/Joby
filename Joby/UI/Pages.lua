@@ -270,7 +270,7 @@ function Pages.create(parent, app)
     local catalog = ns.Catalog.new(ns.Data)
     return {
         compact = createCompact(parent),
-        home = ns.HomePage.create(parent, app, catalog, stoneBackground, gryphonPair, createRow),
+        home = ns.HomePage.create(parent, app, catalog, createRow),
         professions = ns.ProfessionPage.create(parent, app, catalog),
         map = ns.MapPage.create(parent, app, catalog),
         dungeons = ns.DungeonPage.create(parent, app, catalog),

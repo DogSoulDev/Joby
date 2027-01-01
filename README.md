@@ -51,7 +51,8 @@ fabrica.
 
 ### Inicio
 
-Lo que te queda por hacer, de un vistazo: la portada de Joby y, debajo, una tarjeta por profesión
+Lo que te queda por hacer, de un vistazo: la portada de Joby sobre una vista de la entrada de
+Ventormenta y, debajo, una tarjeta por profesión
 (en una, dos o tres columnas según el ancho). La barra de la profesión abre sus recetas, debajo hay
 atajos a **Rangos**, **Recetas** y **Mapa**, y después lo que toca hacer: el
 siguiente rango, las recetas que **ya puedes aprender** en un instructor, la ventana de
@@ -121,7 +122,8 @@ propio juego junto a tu posición.
 - Cada mapa lleva el emblema de la **Alianza**, de la **Horda** o de **zona en disputa** (posible
   JcJ), según las tablas del cliente.
 - En pesca se muestran los bancos y las aguas abiertas. Las zonas de aguas abiertas solo salen de
-  datos de Classic y están marcadas como una única fuente sin contrastar.
+  datos de Classic y están marcadas como una única fuente sin contrastar. Si un pez sale en todas las
+  aguas de una zona, se indica con «Pica en cualquier agua de la zona».
 - Joby solo es para **WoW: Forever** y la **Alianza**: no muestra lo que solo sale en bandas clásicas
   todavía cerradas (Núcleo de Magma, Guarida Alanegra, Zul'Gurub, Ahn'Qiraj o Naxxramas), las recetas
   que lo necesitan, ni restos de pruebas de los desarrolladores.

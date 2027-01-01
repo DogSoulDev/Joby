@@ -148,6 +148,7 @@ ns.Locales.en = {
     SOURCE_NODE = "Gathering",
     SOURCE_FISHING = "Fishing pool",
     SOURCE_WATER = "Open water fishing",
+    FISH_ANYWHERE = "Bites in any water of the zone",
     SOURCE_CRAFT = "Crafting",
     SOURCE_DISENCHANT = "Disenchanting",
     SOURCE_AUCTION = "Auction",
