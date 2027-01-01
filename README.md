@@ -238,6 +238,8 @@ hermandades.
 - Reconoce enlaces de objetos y encantamientos, nombres completos de recetas y, en castellano e
   inglés, las formas habituales de pedir («busco», «ocupo», «me hacen falta», «can anyone», «wtb»…)
   un oficio o sus productos («encantar», «bolsas», «pociones», «lingotes», «cuero»…).
+- También entiende abreviaturas habituales («engi», «pele», «herre», «LW») y palabras pegadas
+  («LFenchanter», «WTBbags»). No puede cubrir toda la jerga: si se le escapa un mensaje, avísanos.
 - Arriba, una ficha por cada profesión tuya con sus peticiones; al pulsarla se filtra la lista.
 - **Responder** prepara un susurro que tú revisas y envías. **Descartar** oculta a ese jugador
   10 minutos.

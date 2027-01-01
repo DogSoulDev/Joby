@@ -26,12 +26,15 @@ local SEEKING = {
     "alguno", "alguna", "quien", "compro", "compramos", "comprando", "se compra", "me hace",
     "me haces", "me hacen", "me haceis", "me puede", "me pueden", "me puedes", "me podria",
     "me podrian", "donde consigo", "pago", "pagamos", "pagando", "doy propina", "con propina",
-    "urge", "urgente", "hazme", "encantame",
+    "urge", "urgente", "hazme", "encantame", "necesita", "necesitan", "nesecito", "nececito",
+    "busko", "bsco", "requiero", "requerimos", "solicito", "solicitamos", "porfa", "porfavor",
+    "por favor", "porfis", "porfi", "xfa",
     -- English
     "lf", "wtb", "need", "needs", "needed", "needing", "in need", "looking for", "looking to buy",
     "seeking", "anyone", "any", "someone", "somebody", "who can", "can someone", "can anyone",
     "can somebody", "can you", "can u", "could someone", "could anyone", "want", "wanted",
-    "buying", "paying", "will pay", "will tip",
+    "buying", "paying", "will pay", "will tip", "lf1", "iso", "ltb", "pls", "plz", "plox",
+    "please", "any1", "some1", "can i get", "where can i",
 }
 
 -- Other sellers, people looking for work and guild recruitment.
@@ -53,26 +56,31 @@ local KEYWORDS = {
     [129] = { "primeros auxilios", "first aid", "vendas", "vendajes", "bandage", "bandages" },
     [164] = { "herrero", "herrera", "herreros", "herreria", "forjar", "forje", "piedra de afilar",
         "piedras de afilar", "blacksmith", "blacksmiths", "blacksmithing", "bs", "sharpening stone",
-        "sharpening stones" },
+        "sharpening stones", "herre", "bser", "bsmith", "smith", "smiths", "skeleton key",
+        "llave esqueleto" },
     [165] = { "peletero", "peletera", "peleteros", "peleteria", "kit de armadura",
         "kits de armadura", "leatherworker", "leatherworkers", "leatherworking", "lw", "armor kit",
-        "armor kits" },
+        "armor kits", "pele", "lwer", "lwers", "leather worker", "leather working" },
     [171] = { "alquimista", "alquimistas", "alquimia", "alqui", "pocion", "pociones", "elixir",
         "elixires", "transmutar", "transmutacion", "alchemist", "alchemists", "alchemy", "alch",
-        "potion", "potions", "elixirs", "flask", "flasks", "transmute" },
+        "potion", "potions", "elixirs", "flask", "flasks", "transmute", "alchi", "alchy", "pots" },
     [182] = { "herborista", "herboristas", "herboristeria", "botanico", "botanica", "hierbas",
-        "herbalist", "herbalists", "herbalism", "herbs" },
+        "herbalist", "herbalists", "herbalism", "herbs", "herbo" },
     [185] = { "cocinero", "cocinera", "cocineros", "cocina", "cocinar", "cocine", "cook",
-        "cooking", "buff food" },
+        "cooking", "buff food", "chef", "cooker" },
     [186] = { "minero", "minera", "mineros", "mineria", "mineral", "minerales", "menas", "lingote",
-        "lingotes", "miner", "miners", "mining", "ore", "ores" },
+        "lingotes", "miner", "miners", "mining", "ore", "ores", "smelt", "smelter", "smelting",
+        "fundir", "fundidor", "fundicion" },
     [197] = { "sastre", "sastra", "sastres", "sastreria", "costura", "costurera", "modista",
-        "bolsa", "bolsas", "tailor", "tailors", "tailoring", "bag", "bags" },
+        "bolsa", "bolsas", "tailor", "tailors", "tailoring", "bag", "bags", "taylor" },
     [202] = { "ingeniero", "ingeniera", "ingenieros", "ingenieria", "bombas", "dinamita",
-        "engineer", "engineers", "engineering", "bombs", "dynamite", "scope" },
+        "engineer", "engineers", "engineering", "bombs", "dynamite", "scope", "engi", "engy",
+        "enginer", "enginner", "enginering", "inge", "ingi" },
     [333] = { "encantador", "encantadora", "encantadores", "encantamiento", "encantamientos",
         "encantar", "encante", "encantes", "encantame", "encantarme", "desencantar", "enchant",
-        "enchants", "enchantment", "enchanter", "enchanters", "enchanting", "disenchant", "ench" },
+        "enchants", "enchantment", "enchanter", "enchanters", "enchanting", "disenchant", "ench",
+        "encanta", "encantan", "enchantador", "enchantadora", "chanter", "enchater", "enchanment",
+        "crusader", "cruzado" },
     [356] = { "pescador", "pescadora", "pescadores", "pescado", "fisher", "fisherman", "fishing" },
     [393] = { "desollador", "desolladora", "desolladores", "desuello", "cuero", "cueros", "pieles",
         "skinner", "skinners", "skinning", "leather", "hides" },
@@ -89,6 +97,14 @@ function Requests.plain(text)
     text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn.-:", ""):gsub("|H.-|h(.-)|h", "%1")
         :gsub("|T.-|t", " "):gsub("|A.-|a", " "):gsub("|r", "")
     return fold(text)
+end
+
+-- "LFenchanter" and "WTBpotions" are written without the space.
+local function unglue(line)
+    for _, prefix in ipairs({ "lf1", "lf", "wtb", "busco" }) do
+        line = line:gsub(" " .. prefix .. "(%a%a+)", " " .. prefix .. " %1")
+    end
+    return line
 end
 
 local function has(line, phrases)
@@ -183,8 +199,11 @@ function Requests.parse(catalog, text, skills, known)
     if #skills == 0 or text:find("|Htrade:", 1, true) then
         return nil
     end
-    local line = Requests.plain(text)
-    if has(line, OFFERING) or not (has(line, SEEKING) or text:find("?", 1, true)) then
+    local written = Requests.plain(text)
+    local line = unglue(written)
+    -- Checked before and after, so that neither "lfw" nor "LFwork" slips through.
+    if has(written, OFFERING) or has(line, OFFERING)
+        or not (has(line, SEEKING) or text:find("?", 1, true)) then
         return nil
     end
     local mine = {}

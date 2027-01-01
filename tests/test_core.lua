@@ -732,6 +732,10 @@ assert(ask("paying for potions", { 171 }).skill == 171)
 assert(ask("quiero lingotes de hierro", { 186 }).skill == 186)
 assert(ask("os hago bolsas, alguien?") == nil and ask("anyone need enchants? tips appreciated") == nil)
 assert(ask("alguien que venda hierbas?", { 129 }) == nil, "«venda» is not a bandage")
+assert(ask("LFenchanter").skill == 333 and ask("lf1enchant").skill == 333)
+assert(ask("WTBbags").skill == 197 and ask("buscosastre").skill == 197)
+assert(ask("encantador porfa").skill == 333 and ask("ISO engi", { 202 }).skill == 202)
+assert(ask("LFW") == nil and ask("LFwork enchanter") == nil and ask("LFguild tailor") == nil)
 
 local bags = {}
 local function count(id)
