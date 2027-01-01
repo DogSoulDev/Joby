@@ -74,7 +74,6 @@ local L = {
     GUIDE_DONE = "¡Ya tienes la profesión al máximo!",
     GUIDE_ADVICE = "Mi consejo para ahora",
     GUIDE_ROUTE = "La ruta hasta %d",
-    GUIDE_NO_PRICES = "Abre la subasta y pulsa aquí: así sé qué te deja más oro.",
     GUIDE_KIND_AUCTION = "La que más te conviene hoy",
     GUIDE_KIND_CHEAP = "La que menos te cuesta",
     GUIDE_KIND_KNOWN = "Con lo que ya sabes",

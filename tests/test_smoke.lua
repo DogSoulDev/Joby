@@ -746,7 +746,10 @@ find(function(frame) return frame.entry and frame.entry.right == L.MAP_SHORT end
 assert(JobyDB.tab == "map", "a source opens the map")
 find(function(frame) return frame.title end, "source pin")
 
-openView(L.VIEW_RECIPES)
+for _, view in ipairs({ L.VIEW_LEARN, L.VIEW_GUIDE, L.VIEW_RECIPES }) do
+    openView(view)
+    find(function(frame) return frame.text == L.UPDATE_PRICES end, "update prices on " .. view)
+end
 local updateButton = find(function(frame) return frame.text == L.UPDATE_PRICES end, "update prices")
 updateButton:Fire("OnClick")
 assert(not JobyDB.prices["Reino-Alliance"], "no scan without the auction house")

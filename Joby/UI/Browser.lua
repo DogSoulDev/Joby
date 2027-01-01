@@ -47,14 +47,59 @@ local function viewSwitch(bar, app, catalog)
     end, buttons.list
 end
 
+-- Auction prices and their button, in the same place on every view; returns their redraw.
+local function priceBar(page, app, catalog)
+    local L = ns.L
+    local update = Widgets.button(page, L.UPDATE_PRICES, 140, function()
+        if app.scan.running then
+            app:cancelPriceUpdate()
+        else
+            app:updatePrices(function(itemId)
+                return catalog:item(itemId) ~= nil
+            end)
+        end
+    end)
+    local priceTime = Widgets.text(page, "GameFontDisableSmall")
+    priceTime:SetJustifyH("LEFT")
+    priceTime:SetWordWrap(false)
+    Widgets.responsive(function(scale)
+        update:SetPoint("TOPRIGHT", -8, -42 * scale)
+        priceTime:SetPoint("TOPLEFT", 8, -47 * scale)
+        -- Cut short before it runs under the button.
+        priceTime:SetPoint("TOPRIGHT", update, "TOPLEFT", -8, -5 * scale)
+    end)
+
+    local function status()
+        local scan = app.scan
+        if scan.running then
+            if scan.total > 0 then
+                return L.SCAN_PROGRESS:format(math.floor(scan.done / scan.total * 100))
+            end
+            return L.SCAN_WAITING
+        elseif scan.error == "closed" then
+            return ns.Format.color("ffff4040", L.SCAN_CLOSED)
+        elseif scan.error == "throttled" then
+            return ns.Format.color("ffff4040", L.SCAN_THROTTLED)
+        end
+        local time = app:pricesTime()
+        return time and L.PRICES_FROM:format(ns.Game.formatTime(time)) or L.PRICES_NEVER
+    end
+    return function()
+        update:SetText(app.scan.running and L.CANCEL or L.UPDATE_PRICES)
+        priceTime:SetText(status())
+    end
+end
+
 function Browser.create(parent, app, top, catalog)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
     page.bar = Controls.professionBar(page, app)
     local update = page.bar.update
     local switch, leftmost = viewSwitch(page.bar, app, catalog)
+    local prices = priceBar(page, app, catalog)
     page.bar.update = function()
         switch()
+        prices()
         local selected = update()
         -- A long name is cut short before it reaches the sub-tabs.
         page.bar.text:SetPoint("RIGHT", leftmost, "LEFT", -8, 0)

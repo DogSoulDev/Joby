@@ -122,8 +122,8 @@ Arriba se elige la profesión y, a la derecha, las subpestañas **Rangos**, **Re
 
 Qué te conviene hacer **ahora** con la profesión elegida, y después el camino completo.
 
-- **Actualizar precios de subasta:** la primera fila lee la casa de subastas (tiene que estar
-  abierta). Sin precios, Joby no puede decir qué te deja más oro.
+- **Actualizar precios:** el botón, igual en Rangos, Recetas, Mi lista y Guía, lee la casa de
+  subastas (tiene que estar abierta). Sin precios, Joby no puede decir qué te deja más oro.
 - **Mi consejo para ahora:** para los próximos puntos, la receta que más te conviene según la subasta,
   la que menos cuesta y una que ya sabes (solo aparecen las que sean distintas), con lo que gastas,
   lo que recuperas al vender y sus materiales.

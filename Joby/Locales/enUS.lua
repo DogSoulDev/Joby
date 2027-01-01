@@ -74,7 +74,6 @@ ns.Locales.en = {
     GUIDE_DONE = "Your profession is already maxed!",
     GUIDE_ADVICE = "My advice right now",
     GUIDE_ROUTE = "The way up to %d",
-    GUIDE_NO_PRICES = "Open the auction house and click here, so I know what earns you more.",
     GUIDE_KIND_AUCTION = "Your best deal today",
     GUIDE_KIND_CHEAP = "The cheapest one",
     GUIDE_KIND_KNOWN = "With what you already know",
