@@ -707,12 +707,7 @@ search(recipe.n)
 choose(L.SORT_LEVEL, L.SORT_PROFIT)
 row(recipe.n):Fire("OnClick")
 row(L.VERDICT_PROFIT)
-row(L.ADD_FAVORITE):Fire("OnClick")
-assert(JobyCharDB.favorites[recipeId])
 choose(L.SORT_PROFIT, L.SORT_LEVEL)
-choose(L.FILTER_MISSING, L.SORT_FAVORITES)
-row(recipe.n)
-choose(L.SORT_FAVORITES, L.FILTER_MISSING)
 search("")
 choose(L.FILTER_MISSING, L.FILTER_FUTURE)
 choose(L.FILTER_FUTURE, L.FILTER_MISSING)
@@ -758,7 +753,7 @@ material:Fire("OnClick")
 assert(JobyDB.tab == "map")
 
 window.ThanksButton:Fire("OnClick")
-JobyCharDB.favorites[recipeId] = true
+JobyCharDB.list[recipeId] = 1
 local function isSecure(frame)
     return tostring(frame.template):match("SecureActionButtonTemplate") ~= nil
 end
@@ -776,8 +771,8 @@ assert(not popup:IsShown(), "no repair in combat")
 inCombat = false
 repairButton:Fire("OnClick")
 reload:Fire("PreClick")
-assert(JobyDB.repaired and JobyCharDB.favorites[recipeId])
-JobyDB.repaired = nil
+assert(JobyDB.repaired and JobyCharDB.list[recipeId] == 1)
+JobyDB.repaired, JobyCharDB.list[recipeId] = nil, nil
 popup:Hide()
 
 -- Accessibility: larger text, clearer greys and bigger map markers, applied at once.

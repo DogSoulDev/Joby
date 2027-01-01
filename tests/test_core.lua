@@ -125,10 +125,10 @@ app:minimize()
 local character = ns.Config.sanitizeCharacter({
     known = { [5] = true, [-1] = true, x = true, [6] = "yes" },
     yields = { [5] = 2, [6] = 1e9 },
-    favorites = "corrupt",
+    list = "corrupt",
 })
 assert(character.known[5] and not character.known[-1] and not character.known.x and not character.known[6])
-assert(character.yields[5] == 2 and character.yields[6] == nil and next(character.favorites) == nil)
+assert(character.yields[5] == 2 and character.yields[6] == nil and next(character.list) == nil)
 local prices = ns.Config.sanitizePrices({
     ["Reino-Alliance"] = { time = 10, items = { [1] = 50, [2] = -3, [3] = 0 / 0 } },
     broken = { items = {} },
@@ -163,13 +163,13 @@ assert(evaluate(11).cost == nil, "recipe cycles must end")
 market[4] = 7
 assert(evaluate(11).cost == 7)
 
--- Repairing starts the saved data over, keeping the favourites.
+-- Repairing starts the saved data over, keeping the shopping list.
 local settings = ns.Config.sanitize({ view = "compact", locked = true })
-local kept = ns.Config.sanitizeCharacter({ known = { [5] = true }, favorites = { [7] = true } })
+local kept = ns.Config.sanitizeCharacter({ known = { [5] = true }, list = { [7] = 2 } })
 ns.App.new(settings, game, view, kept):repair()
 assert(settings.repaired and settings.view == "expanded" and not settings.locked)
 assert(next(settings.prices) == nil and next(settings.discovered.recipes) == nil)
-assert(kept.favorites[7] and not kept.known[5])
+assert(kept.list[7] == 2 and not kept.known[5])
 assert(not ns.Config.sanitize(settings).repaired, "reported only once")
 
 -- Shortcuts remember where they came from; picking a tab starts over.
@@ -224,7 +224,7 @@ local craft = ns.Catalog.new({ get = function(section)
     })[section] or {}
 end })
 local tailor = { skillLine = 197, rank = 60, maxRank = 75 }
-local notes = { read = {}, known = {}, favorites = {}, sources = {} }
+local notes = { read = {}, known = {}, sources = {} }
 local function kinds()
     local found = {}
     for index, action in ipairs(ns.Advisor.actions(craft, notes, tailor)) do
@@ -414,8 +414,8 @@ assert(learnt.recipes[9].n == "x" and #learnt.recipes[9].re == 2 and not learnt.
 assert(not learnt.recipes[8] and learnt.items[1].q == 5)
 
 -- Every filter and order of the recipe list.
-notes.known, notes.favorites = { [1] = true }, { [2] = true }
-assert(listed("known", "level") == "1" and listed("favorite", "level") == "2" and listed("missing", "level") == "2")
+notes.known = { [1] = true }
+assert(listed("known", "level") == "1" and listed("missing", "level") == "2")
 assert(listed("learnable", "level") == "2" and listed("all", "saving") == "")
 local function valued(order, values)
     local found = {}
@@ -446,7 +446,7 @@ local pending = { items = {
         [11] = { n = "b", s = 197, l = 2, y = 3, g = 4, r = 5, t = { 5 } },
     } }
 local later = ns.Catalog.new({ get = function(section) return pending[section] or {} end })
-local mine, prices, bags = { known = {}, favorites = {}, sources = {} }, {}, {}
+local mine, prices, bags = { known = {}, sources = {} }, {}, {}
 local function price(id) return prices[id] end
 local function have(id) return bags[id] or 0 end
 local function filtered(filter)

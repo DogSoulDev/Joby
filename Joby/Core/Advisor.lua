@@ -106,9 +106,6 @@ local FILTERS = {
     learnable = function(entry, profession, character)
         return Catalog.learnable(entry, profession.rank, character.known)
     end,
-    favorite = function(entry, _, character)
-        return character.favorites[entry.id] == true
-    end,
     all = function()
         return true
     end,

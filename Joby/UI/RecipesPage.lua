@@ -27,7 +27,6 @@ function RecipesPage.create(parent, app, catalog)
         { key = "learnable", text = L.FILTER_LEARNABLE },
         { key = "known", text = L.FILTER_KNOWN },
         { key = "all", text = L.FILTER_ALL },
-        { key = "favorite", text = L.SORT_FAVORITES },
         { key = "future", text = L.FILTER_FUTURE },
     }, refresh)
     local order = Controls.choice(page, 130, {
@@ -80,7 +79,6 @@ function RecipesPage.create(parent, app, catalog)
         local result = calculator:evaluate(selected)
         local verdict = Format.VERDICTS[result.verdict]
         local listed = app.character.list[selected]
-        local favorite = app.character.favorites[selected]
         local entries = {
             {
                 text = Format.recipeName(catalog, recipe),
@@ -101,13 +99,6 @@ function RecipesPage.create(parent, app, catalog)
                 button = listed and { text = "-1", onClick = function()
                     app:addToList(selected, -1)
                 end } or nil,
-            },
-            {
-                text = favorite and L.REMOVE_FAVORITE or L.ADD_FAVORITE,
-                icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1",
-                onClick = function()
-                    app:toggleFavorite(selected)
-                end,
             },
         }
         local function add(entry)

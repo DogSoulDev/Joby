@@ -159,7 +159,7 @@ local function idTexts(value)
     return clean
 end
 
--- Per character data: recipes read from the profession windows, favourites and the shopping list.
+-- Per character data: recipes read from the profession windows and the shopping list.
 function Config.sanitizeCharacter(raw)
     if type(raw) ~= "table" then
         raw = {}
@@ -167,7 +167,6 @@ function Config.sanitizeCharacter(raw)
     return {
         known = idSet(raw.known),
         read = idSet(raw.read),
-        favorites = idSet(raw.favorites),
         yields = idNumbers(raw.yields, 1000),
         list = idNumbers(raw.list, 999),
         sources = idTexts(raw.sources),

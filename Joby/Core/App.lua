@@ -141,11 +141,6 @@ function App:showGathering(skill)
     self:render()
 end
 
-function App:toggleFavorite(recipeId)
-    self.character.favorites[recipeId] = not self.character.favorites[recipeId] or nil
-    self:render()
-end
-
 -- Writes down where a plant, vein or pool was looted. Inside dungeons there is no position.
 function App:onLoot(objects)
     local added = false
@@ -298,7 +293,7 @@ function App:onProfessionsChanged()
     self:render()
 end
 
--- For a broken installation of saved data: everything but the favourites, the shopping list and
+-- For a broken installation of saved data: everything but the shopping list and
 -- the gathering spots starts over. The caller then reloads the interface, which reads the addon's files again.
 function App:repair()
     local settings, character = self.settings, self.character
@@ -318,8 +313,7 @@ function App:repair()
     settings.prices, settings.discovered = prices, ns.Config.sanitizeDiscovered()
     settings.spots = spots
     settings.repaired = true
-    for key, value in pairs(ns.Config.sanitizeCharacter({ favorites = character.favorites,
-        list = character.list })) do
+    for key, value in pairs(ns.Config.sanitizeCharacter({ list = character.list })) do
         character[key] = value
     end
 end
