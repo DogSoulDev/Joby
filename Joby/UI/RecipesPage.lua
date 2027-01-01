@@ -79,49 +79,41 @@ function RecipesPage.create(parent, app, catalog)
         local result = calculator:evaluate(selected)
         local verdict = Format.VERDICTS[result.verdict]
         local listed = app.character.list[selected]
-        local entries = {
-            {
-                text = Format.recipeName(catalog, recipe),
-                sub = Format.recipeInfo(catalog, recipe),
-                header = true,
-                share = function(owner)
-                    Browser.shareMenu(owner, catalog, selected)
-                end,
-            },
-            {
-                text = L.LIST_ADD,
-                sub = listed and L.LIST_COUNT:format(listed) or nil,
-                icon = LIST_ICON,
-                highlight = listed ~= nil,
-                onClick = function()
-                    app:addToList(selected, 1)
-                end,
-                button = listed and { text = "-1", onClick = function()
-                    app:addToList(selected, -1)
-                end } or nil,
-            },
-        }
+        local entries = {}
         local function add(entry)
             entries[#entries + 1] = entry
         end
-        if recipe.new then
-            add({ text = L.NEW_RECIPE, sub = L.NEW_RECIPE_HINT,
-                tooltip = { L.NEW_RECIPE, L.NEW_RECIPE_HINT } })
-        end
 
+        -- What is made comes first; an enchantment makes no item and shows the recipe itself.
         local product = recipe.m and catalog:item(recipe.m)
         if product then
             add({ text = L.CREATES, header = true })
-            add({
-                text = Format.quality(product),
-                sub = Format.rarity(product.q),
-                right = (recipe.c or 1) > 1 and ("x" .. recipe.c) or "",
-                icon = ns.Game.itemIcon(recipe.m),
-                item = recipe.m,
-                share = function()
-                    Browser.shareItem(recipe.m, product.n)
-                end,
-            })
+        end
+        add({
+            text = Format.recipeName(catalog, recipe),
+            sub = Format.recipeInfo(catalog, recipe),
+            right = product and (recipe.c or 1) > 1 and ("x" .. recipe.c) or "",
+            icon = product and ns.Game.itemIcon(recipe.m) or LIST_ICON,
+            item = product and recipe.m or nil,
+            share = function(owner)
+                Browser.shareMenu(owner, catalog, selected)
+            end,
+        })
+        add({
+            text = L.LIST_ADD,
+            sub = listed and L.LIST_COUNT:format(listed) or nil,
+            icon = LIST_ICON,
+            highlight = listed ~= nil,
+            onClick = function()
+                app:addToList(selected, 1)
+            end,
+            button = listed and { text = "-1", onClick = function()
+                app:addToList(selected, -1)
+            end } or nil,
+        })
+        if recipe.new then
+            add({ text = L.NEW_RECIPE, sub = L.NEW_RECIPE_HINT,
+                tooltip = { L.NEW_RECIPE, L.NEW_RECIPE_HINT } })
         end
 
         local reagents = Browser.reagentRows(app, catalog, recipe, calculator)
