@@ -128,10 +128,13 @@ function Window.create(app)
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
     frame:SetTitle(L.ADDON_NAME)
-    -- The title centres in what the header buttons leave free.
-    if frame.TitleContainer then
+    -- The title sits right of the portrait and stops before the header buttons.
+    local title = frame.TitleContainer
+    if title then
+        title.TitleText:SetJustifyH("LEFT")
         Widgets.responsive(function(scale)
-            frame.TitleContainer:SetPoint("TOPRIGHT", -100 - 72 * scale, -1)
+            title:SetPoint("TOPLEFT", 64, -1)
+            title:SetPoint("TOPRIGHT", -100 - 72 * scale, -1)
         end)
     end
     frame:SetPortraitToAsset(Widgets.ICON)
