@@ -25,9 +25,9 @@ Creado por **Sentsumoto Inspotify**, hermandad **Haribo Boys**.
    en Profesiones y Mapa, los iconos de arriba cambian de profesión. El botón del caramelo en forma
    de corazón abre **Gracias**.
 4. Si un atajo te ha llevado a otra pestaña, vuelves con **«< Volver a …»**, con **clic derecho**
-   en la ventana o, en el Mapa, con el botón **«Volver»**: regresas a la receta o a la mazmorra que
-   estabas mirando. El clic derecho también cierra las opciones, sale de un punto del mapa o
-   deselecciona una mazmorra.
+   en la ventana o, en el Mapa, con el botón **«Volver»**: regresas a la receta, a la mazmorra o a
+   la guía que estabas mirando. El clic derecho también cierra las opciones, sale de un punto del
+   mapa o deselecciona una mazmorra.
 
 La ventana se mueve arrastrándola y cambia de tamaño desde la esquina inferior derecha. La flecha de
 arriba la reduce a una vista compacta con tus profesiones y su nivel, y el engranaje abre las
@@ -84,9 +84,11 @@ Qué te conviene hacer **ahora** con la profesión elegida, y después el camino
   lo que recuperas al vender y sus materiales.
 - **Dónde recolectar ahora** (minería, herboristería, desuello y pesca): dónde ir para subir, qué se
   paga mejor y lo siguiente que desbloqueas, con las zonas más ricas. Las zonas peligrosas para tu
-  nivel van al final y en rojo. Las zonas salen de bases de datos y guías de la comunidad que mezclan
-  datos de Classic; no están comprobadas en el juego. Lo que depende de reglas de Classic (habilidad
-  para desollar y pescar, subida al recolectar y comisión de subasta) lleva un aviso en gris.
+  nivel van al final y en rojo. Al pulsar una zona se abre en el Mapa, con las demás zonas al lado
+  para cambiar sin salir y **«Volver»** para regresar a la guía. Las zonas salen de bases de datos y
+  guías de la comunidad que mezclan datos de Classic; no están comprobadas en el juego. Lo que
+  depende de reglas de Classic (habilidad para desollar y pescar, subida al recolectar y comisión de
+  subasta) lleva un aviso en gris.
 - **La ruta hasta 300:** por tramos, qué receta fabricar, cuántas veces, sus materiales y el coste
   aproximado. **«Añadir este tramo a la lista»** suma las fabricaciones del rango actual a tu lista de
   la compra (pulsarlo dos veces no las duplica).

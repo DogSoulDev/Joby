@@ -127,12 +127,9 @@ function GuidePage.create(parent, app, catalog)
 
     local function pickDetail(add, pick, profession)
         local skill = profession.skillLine
-        local function show()
-            if pick.item then
-                app:showOnMap({ item = pick.item })
-            else
-                app:showGathering(skill)
-            end
+        local function show(map)
+            app:showOnMap({ zones = pick.zones, map = map, title = pickName(pick), skill = skill,
+                item = pick.item, node = pick.node, from = pick.from, to = pick.to })
         end
         add({
             text = pickName(pick),
@@ -158,23 +155,19 @@ function GuidePage.create(parent, app, catalog)
         end
         if pick.from and pick.item then
             add({ text = L.GUIDE_GIVES:format(itemName(pick.item)), icon = ns.Game.itemIcon(pick.item),
-                item = pick.item, onClick = show })
+                item = pick.item, onClick = function()
+                    app:showOnMap({ item = pick.item })
+                end })
         end
         unconfirmed(add, pick.from and L.GUIDE_NOTE_SKIN or pick.node and L.GUIDE_NOTE_NODE
             or L.GUIDE_NOTE_FISH)
         add({ text = L.GUIDE_WHERE, header = true })
         for _, zone in ipairs(pick.zones) do
-            local level = zone.level and L.GUIDE_ZONE_LEVEL:format(zone.level)
-            if not zone.safe then
-                level = Format.color("ffff4040", L.GUIDE_ZONE_DANGER:format(zone.level))
+            local line = Browser.zoneLine(catalog, zone)
+            line.onClick = function()
+                show(zone.map)
             end
-            add({
-                text = catalog:mapName(zone.map) or "?",
-                sub = level,
-                right = zone.count and L.GUIDE_SPOTS:format(zone.count) or nil,
-                icon = Format.SOURCE_ICONS.node,
-                onClick = show,
-            })
+            add(line)
         end
     end
 

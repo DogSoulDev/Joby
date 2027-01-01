@@ -764,6 +764,21 @@ for id in pairs(JobyCharDB.list) do
     JobyCharDB.list[id] = nil
 end
 
+-- A zone of the gathering guide opens on the map, with the other zones and the way back beside it.
+openView(L.VIEW_GUIDE)
+find(function(frame) return frame.profession and frame.profession.skillLine == 186 end, "mining"):Fire("OnClick")
+local ore = find(function(frame)
+    return frame.entry and frame.entry.right == L.GUIDE_SPOTS:format(tonumber((frame.entry.right or ""):match("%d+")) or -1)
+end, "guide zone")
+local zoneName = ore.entry.text
+ore:Fire("OnClick")
+assert(JobyDB.tab == "map", "a guide zone opens the map")
+assert(row(zoneName).entry.selected, "on the zone that was tapped")
+row(L.GUIDE_WHERE)
+press(L.BACK)
+assert(JobyDB.tab == "professions" and row(zoneName), "back to the guide")
+find(function(frame) return frame.profession and frame.profession.skillLine == 197 end, "tailoring"):Fire("OnClick")
+
 -- Camping: the objects of the character's professions, with the effect and what they take.
 openTab(5)
 row(L.SKILL_197)

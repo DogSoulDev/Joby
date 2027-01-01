@@ -111,6 +111,22 @@ function Browser.sourceLine(app, catalog, source)
     return line
 end
 
+-- A gathering zone of the guide as a list line.
+function Browser.zoneLine(catalog, zone)
+    local L, Format = ns.L, ns.Format
+    local level = zone.level and L.GUIDE_ZONE_LEVEL:format(zone.level)
+    if not zone.safe then
+        level = Format.color("ffff4040", L.GUIDE_ZONE_DANGER:format(zone.level))
+    end
+    return {
+        text = catalog:mapName(zone.map) or "?",
+        sub = level,
+        right = zone.count and L.GUIDE_SPOTS:format(zone.count) or nil,
+        icon = Format.SOURCE_ICONS.node,
+        tooltip = { catalog:mapName(zone.map) or "?", L.CLICK_FOR_MAP },
+    }
+end
+
 -- The first place an item can be obtained, in one line.
 local function whereToGet(catalog, itemId)
     local sources = catalog:itemSources(itemId)

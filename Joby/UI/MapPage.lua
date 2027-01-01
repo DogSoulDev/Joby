@@ -108,11 +108,12 @@ function MapPage.create(parent, app, catalog)
     end)
     modes:SetPoint("TOPLEFT", 2, 0)
 
-    -- Whether the target was asked for by another tab, so that is where "back" leads.
-    local fromElsewhere = false
+    -- Whether another tab brought the player here, so "back" can still lead there after browsing;
+    -- `direct` while what it asked for is still on screen.
+    local arrived, direct = false, false
     local back = Widgets.button(panel, L.BACK, 80, function()
-        if fromElsewhere and app:previousTab() then
-            fromElsewhere, target = false, nil
+        if arrived and (direct or not target) and app:previousTab() then
+            arrived, direct, target = false, false, nil
             app:goBack()
             return
         end
@@ -197,7 +198,20 @@ function MapPage.create(parent, app, catalog)
 
     local function sourcesOf()
         local sources
-        if target.item then
+        if target.zones then
+            -- Only what that stretch of skill gathers, not every way to get the item.
+            if target.node then
+                sources = { { kind = "node", key = "o" .. target.node } }
+            else
+                sources = {}
+                for _, source in ipairs(target.item and catalog:itemSources(target.item) or {}) do
+                    if source.kind == "fishing" or source.kind == "skin" and source.level
+                        and source.level >= (target.from or 0) and source.level <= (target.to or 0) then
+                        sources[#sources + 1] = source
+                    end
+                end
+            end
+        elseif target.item then
             sources = catalog:itemSources(target.item)
         elseif target.recipe then
             sources = catalog:recipeSources(target.recipe)
@@ -217,7 +231,7 @@ function MapPage.create(parent, app, catalog)
     end
 
     local function open(new)
-        fromElsewhere = false
+        direct = false
         if new.overview then
             target, focus, byMap, order = nil, nil, {}, {}
             -- Coming from the home page always shows the materials, whatever was open last.
@@ -235,6 +249,10 @@ function MapPage.create(parent, app, catalog)
         end
         local lines = sourcesOf()
         byMap, order = pinsFor(catalog, lines)
+        if target.zones then
+            shownMap = target.map
+            return
+        end
         local here = ns.Game.playerMap()
         shownMap = byMap[here] and here or order[1] or shownMap
         if target.key then
@@ -324,7 +342,7 @@ function MapPage.create(parent, app, catalog)
         if app.mapTarget and app.mapTarget ~= lastRequest then
             lastRequest = app.mapTarget
             open(app.mapTarget)
-            fromElsewhere = not app.mapTarget.overview
+            arrived, direct = true, true
         end
         shownMap = shownMap or ns.Game.playerMap()
 
@@ -344,6 +362,18 @@ function MapPage.create(parent, app, catalog)
                         render()
                     end,
                 }
+            end
+        elseif target and target.zones then
+            entries[1] = { text = target.title, header = true }
+            entries[2] = { text = L.GUIDE_WHERE, header = true }
+            for _, place in ipairs(target.zones) do
+                local line = ns.Browser.zoneLine(catalog, place)
+                line.selected = place.map == shownMap
+                line.onClick = function()
+                    shownMap = place.map
+                    render()
+                end
+                entries[#entries + 1] = line
             end
         elseif target then
             local title = target.item and Format.quality(catalog:item(target.item))
@@ -406,7 +436,7 @@ function MapPage.create(parent, app, catalog)
                 own = spotPins(found, profession, app.settings.hideGrey)
             end
         end
-        back:SetShown(target ~= nil)
+        back:SetShown(target ~= nil or arrived and app:previousTab() ~= nil)
         -- Scroll back to the top only when the list shows something else.
         local showing = target or mode
         list:set(entries, empty, showing == lastList)
