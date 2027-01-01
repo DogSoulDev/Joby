@@ -726,6 +726,12 @@ assert(ask("busco herrero") == nil and ask("busco sastre", {}) == nil)
 assert(ask("busco sanador para mazmorra") == nil)
 assert(ask("compro mineral de cobre", { 186 }).itemId == 700)
 assert(ask("compro mineral de cobre") == nil, "materials only matter to who gathers them")
+assert(ask("ocupo encantador").skill == 333 and ask("me hacen falta bolsas").skill == 197)
+assert(ask("can you enchant my boots").skill == 333)
+assert(ask("paying for potions", { 171 }).skill == 171)
+assert(ask("quiero lingotes de hierro", { 186 }).skill == 186)
+assert(ask("os hago bolsas, alguien?") == nil and ask("anyone need enchants? tips appreciated") == nil)
+assert(ask("alguien que venda hierbas?", { 129 }) == nil, "«venda» is not a bandage")
 
 local bags = {}
 local function count(id)

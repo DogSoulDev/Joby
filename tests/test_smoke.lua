@@ -660,6 +660,7 @@ openTab(6)
 row(L.JOBS_NOTICE_TITLE)
 press(L.ACCEPT)
 assert(JobyDB.jobsNotice, "the notice is shown once")
+row(L.JOBS_LISTENING_TITLE)
 local function say(event, message, sender, guid)
     loader:Fire("OnEvent", event, message, sender, "", "", "", "", 2, 2, "", 0, 1, guid)
     runTimers()
@@ -674,6 +675,27 @@ assert(not row("Leo Mar").entry.highlight)
 row("Leo Mar"):Fire("OnClick")
 assert(row(L.JOBS_PROFESSION))
 row("Ana Sol"):Fire("OnClick")
+-- A profession chip leaves only its requests; pressing it again brings them all back.
+local function chip(skill)
+    for _, frame in ipairs(frames) do
+        if visible(frame) and frame.skill == skill and frame.count then
+            return frame
+        end
+    end
+    error("no chip " .. skill)
+end
+local function listed(name)
+    for _, frame in ipairs(frames) do
+        if visible(frame) and frame.entry and frame.entry.text == name then
+            return true
+        end
+    end
+    return false
+end
+chip(186):Fire("OnClick")
+assert(not listed("Leo Mar"))
+chip(186):Fire("OnClick")
+assert(listed("Leo Mar"))
 press(L.JOBS_REPLY)
 assert(whispers[#whispers].name == "Ana Sol" and #whispers == 1)
 press(L.JOBS_DISMISS)

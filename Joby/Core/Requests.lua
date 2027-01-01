@@ -19,9 +19,19 @@ local ACCENTS = {
 
 -- Words a buyer uses. A line without any of them (or a question mark) is not a request.
 local SEEKING = {
-    "lf", "wtb", "busco", "buscando", "buscamos", "busca", "necesito", "necesitamos", "need",
-    "needed", "looking for", "alguien", "algun", "alguno", "alguna", "quien", "anyone", "any",
-    "someone", "can someone", "compro", "me hace", "me haceis", "me puede", "me podria", "seeking",
+    -- Spanish
+    "busco", "buscando", "buscamos", "busca", "necesito", "necesitamos", "necesitaria",
+    "se necesita", "se busca", "ocupo", "ocupamos", "quiero", "queria", "quisiera", "queremos",
+    "me gustaria", "me falta", "me faltan", "hace falta", "hacen falta", "alguien", "algun",
+    "alguno", "alguna", "quien", "compro", "compramos", "comprando", "se compra", "me hace",
+    "me haces", "me hacen", "me haceis", "me puede", "me pueden", "me puedes", "me podria",
+    "me podrian", "donde consigo", "pago", "pagamos", "pagando", "doy propina", "con propina",
+    "urge", "urgente", "hazme", "encantame",
+    -- English
+    "lf", "wtb", "need", "needs", "needed", "needing", "in need", "looking for", "looking to buy",
+    "seeking", "anyone", "any", "someone", "somebody", "who can", "can someone", "can anyone",
+    "can somebody", "can you", "can u", "could someone", "could anyone", "want", "wanted",
+    "buying", "paying", "will pay", "will tip",
 }
 
 -- Other sellers, people looking for work and guild recruitment.
@@ -30,23 +40,42 @@ local OFFERING = {
     "se vende", "looking for work", "lf work", "busco trabajo", "busco curro", "busco clientes",
     "tus mats", "tus materiales", "your mats", "your materials", "hago", "my services",
     "mis servicios", "free enchants", "recluta", "reclutando", "reclutamos", "recruiting",
-    "busco hermandad", "looking for guild", "lf guild", "busca miembros",
+    "busco hermandad", "looking for guild", "lf guild", "busca miembros", "selling", "offering",
+    "ofrezo", "con tus mats", "con vuestros mats", "vuestros mats", "vuestros materiales",
+    "your own mats", "i can craft", "i can make", "i can enchant", "i craft", "puedo hacer",
+    "puedo encantar", "os hago", "te hago", "se hacen", "acepto propina", "acepto propinas",
+    "propinas bienvenidas", "tips appreciated", "tips welcome",
 }
 
+-- The trade itself, and what people ask it for. Left out on purpose, as they usually mean
+-- something else: "comida" and "food" (mage food), "venda" (selling), "forja" (the anvil).
 local KEYWORDS = {
-    [129] = { "primeros auxilios", "first aid" },
-    [164] = { "herrero", "herrera", "herreria", "blacksmith", "blacksmithing", "bs" },
-    [165] = { "peletero", "peletera", "peleteria", "leatherworker", "leatherworking", "lw" },
-    [171] = { "alquimista", "alquimia", "alqui", "alchemist", "alchemy", "alch" },
-    [182] = { "herborista", "herboristeria", "botanico", "botanica", "herbalist", "herbalism" },
-    [185] = { "cocinero", "cocinera", "cocina", "cook", "cooking" },
-    [186] = { "minero", "minera", "mineria", "miner", "mining" },
-    [197] = { "sastre", "sastra", "sastreria", "costura", "costurera", "modista", "tailor", "tailoring" },
-    [202] = { "ingeniero", "ingeniera", "ingenieria", "engineer", "engineering" },
-    [333] = { "encantador", "encantadora", "encantamiento", "encantamientos", "encantar", "encante",
-        "enchant", "enchanter", "enchanting", "ench" },
-    [356] = { "pescador", "pescadora", "fisher", "fishing" },
-    [393] = { "desollador", "desolladora", "skinner", "skinning" },
+    [129] = { "primeros auxilios", "first aid", "vendas", "vendajes", "bandage", "bandages" },
+    [164] = { "herrero", "herrera", "herreros", "herreria", "forjar", "forje", "piedra de afilar",
+        "piedras de afilar", "blacksmith", "blacksmiths", "blacksmithing", "bs", "sharpening stone",
+        "sharpening stones" },
+    [165] = { "peletero", "peletera", "peleteros", "peleteria", "kit de armadura",
+        "kits de armadura", "leatherworker", "leatherworkers", "leatherworking", "lw", "armor kit",
+        "armor kits" },
+    [171] = { "alquimista", "alquimistas", "alquimia", "alqui", "pocion", "pociones", "elixir",
+        "elixires", "transmutar", "transmutacion", "alchemist", "alchemists", "alchemy", "alch",
+        "potion", "potions", "elixirs", "flask", "flasks", "transmute" },
+    [182] = { "herborista", "herboristas", "herboristeria", "botanico", "botanica", "hierbas",
+        "herbalist", "herbalists", "herbalism", "herbs" },
+    [185] = { "cocinero", "cocinera", "cocineros", "cocina", "cocinar", "cocine", "cook",
+        "cooking", "buff food" },
+    [186] = { "minero", "minera", "mineros", "mineria", "mineral", "minerales", "menas", "lingote",
+        "lingotes", "miner", "miners", "mining", "ore", "ores" },
+    [197] = { "sastre", "sastra", "sastres", "sastreria", "costura", "costurera", "modista",
+        "bolsa", "bolsas", "tailor", "tailors", "tailoring", "bag", "bags" },
+    [202] = { "ingeniero", "ingeniera", "ingenieros", "ingenieria", "bombas", "dinamita",
+        "engineer", "engineers", "engineering", "bombs", "dynamite", "scope" },
+    [333] = { "encantador", "encantadora", "encantadores", "encantamiento", "encantamientos",
+        "encantar", "encante", "encantes", "encantame", "encantarme", "desencantar", "enchant",
+        "enchants", "enchantment", "enchanter", "enchanters", "enchanting", "disenchant", "ench" },
+    [356] = { "pescador", "pescadora", "pescadores", "pescado", "fisher", "fisherman", "fishing" },
+    [393] = { "desollador", "desolladora", "desolladores", "desuello", "cuero", "cueros", "pieles",
+        "skinner", "skinners", "skinning", "leather", "hides" },
 }
 
 local function fold(text)

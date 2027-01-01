@@ -8,6 +8,10 @@ ns.JobsPage = JobsPage
 
 local REFRESH = 15
 local BUTTON = 80
+-- Width over height of the scene stored in Art\Tavern.tga.
+local SCENE_ASPECT = 1536 / 1024
+local CHIP_WIDTH, CHIP_HEIGHT, CHIP_ICON, GAP = 130, 36, 24, 6
+local CARD_WIDTH = 520
 
 local STATUS = {
     ready = { color = "ff20ff20", green = true },
@@ -17,27 +21,70 @@ local STATUS = {
     profession = { color = "ffffd100" },
 }
 
+-- A list over the scene: see-through, with a gold line on top instead of the game's inset.
+local function panel(page)
+    local list = ns.List.new(page)
+    list.inset:Hide()
+    list.frame:SetFrameLevel(page:GetFrameLevel() + 1)
+    local back = list.frame:CreateTexture(nil, "BACKGROUND")
+    back:SetAllPoints()
+    back:SetColorTexture(0, 0, 0, 0.78)
+    local line = list.frame:CreateTexture(nil, "BORDER")
+    line:SetPoint("TOPLEFT")
+    line:SetPoint("TOPRIGHT")
+    line:SetHeight(1)
+    line:SetColorTexture(1, 0.82, 0, 0.7)
+    return list
+end
+
+local function createChip(page, onClick)
+    local chip = CreateFrame("Button", nil, page)
+    chip:SetFrameLevel(page:GetFrameLevel() + 2)
+    chip.back = chip:CreateTexture(nil, "BACKGROUND")
+    chip.back:SetAllPoints()
+    chip:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    chip.icon = chip:CreateTexture(nil, "ARTWORK")
+    chip.icon:SetPoint("LEFT", 6, 0)
+    chip.name = Widgets.text(chip, "GameFontNormalSmall")
+    chip.count = Widgets.text(chip, "GameFontHighlightSmall")
+    for _, label in ipairs({ chip.name, chip.count }) do
+        label:SetJustifyH("LEFT")
+        label:SetWordWrap(true)
+    end
+    chip:SetScript("OnClick", function(self)
+        ns.Game.playSound("IG_CHARACTER_INFO_TAB")
+        onClick(self.skill)
+    end)
+    Widgets.tooltip(chip, function()
+        return L["SKILL_" .. chip.skill]
+    end, L.JOBS_FILTER)
+    return chip
+end
+
 function JobsPage.create(parent, app, catalog)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
+
+    local scene = page:CreateTexture(nil, "BACKGROUND")
+    scene:SetPoint("TOPLEFT", 3, -3)
+    scene:SetPoint("BOTTOMRIGHT", -3, 3)
+    scene:SetTexture(Widgets.TAVERN)
+
+    local header = page:CreateTexture(nil, "BORDER")
+    header:SetPoint("TOPLEFT", 3, -3)
+    header:SetPoint("TOPRIGHT", -3, -3)
+    header:SetColorTexture(0, 0, 0, 0.72)
 
     local help = Widgets.text(page, "GameFontHighlightSmall")
     help:SetJustifyH("LEFT")
     help:SetWordWrap(true)
 
-    local list = ns.List.new(page)
-    list.frame:SetPoint("BOTTOMRIGHT", page, "BOTTOM", -4, 6)
-    local detail = ns.List.new(page)
-    detail.frame:SetPoint("BOTTOMRIGHT", -6, 6)
+    local list, detail = panel(page), panel(page)
+    -- The notice and the waiting state: a card low enough to leave the scene in sight.
+    local card = panel(page)
 
-    Widgets.responsive(function(scale)
-        help:SetPoint("TOPLEFT", 10, -8 * scale)
-        help:SetPoint("TOPRIGHT", -10, -8 * scale)
-        list.frame:SetPoint("TOPLEFT", 6, -42 * scale)
-        detail.frame:SetPoint("TOPLEFT", page, "TOP", 4, -42 * scale)
-    end)
-
-    local selected, shownDetail, render
+    local chips = {}
+    local selected, shownDetail, filter, render
 
     local function status(request)
         local key = ns.Requests.status(request, catalog, app.character.known, ns.Game.itemCount)
@@ -148,26 +195,160 @@ function JobsPage.create(parent, app, catalog)
         }
     end
 
-    function render()
-        help:SetText(L.JOBS_HELP)
-        local accepted = app.settings.jobsNotice
-        list.frame:SetShown(accepted)
-        list.inset:SetShown(accepted)
-        detail.frame:ClearAllPoints()
-        detail.frame:SetPoint("BOTTOMRIGHT", -6, 6)
-        detail.frame:SetPoint("TOPLEFT", page, accepted and "TOP" or "TOPLEFT", accepted and 4 or 6,
-            -42 * Widgets.textScale())
-        if not accepted then
-            detail:set(notice(), nil, false)
-            shownDetail = nil
-            return
+    -- A page not yet laid out reports no size, and gets the default one.
+    local function pageSize()
+        local width, height = page:GetWidth(), page:GetHeight()
+        if not (width and height and width > 0 and height > 0) then
+            width, height = 760, 460
+        end
+        return width, height
+    end
+
+    -- One chip for each profession, in as many rows as the width asks for. Returns their height.
+    local function setChips(counts, width)
+        local scale = Widgets.textScale()
+        local professions = app.settings.jobsNotice and app.professions or {}
+        local room = width - 2 * GAP
+        local perRow = math.max(1, math.min(#professions,
+            math.floor((room + GAP) / (CHIP_WIDTH * scale + GAP))))
+        local chipWidth = (room - (perRow - 1) * GAP) / perRow
+        local textWidth = chipWidth - CHIP_ICON * scale - 18
+
+        local height = CHIP_HEIGHT * scale
+        for index, profession in ipairs(professions) do
+            local chip = chips[index]
+            if not chip then
+                chip = createChip(page, function(skill)
+                    filter = filter ~= skill and skill or nil
+                    render()
+                end)
+                chips[index] = chip
+            end
+            local count = counts[profession.skillLine]
+            chip.skill = profession.skillLine
+            chip.icon:SetSize(CHIP_ICON * scale, CHIP_ICON * scale)
+            chip.icon:SetTexture(profession.icon)
+            chip.name:SetWidth(textWidth)
+            chip.name:SetText(L["SKILL_" .. chip.skill])
+            chip.count:SetWidth(textWidth)
+            if not count then
+                chip.count:SetText(Format.color("ff9d9d9d", L.JOBS_LISTENING))
+            elseif count.green > 0 then
+                chip.count:SetText(Format.color("ff20ff20", L.JOBS_COUNT_GREEN:format(count.all, count.green)))
+            else
+                chip.count:SetText(L.JOBS_COUNT:format(count.all))
+            end
+            if filter == chip.skill then
+                chip.back:SetColorTexture(0.35, 0.27, 0.02, 0.95)
+            else
+                chip.back:SetColorTexture(0.04, 0.07, 0.18, 0.9)
+            end
+            height = math.max(height, (chip.name:GetStringHeight() or 0)
+                + (chip.count:GetStringHeight() or 0) + 8)
         end
 
-        local rows, bySender = {}, {}
-        for _, request in ipairs(app.requests:list(ns.Game.now())) do
+        for index, chip in ipairs(chips) do
+            chip:SetShown(index <= #professions)
+            if index <= #professions then
+                local column = (index - 1) % perRow
+                local row = math.floor((index - 1) / perRow)
+                chip:SetSize(chipWidth, height)
+                chip:ClearAllPoints()
+                chip:SetPoint("TOPLEFT", GAP + column * (chipWidth + GAP), -GAP - row * (height + GAP))
+                chip.name:ClearAllPoints()
+                chip.name:SetPoint("BOTTOMLEFT", chip, "LEFT", CHIP_ICON * scale + 12, 0)
+                chip.count:ClearAllPoints()
+                chip.count:SetPoint("TOPLEFT", chip, "LEFT", CHIP_ICON * scale + 12, -1)
+            end
+        end
+        return #professions > 0 and math.ceil(#professions / perRow) * (height + GAP) or 0
+    end
+
+    -- Places everything under the header and returns how far down it ends.
+    local function layout(counts)
+        local width, height = pageSize()
+        scene:SetTexCoord(ns.Layout.fill(width - 6, height - 6, SCENE_ASPECT))
+        local chipsHeight = setChips(counts, width)
+        help:SetText(L.JOBS_HELP)
+        help:SetWidth(width - 24)
+        help:ClearAllPoints()
+        help:SetPoint("TOPLEFT", 12, -chipsHeight - GAP)
+        local top = chipsHeight + GAP + math.max(14 * Widgets.textScale(), help:GetStringHeight() or 0) + GAP
+        header:SetHeight(top - 3)
+        top = top + GAP
+
+        list.frame:ClearAllPoints()
+        list.frame:SetPoint("TOPLEFT", GAP, -top)
+        list.frame:SetPoint("BOTTOMRIGHT", page, "BOTTOM", -GAP / 2, GAP)
+        detail.frame:ClearAllPoints()
+        detail.frame:SetPoint("TOPLEFT", page, "TOP", GAP / 2, -top)
+        detail.frame:SetPoint("BOTTOMRIGHT", -GAP, GAP)
+        return top
+    end
+
+    local function setCard(entries, top)
+        local width, height = pageSize()
+        card.frame:ClearAllPoints()
+        card.frame:SetPoint("BOTTOM", 0, 2 * GAP)
+        card.frame:SetWidth(math.min(CARD_WIDTH * Widgets.textScale(), width - 4 * GAP))
+        local wanted = 0
+        for _, entry in ipairs(entries) do
+            wanted = wanted + card:rowHeight(entry)
+        end
+        card.frame:SetHeight(math.min(wanted, height - top - 3 * GAP))
+        card:set(entries, "", false)
+    end
+
+    local function waiting()
+        if #app.professions == 0 then
+            return { { text = L.PROFESSIONS_EMPTY } }
+        end
+        local entries = {
+            { text = L.JOBS_LISTENING_TITLE, sub = L.JOBS_EMPTY, icon = Browser.LIST_ICON, title = true },
+        }
+        for _, profession in ipairs(app.professions) do
+            local skill = profession.skillLine
+            local gathers = ns.Professions.GATHER_KIND[skill] or skill == ns.Professions.SKINNING
+            entries[#entries + 1] = {
+                text = L["SKILL_" .. skill],
+                sub = gathers and L.JOBS_WATCH_GATHER or L.JOBS_WATCH_CRAFT,
+                icon = profession.icon,
+            }
+        end
+        return entries
+    end
+
+    function render()
+        local accepted = app.settings.jobsNotice
+        local requests = accepted and app.requests:list(ns.Game.now()) or {}
+
+        local rows, bySender, counts = {}, {}, {}
+        local known = false
+        for _, profession in ipairs(app.professions) do
+            known = known or profession.skillLine == filter
+        end
+        filter = known and filter or nil
+        for _, request in ipairs(requests) do
             local _, label, green = status(request)
-            bySender[request.sender] = request
-            rows[#rows + 1] = { request = request, label = label, green = green, order = #rows }
+            local count = counts[request.skill] or { all = 0, green = 0 }
+            counts[request.skill] = count
+            count.all = count.all + 1
+            count.green = count.green + (green and 1 or 0)
+            if not filter or request.skill == filter then
+                bySender[request.sender] = request
+                rows[#rows + 1] = { request = request, label = label, green = green, order = #rows }
+            end
+        end
+
+        local top = layout(counts)
+        local busy = #requests > 0
+        list.frame:SetShown(busy)
+        detail.frame:SetShown(busy)
+        card.frame:SetShown(not busy)
+        if not busy then
+            setCard(accepted and waiting() or notice(), top)
+            shownDetail = nil
+            return
         end
         -- What can be done goes first; otherwise the newest.
         table.sort(rows, function(a, b)
@@ -197,7 +378,7 @@ function JobsPage.create(parent, app, catalog)
                 end,
             }
         end
-        local empty = #app.professions == 0 and L.PROFESSIONS_EMPTY or L.JOBS_EMPTY
+        local empty = filter and L.JOBS_NOTHING_FOR:format(L["SKILL_" .. filter]) or L.JOBS_EMPTY
         list:set(entries, empty, true)
         detail:set(detailEntries(bySender[selected]), "", selected == shownDetail)
         shownDetail = selected
@@ -211,6 +392,13 @@ function JobsPage.create(parent, app, catalog)
             waited = 0
             render()
         end
+    end)
+
+    page:SetScript("OnSizeChanged", function()
+        render()
+    end)
+    Widgets.responsive(function()
+        render()
     end)
 
     page.update = render

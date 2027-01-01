@@ -8,6 +8,7 @@ Widgets.ICON = "Interface\\AddOns\\Joby\\Art\\Icon.tga"
 Widgets.COVER = "Interface\\AddOns\\Joby\\Art\\Cover.tga"
 Widgets.STANDARD = "Interface\\AddOns\\Joby\\Art\\Standard.tga"
 Widgets.STORMWIND = "Interface\\AddOns\\Joby\\Art\\Stormwind.tga"
+Widgets.TAVERN = "Interface\\AddOns\\Joby\\Art\\Tavern.tga"
 
 function Widgets.tooltip(owner, title, ...)
     local lines = { ... }

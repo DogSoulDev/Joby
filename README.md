@@ -195,8 +195,10 @@ hermandades.
 
 - En **verde**, lo que sabes hacer (indica si llevas los materiales). También detecta quien compra
   lo que recolectas.
-- Reconoce enlaces de objetos y encantamientos, nombres completos de recetas y palabras como
-  «encantador» o «sastre».
+- Reconoce enlaces de objetos y encantamientos, nombres completos de recetas y, en castellano e
+  inglés, las formas habituales de pedir («busco», «ocupo», «me hacen falta», «can anyone», «wtb»…)
+  un oficio o sus productos («encantar», «bolsas», «pociones», «lingotes», «cuero»…).
+- Arriba, una ficha por cada profesión tuya con sus peticiones; al pulsarla se filtra la lista.
 - **Responder** prepara un susurro que tú revisas y envías. **Descartar** oculta a ese jugador
   10 minutos.
 - No publica anuncios ni contesta solo, y no guarda ni comparte mensajes: las peticiones caducan a
