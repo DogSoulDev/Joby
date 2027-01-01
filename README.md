@@ -4,30 +4,75 @@
   <img src="assets/cover.png" alt="Joby, addon de profesiones para World of Warcraft: Forever" width="420">
 </p>
 
-**Joby es un asistente de profesiones para World of Warcraft: Forever**, pensado para la Alianza.
-Responde a las preguntas de siempre sin salir del juego: ¿dónde consigo este material?, ¿quién me
-enseña esta receta?, ¿qué jefe suelta algo para mi profesión?, ¿me sale rentable fabricarlo?
+**Joby es un addon para tus profesiones en World of Warcraft: Forever.** Te dice, sin salir del
+juego, qué te falta por aprender, dónde conseguirlo, cuánto cuesta fabricarlo y quién está pidiendo
+en el chat algo que tú sabes hacer.
 
-Está en español y en inglés americano, se maneja solo con el ratón (sin comandos de chat) y no
-necesita ningún otro addon ni librería.
+No tienes que configurar nada ni escribir comandos: todo se hace con el ratón. Está en **español** y
+en **inglés**, es gratuito, no necesita otros addons y está pensado para la **Alianza**.
 
 *Professions assistant for WoW: Forever (client 1.60.1, interface 16001). Spanish and American
 English.*
 
+## Úsalo en 3 pasos
+
+1. Descarga el ZIP de la [última versión](https://github.com/DogSoulDev/Joby/releases/latest) y
+   descomprímelo en `World of Warcraft\_forever_\Interface\AddOns\`.
+2. Entra con tu personaje y pulsa el botón redondo de Joby en el minimapa.
+3. Elige una pestaña de abajo. Joby detecta solo tus profesiones y tu nivel.
+
+## Así es Joby
+
+### Inicio: tus profesiones de un vistazo
+
+Tu nivel en cada una y lo que te toca hacer ahora, con atajos a rangos, recetas y mapa.
+
+![Pestaña Inicio](assets/screenshots/inicio.png)
+
+### Profesiones: qué fabricar y qué cuesta
+
+Tus recetas, los materiales que necesitas, dónde conseguirlos y si te sale rentable.
+
+![Pestaña Profesiones, vista Recetas](assets/screenshots/recetas.png)
+
+### Mapa: dónde está cada cosa
+
+Materiales, instructores y misiones de tus profesiones sobre el mapa del juego.
+
+![Pestaña Mapa](assets/screenshots/mapa.png)
+
+### Mazmorras: qué hay para ti
+
+Cada mazmorra indica cuántas cosas te sirven y qué jefe las suelta.
+
+![Pestaña Mazmorras](assets/screenshots/mazmorras.png)
+
+![Botín de una mazmorra](assets/screenshots/botin.png)
+
+### Acampada: objetos para tu campamento
+
+Lo que pueden fabricar tus profesiones, para qué sirve y cómo conseguirlo.
+
+![Pestaña Acampada](assets/screenshots/acampada.png)
+
+### Trabajo: encuentra clientes
+
+Joby mira el chat que ya ves y te apunta quién busca algo que ofrecen tus profesiones. Tú decides si
+le respondes.
+
+![Pestaña Trabajo](assets/screenshots/trabajo.png)
+
 Creado por **Sentsumoto Inspotify**, hermandad **Haribo Boys**.
 
-## Cómo se usa
+## Controles y opciones
 
-1. [Instálalo](#install) y entra con tu personaje.
-2. Pulsa el botón redondo de Joby en el minimapa (clic: abrir o cerrar; clic derecho: menú;
-   arrastrar: moverlo).
-3. Joby se abre siempre en Inicio. Las pestañas están **abajo**, como las de la ficha de personaje;
-   en Profesiones y Mapa, los iconos de arriba cambian de profesión. El botón del caramelo en forma
-   de corazón abre **Gracias**.
-4. Si un atajo te ha llevado a otra pestaña, vuelves con **«< Volver a …»**, con **clic derecho**
-   en la ventana o, en el Mapa, con el botón **«Volver»**: regresas a la receta, a la mazmorra o a
-   la guía que estabas mirando. El clic derecho también cierra las opciones, sale de un punto del
-   mapa o deselecciona una mazmorra.
+El botón de Joby en el minimapa abre o cierra con un clic, muestra un menú con el clic derecho y se
+mueve arrastrándolo. El botón del caramelo en forma de corazón abre **Gracias**.
+
+Si un atajo te ha llevado a otra pestaña, vuelves con **«< Volver a …»**, con **clic derecho** en la
+ventana o, en el Mapa, con el botón **«Volver»**: regresas a la receta, a la mazmorra o a la guía que
+estabas mirando. El clic derecho también cierra las opciones, sale de un punto del mapa o
+deselecciona una mazmorra.
 
 La ventana se mueve arrastrándola y cambia de tamaño desde la esquina inferior derecha. La flecha de
 arriba la reduce a una vista compacta con tus profesiones y su nivel, y el engranaje abre las
@@ -125,8 +170,6 @@ Solo lo necesario para aprender y subir cada profesión. Cada rango sube el máx
 - Muestra los instructores de la Alianza, el libro o la misión, según el rango.
 - Al pulsar un instructor, el mapa enseña dónde está.
 
-![Vista Rangos](assets/screenshots/aprender.png)
-
 ### Mapa
 
 Materiales, instructores y misiones de cada una de tus profesiones, dibujados sobre los mapas del
@@ -158,8 +201,6 @@ propio juego junto a tu posición.
   todavía cerradas (Núcleo de Magma, Guarida Alanegra, Zul'Gurub, Ahn'Qiraj o Naxxramas), las recetas
   que lo necesitan, ni restos de pruebas de los desarrolladores.
 
-![Pestaña Mapa](assets/screenshots/mapa.png)
-
 ### Mazmorras y Bandas
 
 Cada mazmorra y banda con su imagen, nivel y zona, sus jefes y **solo lo que sirve a tus
@@ -179,8 +220,6 @@ profesiones** (si todavía no tienes ninguna, se muestra todo).
 - Al pulsar un objeto, el mapa muestra la entrada de la mazmorra con sus coordenadas.
 - También lo demás que hay dentro (otros enemigos, desuello, recolección, instructores y
   recompensas de misión) y la entrada en el mapa. El juego no incluye mapas interiores.
-
-![Pestaña Mazmorras y Bandas](assets/screenshots/mazmorras.png)
 
 ### Acampada
 
