@@ -115,7 +115,7 @@ function DungeonPage.create(parent, app, catalog)
         selected = nil
         refresh()
     end)
-    back:SetPoint("TOPLEFT", 6, -7)
+    back:SetPoint("TOPRIGHT", -6, -7)
 
     local function step(direction)
         local order = catalog:dungeons()
@@ -125,26 +125,26 @@ function DungeonPage.create(parent, app, catalog)
             end
         end
     end
-    local previous = Widgets.button(detailBox, "<", 28, function()
-        step(-1)
+    local toggle = Widgets.button(detailBox, L.MAP_BUTTON, 80, function()
+        mapView = not mapView
+        refresh()
     end)
-    previous:SetPoint("LEFT", back, "RIGHT", 4, 0)
+    toggle:SetPoint("RIGHT", back, "LEFT", -8, 0)
+
     local following = Widgets.button(detailBox, ">", 28, function()
         step(1)
     end)
-    following:SetPoint("LEFT", previous, "RIGHT", 2, 0)
+    following:SetPoint("RIGHT", toggle, "LEFT", -12, 0)
+    local previous = Widgets.button(detailBox, "<", 28, function()
+        step(-1)
+    end)
+    previous:SetPoint("RIGHT", following, "LEFT", -2, 0)
 
     local filter = Controls.choice(detailBox, 170, {
         { key = "mine", text = L.FILTER_MINE },
         { key = "recipes", text = L.FILTER_RECIPES },
     }, refresh)
-    filter:SetPoint("LEFT", following, "RIGHT", 10, 0)
-
-    local toggle = Widgets.button(detailBox, L.MAP_BUTTON, 80, function()
-        mapView = not mapView
-        refresh()
-    end)
-    toggle:SetPoint("TOPRIGHT", -6, -7)
+    filter:SetPoint("TOPLEFT", 8, -7)
 
     local picture = detailBox:CreateTexture(nil, "ARTWORK")
     local title = Widgets.text(detailBox, "GameFontNormalLarge")
