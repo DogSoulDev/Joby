@@ -150,7 +150,7 @@ local function gryphonPair(page)
     return pair
 end
 
-local DEVELOPER_URL = "https://github.com/DogSoulDev"
+local DEVELOPER_URL = "https://dogsouldev.github.io/Web/"
 
 local function createThanks(parent, app)
     local wrapped = {}

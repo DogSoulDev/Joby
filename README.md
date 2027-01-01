@@ -151,7 +151,7 @@ El creador, la hermandad y su estandarte. Si Joby da fallos, pulsa **«Actualiza
 interfaz y Joby dice si sus archivos de datos se han cargado. No repara archivos dañados; para eso,
 vuelve a instalarlo. No se puede usar en combate.
 
-El botón **«Developer»** ofrece la página del desarrollador. Los addons no pueden abrir el
+El botón **«Desarrollador»** ofrece [la página del desarrollador](https://dogsouldev.github.io/Web/). Los addons no pueden abrir el
 navegador, así que Joby muestra el enlace para copiarlo con Ctrl+C.
 
 ## Cómo funciona
