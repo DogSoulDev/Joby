@@ -223,7 +223,6 @@ ns.Locales.en = {
     RARITY_3 = "Rare",
     RARITY_4 = "Epic",
     RARITY_5 = "Legendary",
-    DEDICATION = "To my WoW mates and friends:\n\"Charko, Smells and Jettame. Love you, HDPs.\"",
     NOT_LEARNED = "Missing",
     YOURS = "Useful",
     ALSO_INSIDE = "Also inside",

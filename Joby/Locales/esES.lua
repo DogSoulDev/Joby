@@ -223,7 +223,6 @@ local L = {
     RARITY_3 = "Raro",
     RARITY_4 = "Épico",
     RARITY_5 = "Legendario",
-    DEDICATION = "A mis compañeros de WoW y amigos:\n«Charko, Smells y Jettame. Se os quiere, HDPs.»",
     NOT_LEARNED = "Te falta",
     YOURS = "Te sirve",
     ALSO_INSIDE = "Además, dentro",

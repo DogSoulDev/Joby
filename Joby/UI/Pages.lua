@@ -227,7 +227,6 @@ local function createThanks(parent, app)
 
     status = add("GameFontHighlightSmall", L.REFRESH_HINT, 8)
     wrapped[#wrapped + 1] = status
-    wrapped[#wrapped + 1] = add("GameFontWhiteTiny", L.DEDICATION, 12)
 
     local ask, link
     local developer = Widgets.button(body, L.DEVELOPER, 74, function()
