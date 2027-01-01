@@ -60,7 +60,9 @@ end
 local function createRow(list)
     local row = CreateFrame("Button", nil, list.frame)
     row:SetHeight(ROW_HEIGHT)
-    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    if not list.still then
+        row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    end
 
     row.selection = row:CreateTexture(nil, "BACKGROUND")
     row.selection:SetAllPoints()

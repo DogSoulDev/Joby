@@ -92,6 +92,8 @@ function JobsPage.create(parent, app, catalog)
     local list, detail = panel(page), panel(page)
     -- The notice and the waiting state: a card low enough to leave the scene in sight.
     local card = panel(page)
+    -- Nothing on it can be pressed, so its rows do not light up under the mouse.
+    card.still = true
     -- Outside the card, so it is in sight however far the terms have been scrolled.
     local accept = Widgets.button(page, L.ACCEPT, ACCEPT_WIDTH, function()
         ns.Game.playSound("IG_MAINMENU_OPTION_CHECKBOX_ON")
@@ -332,19 +334,7 @@ function JobsPage.create(parent, app, catalog)
         if #app.professions == 0 then
             return { { text = L.PROFESSIONS_EMPTY } }
         end
-        local entries = {
-            { text = L.JOBS_LISTENING_TITLE, sub = L.JOBS_EMPTY, icon = Browser.LIST_ICON, title = true },
-        }
-        for _, profession in ipairs(app.professions) do
-            local skill = profession.skillLine
-            local gathers = ns.Professions.GATHER_KIND[skill] or skill == ns.Professions.SKINNING
-            entries[#entries + 1] = {
-                text = L["SKILL_" .. skill],
-                sub = gathers and L.JOBS_WATCH_GATHER or L.JOBS_WATCH_CRAFT,
-                icon = profession.icon,
-            }
-        end
-        return entries
+        return { { text = L.JOBS_LISTENING_TITLE, sub = L.JOBS_EMPTY, icon = Browser.LIST_ICON, title = true } }
     end
 
     function render()
