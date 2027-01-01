@@ -1,0 +1,255 @@
+# Joby: Technical Documentation
+
+Joby is a professions assistant addon for World of Warcraft: Forever (client 1.60.1, interface 16001), written in Lua 5.1, with a Python data pipeline. User guide: [README](README.md).
+
+## Contents
+
+1. [Architecture](#1-architecture)
+2. [Runtime flow](#2-runtime-flow)
+3. [Data sanitization and security](#3-data-sanitization-and-security)
+4. [Chat request detection](#4-chat-request-detection)
+5. [Robustness and performance](#5-robustness-and-performance)
+6. [Clean code practices](#6-clean-code-practices)
+7. [UI, accessibility, and localization](#7-ui-accessibility-and-localization)
+8. [Data pipeline](#8-data-pipeline)
+9. [Testing](#9-testing)
+10. [Build and release](#10-build-and-release)
+11. [Extending Joby](#11-extending-joby)
+12. [Known limitations](#12-known-limitations)
+13. [License](#13-license)
+
+## 1. Architecture
+
+Joby uses a lightweight hexagonal (ports and adapters) architecture. Business rules live in a core that does not know the game or the interface.
+
+```
+            WoW events                      Player input
+                |                                |
+          Bootstrap.lua  (composition root)      |
+                |                                v
+Adapters  <--  Core/App (use cases)  <-->  UI (pages, widgets)
+    |               |
+ WoW API       Core rules  <--  Data (generated)
+```
+
+| Layer | Folder | Responsibility |
+|---|---|---|
+| Core | `Joby/Core` | State, validation, and rules in pure Lua |
+| Adapters | `Joby/Adapters` | Game API access: character, map, loot, chat box, auction house |
+| UI | `Joby/UI` | Frames, layout application, and user input |
+| Data | `Joby/Data` | Generated game data |
+| Locales | `Joby/Locales` | Every player-facing text |
+| Composition root | `Joby/Bootstrap.lua` | Wires the layers and dispatches events |
+
+### Core modules
+
+| Module | Responsibility |
+|---|---|
+| `App` | Application state and use cases |
+| `Config` | Validation of saved data |
+| `Data` | Lazy registry for generated data |
+| `Catalog` | Queries over recipes, items, NPCs, and places |
+| `Professions` | Profession traits |
+| `Pricing`, `Shopping` | Crafting costs and shopping list |
+| `Advisor`, `Guide`, `Routes` | Next actions, leveling route, gathering zones |
+| `Dungeons`, `Gathering`, `Camp` | Dungeon loot, gathering spots, camp objects |
+| `Requests` | Chat request parsing and storage |
+| `Layout` | Screen-independent size calculations |
+
+### Ports and dependency injection
+
+`App.new(settings, game, view, character, priceBook)` receives every collaborator.
+
+- `game`: the driven port, implemented by `Adapters/Game.lua` and `Adapters/Auction.lua`.
+- `view`: a single `render(app)` method, implemented by `UI/View.lua`.
+- `settings`, `character`, `priceBook`: plain tables already validated.
+
+Tests replace `game` and `view` with fakes, so use cases run without WoW.
+
+### Dependency rules
+
+A test reads the files listed in `Joby.toc` and fails on these patterns:
+
+| Layer | Must not |
+|---|---|
+| Core | Create frames, use tooltips or widgets, or call `ns.Game` directly |
+| UI | Call `C_*` APIs, read combat or facing state directly, or assign `App` fields |
+| Adapters | Reference widgets, views, windows, formatters, or pages |
+
+The check is pattern based. It catches common violations, not every possible one.
+
+## 2. Runtime flow
+
+1. `Joby.toc` loads Locales, Core, Data, Adapters, UI, and Bootstrap, in that order. Every file receives `(addonName, ns)`; `ns` is the shared private namespace.
+2. `ADDON_LOADED`: saved variables are sanitized, the language is set, and `App` is built.
+3. `PLAYER_LOGIN`: game events are registered, professions are read, and the first render runs.
+4. Events call use cases (`onBagsChanged`, `onLoot`, `onRecipesRead`, `onChat`).
+5. Use cases change state and call `view.render(app)`. The UI reads state and calls `App` methods.
+
+### Persistence
+
+| Saved variable | Scope | Content |
+|---|---|---|
+| `JobyDB` | Account | Settings, auction prices per realm and faction, gathering spots, discovered recipes |
+| `JobyCharDB` | Character | Known recipes, read professions, yields, shopping list, source texts |
+
+Chat requests are never persisted.
+
+## 3. Data sanitization and security
+
+Saved variables are plain files that anyone can edit, so Joby treats them as untrusted input.
+
+| Technique | Implementation |
+|---|---|
+| Allowlist rebuild | `Config.sanitize` creates a new table; unknown keys are dropped |
+| Type checks | Wrong types fall back to defaults |
+| Numeric safety | NaN and infinity are rejected; values are clamped to a range |
+| Enumerations | Views, tabs, anchors, and languages must belong to a fixed set |
+| Identifiers | Positive integers below 1e9 |
+| Text cleaning | `Config.plainText` removes color codes, textures, link markup, and pipe characters, and limits length |
+| Size limits | 200 gathering spots per map, 20 history entries, 50 chat requests |
+| Invalidation | Recipes learned in game are discarded when the game build changes |
+| Validation on write | Options, positions, and sizes are sanitized again before they are stored |
+
+The data generator escapes backslashes, quotes, line breaks, and pipe characters in every string it writes.
+
+### Security and policy rules
+
+- No `loadstring` or `RunScript` in the addon.
+- No addon messages and no automatic chat messages.
+- Replies only prepare a whisper; the player sends it.
+- The auction house is read only: Joby never buys, bids, or posts.
+- The only secure button runs `/reload`, because addons cannot call `ReloadUI`. Combat lockdown is checked first.
+- Chat is not read until the player accepts the legal notice.
+
+## 4. Chat request detection
+
+`Core/Requests.lua` is a pure parser. It listens to channel, say, yell, and guild messages, and skips the player's own.
+
+1. Stop if the character has no professions or the message links a profession (an advertisement).
+2. Normalize: remove markup, lowercase, fold Spanish accents, and collapse punctuation.
+3. Split glued prefixes (`LFenchanter`, `WTBbags`).
+4. Reject sellers, job seekers, and guild recruitment.
+5. Require a buying intent (`lf`, `wtb`, `busco`, `pls`) or a question mark.
+6. Match, in order: linked recipe, linked material, recipe name, material name, profession keyword.
+
+Only the character's professions are considered. There is one request per sender, at most 50, each expiring after 10 minutes. Dismissing a player hides them for 10 minutes. The original message is shown in the Jobs tab and kept in memory only.
+
+## 5. Robustness and performance
+
+| Topic | Technique |
+|---|---|
+| Fault isolation | `pcall` around data chunks, chat reading, loot sources, and optional APIs |
+| Optional APIs | Existence checks before use; Auctionator is an optional dependency |
+| Lazy loading | A data section is built only when first read |
+| Lua 5.1 constant limit | Generated data is split into chunks of 200 entries |
+| Memory | English overlay data is released when the language is Spanish |
+| Caching | Derived lookups are cached and invalidated when the data changes |
+| Redraws | Bursts of bag and chat events are merged into one redraw after 0.2 s |
+| Lists | Only the rows that fit are drawn |
+| Auction scan | Batches of 500 rows per frame, cancelable, with a timeout and throttle detection |
+| Recovery | "Reset interface" and "Update" restore a clean state |
+
+## 6. Clean code practices
+
+- **Single responsibility:** one concern per module.
+- **Dependency inversion:** the core receives its collaborators.
+- **Pure functions:** parsing, pricing, layout, and validation have no side effects on the game.
+- **Data-driven design:** profession traits, keywords, and texts are tables, not scattered conditions.
+- **Named constants:** limits and timings, such as `Requests.TTL` and `Config.SPOTS_PER_MAP`.
+- **Comments explain why**, not what.
+- **English identifiers**, with all visible text in locale files.
+- **Minimal global state:** modules share the private `ns` table. Globals are limited to the saved variables and the named window and minimap button.
+- **No bundled libraries.**
+
+## 7. UI, accessibility, and localization
+
+- Frames are built from Blizzard templates and textures, which are referenced, never redistributed.
+- The window is resizable and stays on screen. Size math lives in `Core/Layout.lua`.
+- Sizes and offsets that hold text go through `Widgets.responsive`, so they follow the text size.
+- Accessibility: text up to 130%, high contrast, and larger map markers.
+- Every action works with the mouse; no slash commands are required.
+- Languages: Spanish and English. The base data is Spanish, and `en_*` sections override names.
+- A test requires the same keys and format placeholders in every locale.
+
+## 8. Data pipeline
+
+`tools/build_data.py` generates `Joby/Data` from three sources:
+
+| Source | Used for | If it fails |
+|---|---|---|
+| Client tables of the newest `wowf` build, through [wago.tools](https://wago.tools) | Names, reagents, skill thresholds, yields, prices, zone factions, official hotfixes | Last cached build |
+| [ForeverDB](https://github.com/foreverfraddons/forever-db) (GPL-3.0) | Where recipes and materials are found | Cached copy |
+| [cMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0) | Second opinion on vendors, trainers, drops, skinning, and fishing | Cached copy, or skipped |
+
+Client values take priority. Locations are labeled as seen in game, matched by two sources, or single source. ForeverDB partly builds on cMaNGOS, so a match is not fully independent evidence.
+
+Safeguards:
+
+- Minimum entry counts per section; otherwise the previous data is kept.
+- Output is written to a staging folder before it replaces the current files.
+- License notices are copied next to the data.
+- The TOC interface number follows the newest client build.
+
+Hotfix items without a Spanish name take it from [Wowhead](https://www.wowhead.com) (`tools/names_esES.json`). Unnamed bosses use `tools/names_boss.json`.
+
+ForeverDB builds on QuestieDB, VMaNGOS, cMaNGOS, pfQuest, AllTheThings, Drop Tables (CC BY-SA 4.0; includes data from Efficient Games, CC BY 4.0, and Everloot, CC BY-SA 4.0), and others. Full notices are in `Joby/Data/LICENSE-*.txt`.
+
+Players can contribute data with the separate [ForeverDB Collector](https://foreverdb.wiki/addon/) addon at [foreverdb.wiki/contribute](https://foreverdb.wiki/contribute/).
+
+## 9. Testing
+
+Tests run on Lua 5.1, the version used by the game, through [lupa](https://pypi.org/project/lupa/).
+
+```
+pip install lupa
+python tests\run.py
+```
+
+| Test | Scope |
+|---|---|
+| `test_core.lua` | Core rules, sanitization, chat parsing, architecture rules |
+| `test_smoke.lua` | Loads the whole addon on a stubbed game API and uses it like a player |
+| `test_smoke_english.lua` | The same run on an English client |
+| `test_sources.py` | Data source handling |
+| `test_hotfix_watch.py` | Hotfix watcher |
+
+The stub cannot verify visuals or real client behavior. Those need an in-game check.
+
+## 10. Build and release
+
+```
+python tools\build_data.py
+python tools\bump_version.py
+python tests\run.py
+python tools\package.py
+```
+
+- `package.py` ships only the files listed in the TOC, the textures, and the licenses, so development files cannot leak into the ZIP.
+- `release.yml` runs every 6 hours or on demand. It rebuilds the data and publishes only when something changed (or when forced) and all tests pass.
+- `hotfixes.yml` checks Blizzard's hotfix article daily and opens an issue for profession changes. It never changes data or blocks a release.
+- The workflows use only tools on GitHub's runner, with no third-party actions. `lupa` is intentionally unpinned, so the newest version is installed on each run.
+- The last good downloads are kept in the `data-cache` prerelease.
+
+Addons have no internet access: new data reaches players only through a new release, and the addon cannot update itself.
+
+## 11. Extending Joby
+
+| To add | Change |
+|---|---|
+| A rule | Implement it in `Core` with a test; `UI` only displays it and calls `App` |
+| A profession | Traits in `Core/Professions.lua`, `SKILL_<id>` in every locale, and its ID in `SKILLS` of `tools/build_data.py` |
+| A tab | A page in `UI`, listed in `Joby.toc`, created in `UI/Pages.lua`, declared in `TABS` of `UI/Window.lua`, and validated in `Core/Config.lua` |
+| A text | The same key in every locale file |
+| A language | A locale file, the language checks in `Core/Config.lua`, `Core/Data.lua`, `Adapters/Game.lua`, and `UI/Window.lua`, and data names in `tools/build_data.py` |
+
+## 12. Known limitations
+
+- Alliance only.
+- Game data may be incomplete or wrong. Some values rely on Classic rules and are marked as such.
+- Chat detection is keyword based: it can miss slang or misspellings, and it can produce false positives.
+- Some UI pages are large and are candidates for further splitting.
+
+## 13. License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE). Blizzard names, images, and game data belong to Blizzard Entertainment. Joby is not affiliated with Blizzard.

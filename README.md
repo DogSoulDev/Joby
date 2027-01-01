@@ -131,6 +131,6 @@ An addon that tells you **what to craft, where to get it, what it costs and who 
 
 <p align="center">
   Creado por / Made by <a href="https://github.com/DogSoulDev"><b>DogSoulDev</b></a> · <b>Sentsumoto Inspotify</b> · <b>Haribo Boys</b><br>
-  <a href="CONTRIBUTING.md">Documentación técnica / Developer docs</a> · <a href="LICENSE">GPL-3.0</a><br>
+  <a href="DOCUMENTATION.md">Documentación técnica / Technical documentation</a> · <a href="LICENSE">GPL-3.0</a><br>
   <sub>Las imágenes y elementos del juego pertenecen a Blizzard Entertainment. Joby no está afiliado a Blizzard.<br>Game images and assets belong to Blizzard Entertainment. Joby is not affiliated with Blizzard.</sub>
 </p>
