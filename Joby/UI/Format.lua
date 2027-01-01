@@ -28,13 +28,37 @@ Format.SOURCE_ICONS = {
     world = "Interface\\Icons\\INV_Misc_Map_01",
     container = "Interface\\Icons\\INV_Box_01",
     skin = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01",
-    node = "Interface\\Icons\\INV_Ore_Copper_01",
+    node = "Interface\\Icons\\INV_Misc_Bag_10",
     fishing = "Interface\\Icons\\Trade_Fishing",
     water = "Interface\\Icons\\Trade_Fishing",
     craft = "Interface\\Icons\\Trade_BlackSmithing",
     disenchant = "Interface\\Icons\\Trade_Engraving",
     auction = "Interface\\MoneyFrame\\UI-GoldIcon",
     note = "Interface\\Icons\\INV_Misc_Note_01",
+}
+
+-- A place to travel to, and one where the beasts are too strong.
+Format.ZONE_ICON = "Interface\\Icons\\INV_Misc_Map_01"
+Format.DANGER_ICON = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
+
+-- By the kind of the object gathered: herb, mineral vein or fishing pool.
+Format.GATHER_ICONS = {
+    h = "Interface\\Icons\\Trade_Herbalism",
+    m = "Interface\\Icons\\Trade_Mining",
+    f = "Interface\\Icons\\Trade_Fishing",
+}
+
+-- What is crafted shows the profession that crafts it.
+local CRAFT_ICONS = {
+    [129] = "Interface\\Icons\\Spell_Holy_SealOfSacrifice",
+    [164] = "Interface\\Icons\\Trade_BlackSmithing",
+    [165] = "Interface\\Icons\\Trade_LeatherWorking",
+    [171] = "Interface\\Icons\\Trade_Alchemy",
+    [185] = "Interface\\Icons\\INV_Misc_Food_15",
+    [186] = "Interface\\Icons\\Trade_Mining",
+    [197] = "Interface\\Icons\\Trade_Tailoring",
+    [202] = "Interface\\Icons\\Trade_Engineering",
+    [333] = "Interface\\Icons\\Trade_Engraving",
 }
 
 -- How worthwhile a gathering spot is, in the game's own difficulty colours.
@@ -179,8 +203,14 @@ function Format.source(catalog, source)
     if source.price then
         detail[#detail + 1] = Format.money(source.price)
     end
+    local icon = Format.SOURCE_ICONS[kind]
+    if kind == "node" and entity then
+        icon = Format.GATHER_ICONS[entity.k] or icon
+    elseif kind == "craft" then
+        icon = CRAFT_ICONS[catalog:recipe(source.recipe).s] or icon
+    end
     return {
-        icon = Format.SOURCE_ICONS[kind],
+        icon = icon,
         text = Format.color("ffffd100", label .. ": ") .. name,
         sub = table.concat(detail, " · "),
         reliability = source.level and L["RELIABILITY_" .. source.level],

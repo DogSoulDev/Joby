@@ -122,7 +122,7 @@ function Browser.zoneLine(catalog, zone)
         text = catalog:mapName(zone.map) or "?",
         sub = level,
         right = zone.count and L.GUIDE_SPOTS:format(zone.count) or nil,
-        icon = Format.SOURCE_ICONS.node,
+        icon = zone.safe and Format.ZONE_ICON or Format.DANGER_ICON,
         tooltip = { catalog:mapName(zone.map) or "?", L.CLICK_FOR_MAP },
     }
 end

@@ -367,7 +367,7 @@ function GuidePage.create(parent, app, catalog)
             adviceRows(entries, options)
             stepRows(entries, steps, profession)
             if gathers then
-                entries[#entries + 1] = { text = L.HOME_GATHER, icon = Format.SOURCE_ICONS.node, onClick = function()
+                entries[#entries + 1] = { text = L.HOME_GATHER, icon = Format.ZONE_ICON, onClick = function()
                     app:showGathering(skill)
                 end }
             end

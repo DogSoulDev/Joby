@@ -303,7 +303,7 @@ function DungeonPage.create(parent, app, catalog)
                 rows[#rows + 1] = {
                     text = object.n,
                     sub = object.sk and object.sk > 0 and L.SKILL_NEEDED:format(object.sk) or nil,
-                    icon = Format.SOURCE_ICONS[object.k == "f" and "fishing" or "node"],
+                    icon = Format.GATHER_ICONS[object.k] or Format.SOURCE_ICONS.node,
                 }
             end
         end
