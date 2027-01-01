@@ -90,12 +90,14 @@ function App:showOnMap(target)
     self:render()
 end
 
--- Opens the professions tab on one profession; `view` is "recipes" or "learn".
+local PROFESSION_VIEWS = { recipes = true, learn = true, guide = true }
+
+-- Opens the professions tab on one profession; `view` is "recipes", "learn" or "guide".
 function App:showProfession(skill, view, filter)
     self:remember("professions")
     self.skill = skill
     self.mapTarget = nil
-    self.professionView = view == "learn" and "learn" or "recipes"
+    self.professionView = PROFESSION_VIEWS[view] and view or "recipes"
     self.recipeFilter = filter
     self.listOpen = false
     self.settings.tab = "professions"
@@ -122,6 +124,15 @@ end
 function App:addToList(recipeId, amount)
     local count = math.min((self.character.list[recipeId] or 0) + amount, ns.Shopping.MAX)
     self.character.list[recipeId] = count > 0 and count or nil
+    self:render()
+end
+
+-- Raises the list to at least these amounts, so asking twice adds nothing.
+function App:ensureInList(amounts)
+    local list = self.character.list
+    for recipeId, amount in pairs(amounts) do
+        list[recipeId] = math.max(list[recipeId] or 0, math.min(amount, ns.Shopping.MAX))
+    end
     self:render()
 end
 

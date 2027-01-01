@@ -7,7 +7,7 @@ local Advisor, Shopping = ns.Advisor, ns.Shopping
 local RecipesPage = {}
 ns.RecipesPage = RecipesPage
 
-local LIST_ICON = "Interface\\Icons\\INV_Misc_Note_01"
+local LIST_ICON = Browser.LIST_ICON
 
 -- By chance of a skill point, as the game colours recipes.
 local SKILL_COLORS = { "ff20ff20", "ffffff00", "ffff8040" }
@@ -82,7 +82,6 @@ function RecipesPage.create(parent, app, catalog)
         end
         local result = calculator:evaluate(selected)
         local verdict = Format.VERDICTS[result.verdict]
-        local listed = app.character.list[selected]
         local entries = {}
         local function add(entry)
             entries[#entries + 1] = entry
@@ -103,18 +102,7 @@ function RecipesPage.create(parent, app, catalog)
                 Browser.shareMenu(owner, catalog, selected)
             end,
         })
-        add({
-            text = L.LIST_ADD,
-            sub = listed and L.LIST_COUNT:format(listed) or nil,
-            icon = LIST_ICON,
-            highlight = listed ~= nil,
-            onClick = function()
-                app:addToList(selected, 1)
-            end,
-            button = listed and { text = "-1", onClick = function()
-                app:addToList(selected, -1)
-            end } or nil,
-        })
+        add(Browser.listRow(app, selected))
         if recipe.new then
             add({ text = L.NEW_RECIPE, sub = L.NEW_RECIPE_HINT,
                 tooltip = { L.NEW_RECIPE, L.NEW_RECIPE_HINT } })

@@ -6,11 +6,13 @@ local Widgets, Controls = ns.Widgets, ns.Controls
 local Browser = {}
 ns.Browser = Browser
 
+Browser.LIST_ICON = "Interface\\Icons\\INV_Misc_Note_01"
+
 -- The views of a profession as sub-tabs at the end of the profession bar; returns their redraw.
 local function viewSwitch(bar, app, catalog)
     local buttons, previous = {}, nil
-    for _, view in ipairs({ "list", "recipes", "learn" }) do
-        local button = Widgets.button(bar, "", 104, function()
+    for _, view in ipairs({ "list", "recipes", "guide", "learn" }) do
+        local button = Widgets.button(bar, "", 92, function()
             ns.Game.playSound("IG_CHARACTER_INFO_TAB")
             if view == "list" then
                 app:showList(true)
@@ -127,6 +129,23 @@ local function whereToGet(catalog, itemId)
         text = text .. " · " .. ns.L.MORE_SOURCES:format(#sources - 1)
     end
     return text
+end
+
+-- The row that puts a recipe on the shopping list, with a button to take one off.
+function Browser.listRow(app, recipeId)
+    local listed = app.character.list[recipeId]
+    return {
+        text = ns.L.LIST_ADD,
+        sub = listed and ns.L.LIST_COUNT:format(listed) or nil,
+        icon = Browser.LIST_ICON,
+        highlight = listed ~= nil,
+        onClick = function()
+            app:addToList(recipeId, 1)
+        end,
+        button = listed and { text = "-1", onClick = function()
+            app:addToList(recipeId, -1)
+        end } or nil,
+    }
 end
 
 -- One row per material: what is owned, the cheapest way to get it and where.

@@ -9,6 +9,8 @@ local ns = support.load({
     "Joby/Core/Advisor.lua",
     "Joby/Core/Dungeons.lua",
     "Joby/Core/Gathering.lua",
+    "Joby/Core/Camp.lua",
+    "Joby/Core/Guide.lua",
     "Joby/Core/App.lua",
 })
 
@@ -589,3 +591,62 @@ local sized = ns.Config.sanitize({ compactSize = { width = 300, height = 420, x 
 assert(sized.compactSize.width == 300 and sized.compactSize.x == nil)
 local texts = ns.Config.sanitizeCharacter({ sources = { [5] = "Vendor|r", [-1] = "no", [6] = 7 } })
 assert(texts.sources[5] and not texts.sources[-1])
+
+-- Leveling guide: the cheapest recipe the character can get, split at every rank.
+local leveling = {
+    items = { [1] = { sell = 5 }, [2] = { sell = 5 }, [3] = { v = { 9 } } },
+    recipes = {
+        [10] = { n = "Cheap", s = 197, l = 1, y = 80, r = 100, t = { 1 }, re = { 1, 1 } },
+        [11] = { n = "Dear", s = 197, l = 1, y = 200, r = 220, t = { 1 }, re = { 2, 5 } },
+        [12] = { n = "Locked", s = 197, l = 1, y = 300, r = 320, re = { 1, 1 } },
+        [13] = { n = "Daily", s = 197, l = 1, y = 300, r = 320, t = { 1 }, cd = 1, re = { 1, 1 } },
+        [14] = { n = "Sold", s = 197, l = 150, y = 180, r = 200, i = { 3 }, re = { 1, 1 } },
+    },
+}
+local book = ns.Catalog.new({ get = function(section) return leveling[section] or {} end })
+local function priced(id) return id == 1 and 10 or 100 end
+local function route(rank, known, target)
+    local parts = {}
+    for _, step in ipairs(ns.Guide.build(book, 197, rank, known, priced, target)) do
+        parts[#parts + 1] = (step.id or "-") .. ":" .. step.from .. "-" .. step.to
+    end
+    return table.concat(parts, " ")
+end
+assert(route(1, {}, 230) == "10:1-75 10:75-100 11:100-150 14:150-200 11:200-220 -:220-225 -:225-230",
+    route(1, {}, 230))
+assert(route(220, { [12] = true }, 223) == "12:220-223", "a known recipe needs no source")
+local seasonal = ns.Catalog.new({ get = function(section)
+    return section == "recipes" and { [30] = { n = "S", s = 197, l = 1, y = 5, r = 10, re = { 1, 1 }, a = 1, ev = 1 } }
+        or {}
+end })
+assert(not ns.Guide.build(seasonal, 197, 1, {}, priced, 2)[1].id, "a seasonal recipe is not proposed")
+assert(ns.Guide.build(seasonal, 197, 1, { [30] = true }, priced, 2)[1].id == 30)
+assert(route(300, {}) == "" and route(0, {}, 3) == "10:1-3")
+local first = ns.Guide.build(book, 197, 79, {}, priced, 81)[1]
+assert(first.crafts == 2 and first.cost == 20 and not first.estimated)
+assert(ns.Guide.build(book, 197, 90, {}, priced, 91)[1].crafts == 2, "a yellow recipe may need more tries")
+local guessed = ns.Guide.build(book, 197, 1, {}, function() end, 2)[1]
+assert(guessed.estimated and guessed.cost == 20, "an unpriced reagent is estimated and said so")
+
+-- Camp objects: own professions first, and the effect that matches the player's level.
+local camping = {
+    camps = { [20] = { d = "a" }, [21] = { d = "b" }, [22] = { d = "c" }, [99] = { d = "gone" } },
+    recipes = { [20] = { n = "B", s = 164, l = 50 }, [21] = { n = "A", s = 197, l = 90 },
+        [22] = { n = "C", s = 197, l = 10 } },
+}
+local camp = ns.Camp.groups(ns.Catalog.new({ get = function(section) return camping[section] or {} end }),
+    { { skillLine = 197 } })
+assert(#camp == 2 and camp[1].skill == 197 and camp[1].mine and not camp[2].mine)
+assert(camp[1].objects[1].id == 22 and camp[1].objects[2].id == 21)
+local scaled = { 1, "low", 40, "mid", 60, "high" }
+assert(ns.Camp.effect(scaled, 39) == "low" and ns.Camp.effect(scaled, 40) == "mid")
+assert(ns.Camp.effect(scaled, 60) == "high" and ns.Camp.effect("flat", 1) == "flat")
+
+-- Adding a stretch of the guide twice does not double the list.
+local shopper = ns.App.new(ns.Config.sanitize({}), game, view)
+shopper:ensureInList({ [10] = 5 })
+shopper:ensureInList({ [10] = 3, [11] = 5000 })
+assert(shopper.character.list[10] == 5 and shopper.character.list[11] == ns.Shopping.MAX)
+shopper:showProfession(197, "guide")
+assert(shopper.professionView == "guide")
+

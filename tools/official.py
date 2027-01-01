@@ -37,8 +37,11 @@ class Official:
             if recipe is not None:
                 recipe["re"] = {int(row["Reagent_%d" % i]): int(row["ReagentCount_%d" % i])
                                 for i in range(8) if int(row["Reagent_%d" % i]) > 0}
+        # Spell -> {effect index: value}.
+        self.values = {}
         for row in _rows(folder, "SpellEffect"):
             spell = int(row["SpellID"])
+            self.values.setdefault(spell, {})[int(row["EffectIndex"])] = float(row["EffectBasePointsF"])
             if row["Effect"] == SKILL_RANK and int(row["EffectMiscValue_0"]) in skills:
                 # Spell -> (profession, rank) it gives: 1 apprentice ... 4 artisan.
                 self.ranks[spell] = (int(row["EffectMiscValue_0"]), int(float(row["EffectBasePointsF"])))
@@ -98,6 +101,20 @@ class Official:
                 "sc": subclass,
                 "bop": row["Bonding"] == BIND_ON_PICKUP,
             }
+        # Item -> spells cast on using it.
+        used = {row["ID"]: int(row["SpellID"]) for row in _rows(folder, "ItemEffect") if row["TriggerType"] == "0"}
+        self.uses = {}
+        for row in _rows(folder, "ItemXItemEffect"):
+            if row["ItemEffectID"] in used:
+                self.uses.setdefault(int(row["ItemID"]), []).append(used[row["ItemEffectID"]])
+        self.spell_texts = {int(row["ID"]): row["Description_lang"] for row in _rows(names, "Spell")}
+        lengths = {row["ID"]: int(row["Duration"]) for row in _rows(folder, "SpellDuration")}
+        self.durations = {int(row["SpellID"]): lengths[row["DurationIndex"]]
+                          for row in _rows(folder, "SpellMisc")
+                          if row["DifficultyID"] == "0" and row["DurationIndex"] in lengths}
+        # Spells that cannot be cast again for an hour or more.
+        self.cooldowns = {int(row["SpellID"]) for row in _rows(folder, "SpellCooldowns")
+                          if max(int(row["RecoveryTime"]), int(row["CategoryRecoveryTime"])) >= 3600000}
         # Recipe spell -> items that teach it.
         effects = {row["ID"]: int(row["SpellID"]) for row in _rows(folder, "ItemEffect")
                    if row["TriggerType"] == TEACHES_ON_USE}

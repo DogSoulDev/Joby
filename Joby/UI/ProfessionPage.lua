@@ -10,6 +10,7 @@ function ProfessionPage.create(parent, app, catalog)
     local views = {
         recipes = ns.RecipesPage.create(page, app, catalog),
         learn = ns.LearnPage.create(page, app, catalog),
+        guide = ns.GuidePage.create(page, app, catalog),
     }
     page.views = views
     page.back = function()

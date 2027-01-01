@@ -131,6 +131,10 @@ function Game.itemIcon(itemId)
     return C_Item.GetItemIconByID(itemId)
 end
 
+function Game.playerLevel()
+    return UnitLevel("player")
+end
+
 function Game.playerMap()
     return C_Map.GetBestMapForUnit("player")
 end

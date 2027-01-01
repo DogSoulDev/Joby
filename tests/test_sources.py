@@ -40,6 +40,14 @@ with tempfile.TemporaryDirectory() as folder:
 from types import SimpleNamespace  # noqa: E402
 
 import build_data  # noqa: E402
+import camp  # noqa: E402
+
+# Camp effects: values, durations, plurals, level brackets and the shared cooldown sentence.
+assert camp.render("Da $s1 p. durante $7d. Comparte $8d de reutilización.", 5, {5: {0: -4}},
+                   {7: 3600000}, shared=8) == "Da 4 p. durante 1 h."
+assert camp.render("+$9s1 $l punto:puntos; más$?$PL<20[ poco]?$PL>39[ mucho][ algo].", 5, {9: {0: 1}}, {}) \
+    == [1, "+1 punto más poco.", 20, "+1 punto más algo.", 40, "+1 punto más mucho."]
+assert camp.render("Da $s2 p.", 5, {5: {0: 3}}, {}) is None, "an unknown value is not shown half done"
 
 
 class Journal(dict):

@@ -24,6 +24,10 @@ TABLES = {
     "Item": ("ID", "ClassID", "SubclassID"),
     "ItemEffect": ("ID", "TriggerType", "SpellID"),
     "ItemXItemEffect": ("ItemEffectID", "ItemID"),
+    "Spell": ("ID", "Description_lang"),
+    "SpellMisc": ("SpellID", "DurationIndex", "DifficultyID"),
+    "SpellDuration": ("ID", "Duration"),
+    "SpellCooldowns": ("SpellID", "RecoveryTime", "CategoryRecoveryTime"),
     "Map": ("ID", "MapName_lang", "LoadingScreenID"),
     "UiMap": ("ID", "Name_lang"),
     "AreaTable": ("ID", "AreaName_lang", "ParentAreaID", "FactionGroupMask"),
@@ -33,16 +37,17 @@ TABLES = {
     "ContentTuning": ("ID", "MinLevelSquish"),
 }
 # Tables whose names are also needed in English, kept in an "enUS" folder beside the others.
-ENGLISH_TABLES = ("SpellName", "ItemSparse", "Map", "UiMap", "AreaTable", "DungeonEncounter", "LFGDungeons")
+ENGLISH_TABLES = ("SpellName", "Spell", "ItemSparse", "Map", "UiMap", "AreaTable", "DungeonEncounter",
+                  "LFGDungeons")
 # Tables without names, taken from the English client: it receives the hotfixes first.
 NAMELESS_TABLES = ("SkillLineAbility", "SpellReagents", "SpellEffect", "Item", "ItemEffect",
-                   "ItemXItemEffect", "LoadingScreens", "ContentTuning")
+                   "ItemXItemEffect", "SpellMisc", "SpellDuration", "SpellCooldowns", "LoadingScreens", "ContentTuning")
 # Names of hotfixed items the Spanish tables do not carry yet.
 NAME_URL = "https://nether.wowhead.com/forever/tooltip/item/{id}?locale=6"
 # English names of creatures the community database leaves unnamed.
 NPC_NAME_URL = "https://nether.wowhead.com/forever/tooltip/npc/{id}?locale=0"
 # Tables with fewer rows than the usual sanity limit.
-SMALL_TABLES = {"Map": 40, "UiMap": 40, "LoadingScreens": 40, "LFGDungeons": 30, "ContentTuning": 30}
+SMALL_TABLES = {"SpellDuration": 30, "Map": 40, "UiMap": 40, "LoadingScreens": 40, "LFGDungeons": 30, "ContentTuning": 30}
 
 FOREVER_URLS = (
     "https://codeload.github.com/foreverfraddons/forever-db/zip/refs/heads/main",

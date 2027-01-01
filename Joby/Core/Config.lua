@@ -12,7 +12,7 @@ Config.SPOTS_PER_MAP = 200
 local OFFSET_LIMIT = 10000
 
 local VIEWS = { compact = true, expanded = true }
-local TABS = { home = true, professions = true, map = true, dungeons = true, thanks = true }
+local TABS = { home = true, professions = true, map = true, dungeons = true, camp = true, thanks = true }
 local ANCHORS = {
     TOPLEFT = true, TOP = true, TOPRIGHT = true,
     LEFT = true, CENTER = true, RIGHT = true,

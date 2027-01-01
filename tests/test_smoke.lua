@@ -411,6 +411,9 @@ end
 function GetLocale()
     return SMOKE_LOCALE or "esES"
 end
+function UnitLevel()
+    return 30
+end
 function UnitFactionGroup()
     return "Alliance"
 end
@@ -472,7 +475,7 @@ assert(io.open(coverFile, "rb"), "missing cover texture"):close()
 for _, tab in ipairs(window.Tabs) do
     tab:Fire("OnClick")
 end
-assert(JobyDB.tab == "dungeons" and #window.Tabs == 4)
+assert(JobyDB.tab == "camp" and #window.Tabs == 5)
 window.ThanksButton:Fire("OnClick")
 assert(JobyDB.tab == "thanks" and window.selectedTab == 0, "thanks has no tab")
 window.ThanksButton:Fire("OnClick")
@@ -745,6 +748,31 @@ for skill in pairs(ns.Data.get("ranks")) do
     end
 end
 
+-- Guide: a recipe for every stretch of tailoring, and its current rank in the list at once.
+JobyCharDB.list = JobyCharDB.list or {}
+openView(L.VIEW_GUIDE)
+assert(row(L.RANK_TITLE:format(L.RANK_1, 75)))
+row(L.GUIDE_ADD_RANK):Fire("OnClick")
+local added = 0
+for id, count in pairs(JobyCharDB.list) do
+    added = added + count
+    assert(catalog:recipe(id).s == 197 and not catalog:recipe(id).cd)
+end
+assert(added >= 75 - 10, "the stretch needs at least a craft per point: " .. added)
+row(L.LIST_ADD):Fire("OnClick")
+for id in pairs(JobyCharDB.list) do
+    JobyCharDB.list[id] = nil
+end
+
+-- Camping: the objects of every profession, with the effect and what they take.
+openTab(5)
+row(L.CAMP_MINE)
+row(L.CAMP_EFFECT)
+row(L.LIST_ADD):Fire("OnClick")
+assert(next(JobyCharDB.list), "a camp object goes to the shopping list")
+row(L.LIST_ADD).button:Fire("OnClick")
+assert(not next(JobyCharDB.list))
+
 -- Recipes list every material on its own row, with what is owned.
 openView(L.VIEW_RECIPES)
 search(recipe.n)
@@ -952,8 +980,8 @@ assert(fished, "open water fish are listed under Fishing")
 local water = ns.Format.source(catalog, catalog:itemSources(bass)[1])
 assert(water.location.map and not water.location.x and water.text:find(catalog:mapName(water.location.map), 1, true))
 -- Loot lines say that the enemy is not an ordinary one (6109 is Azuregos, a world boss).
-assert(ns.Format.source(catalog, { kind = "drop", key = "c6109" }).sub:find(ns.L.RANK_3, 1, true))
-assert(not ns.Format.source(catalog, { kind = "vendor", key = "c6109" }).sub:find(ns.L.RANK_3, 1, true))
+assert(ns.Format.source(catalog, { kind = "drop", key = "c6109" }).sub:find(ns.L.ENEMY_RANK_3, 1, true))
+assert(not ns.Format.source(catalog, { kind = "vendor", key = "c6109" }).sub:find(ns.L.ENEMY_RANK_3, 1, true))
 openTab(3)
 menuButtons[L.MATERIALS]()
 -- The search only finds what the player's professions use: the bass needs Fishing.
@@ -1181,7 +1209,7 @@ for _, skill in ipairs(skillList) do
             pressed = pressed + 1
         end
     end
-    for _, label in ipairs({ L.VIEW_LEARN, L.VIEW_RECIPES }) do
+    for _, label in ipairs({ L.VIEW_LEARN, L.VIEW_GUIDE, L.VIEW_RECIPES }) do
         pressAll(function() openView(label) end)
     end
     for tab = 3, #window.Tabs do

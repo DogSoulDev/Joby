@@ -24,6 +24,8 @@ Core\Shopping.lua
 Core\Advisor.lua
 Core\Dungeons.lua
 Core\Gathering.lua
+Core\Camp.lua
+Core\Guide.lua
 Core\App.lua
 
 Data\Recipes.lua
@@ -38,7 +40,9 @@ Data\Dungeons.lua
 Data\Ranks.lua
 Data\Factions.lua
 Data\Meta.lua
+Data\Camps.lua
 Data\EnRecipes.lua
+Data\EnCamps.lua
 Data\EnItems.lua
 Data\EnNpcs.lua
 Data\EnObjects.lua
@@ -59,6 +63,8 @@ UI\Browser.lua
 UI\DungeonPage.lua
 UI\RecipesPage.lua
 UI\LearnPage.lua
+UI\GuidePage.lua
+UI\CampPage.lua
 UI\ProfessionPage.lua
 UI\HomePage.lua
 UI\Tooltips.lua

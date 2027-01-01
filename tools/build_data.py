@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / ".tools" / "py"))
 sys.path.insert(0, str(ROOT / "tools"))
 from lupa import lua51  # noqa: E402
 
+import camp  # noqa: E402
 import sources  # noqa: E402
 from classic import Classic  # noqa: E402
 from official import Official  # noqa: E402
@@ -52,7 +53,12 @@ MAX_MAPS = 3
 MAX_POINTS = 24
 CHUNK = 200
 NOTICES = ("LICENSE-DATA.txt", "LICENSE-AllTheThings.txt", "LICENSE-pfQuest.txt", "LICENSE-DropTables.txt")
-MINIMUMS = {"recipes": 1500, "items": 2000, "npcs": 1000, "objects": 50, "maps": 30, "dungeons": 20, "ranks": 12}
+MINIMUMS = {"recipes": 1500, "items": 2000, "npcs": 1000, "objects": 50, "maps": 30, "dungeons": 20, "ranks": 12,
+            "camps": 30}
+# The campfire is recognised by how long one rests by it, other features by their shared cooldown.
+CAMP_REST_SPELL, CAMP_COOLDOWN_SPELL = 1229739, 1308027
+# Winter Veil vendors in Smokywood Pastures.
+SEASONAL_VENDORS = {13433, 13435}
 RECIPE_CLASS = 9
 # What counts as a catch among everything classic fishing gives: fish, quest fish and
 # bloated fish, leaving out potions, weapons and trophies.
@@ -573,6 +579,32 @@ class Builder:
             self.recipes[spell] = entry
             self.stats["recipes added from the client"] += 1
 
+    def build_camps(self):
+        """What each craftable camp feature does: {recipe spell: {d = text, f = slots}}.
+
+        A campfire says how long one has to stay by it; every other feature, that all of
+        them share one cooldown.
+        """
+        camps = {}
+        for spell, recipe in sorted(self.recipes.items()):
+            for use in self.official.uses.get(recipe.get("m"), ()):
+                template = self.official.spell_texts.get(use, "")
+                fire = "$%dd" % CAMP_REST_SPELL in template
+                if not fire and "$%dd" % CAMP_COOLDOWN_SPELL not in template:
+                    continue
+                entry = {}
+                text = camp.render(template, use, self.official.values, self.official.durations,
+                                   CAMP_COOLDOWN_SPELL)
+                if text:
+                    entry["d"] = text
+                else:
+                    self.stats["camp descriptions not understood"] += 1
+                if fire:
+                    entry["f"] = int(self.official.values[use][0])
+                camps[spell] = entry
+                break
+        return camps
+
     def mark_set_vendor(self):
         if not self.friendly_npc(SET_VENDOR):
             return
@@ -916,9 +948,21 @@ class Builder:
             entry.pop("_done", None)
         factions = {ui_map: self.official.zone_factions[ui_map] for ui_map in self.maps
                     if ui_map in self.official.zone_factions}
-        return {"recipes": self.recipes, "items": self.items, "npcs": self.npcs, "objects": self.objects,
+        camps = self.build_camps()
+        for spell in self.official.cooldowns & set(self.recipes):
+            self.recipes[spell]["cd"] = 1
+        # Recipes whose only sellers are there during a seasonal event.
+        for entry in self.recipes.values():
+            vendors = {npc for item in entry.get("i", []) for npc in self.items.get(item, {}).get("v", [])}
+            if vendors and vendors <= SEASONAL_VENDORS and not entry.get("t") and not entry.get("a"):
+                entry["ev"] = 1
+        meta = {"build": self.official.build}
+        cooldown = self.official.durations.get(CAMP_COOLDOWN_SPELL)
+        if cooldown:
+            meta["campCooldown"] = camp.duration(cooldown)
+        return {"camps": camps, "recipes": self.recipes, "items": self.items, "npcs": self.npcs, "objects": self.objects,
                 "quests": self.quests, "maps": self.maps, "deRules": dict(enumerate(rules, 1)), "deLoot": loot,
-                "dungeons": dungeons, "ranks": ranks, "factions": factions, "meta": {"build": self.official.build}}
+                "dungeons": dungeons, "ranks": ranks, "factions": factions, "meta": meta}
 
 
 def lua_value(value):
@@ -977,6 +1021,8 @@ def translate(data, builder):
         return {"n": name} if name else None
 
     collect("recipes", data["recipes"], recipe)
+    camps = builder.build_camps()
+    collect("camps", data["camps"], lambda key: fields(camps.get(key), "d"))
     collect("items", data["items"], lambda key: fields(builder.item(key, with_sources=False), "n"))
     collect("npcs", data["npcs"], lambda key: fields(builder.npc(key), "n", "s", "dg"))
     # A title nobody has written in this language is hidden rather than left in the other one.
