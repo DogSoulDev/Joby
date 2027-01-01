@@ -1041,7 +1041,19 @@ assert(deadmines == (SMOKE_LOCALE and "Deadmines" or "Minas de la Muerte"), dead
 search(deadmines)
 row(deadmines).button:Fire("OnClick")
 find(function(frame) return frame.title end, "entrance pin")
+-- The list only draws what fits, so the whole of it is read as it is set.
+local setList, headers = ns.List.set, {}
+ns.List.set = function(self, entries, ...)
+    for _, entry in ipairs(entries) do
+        if entry.header then
+            headers[entry.text] = true
+        end
+    end
+    return setList(self, entries, ...)
+end
 press(L.LOOT_BUTTON)
+ns.List.set = setList
+assert(headers[L.TRASH], "all the loot includes the other enemies'")
 choose(L.FILTER_MINE, L.FILTER_RECIPES)
 local loot = find(function(frame) return frame.entry and frame.entry.share end, "dungeon item")
 chat = nil

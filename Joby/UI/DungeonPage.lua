@@ -205,6 +205,7 @@ function DungeonPage.create(parent, app, catalog)
         local item = catalog:item(found.id)
         local recipe = found.recipe
         local detail = {}
+        detail[#detail + 1] = Format.rarity(item.q)
         if recipe then
             detail[#detail + 1] = L.RECIPE_OF:format(L["SKILL_" .. recipe.s])
             if recipe.l > 0 then
@@ -242,7 +243,7 @@ function DungeonPage.create(parent, app, catalog)
             highlight = found.mine and not found.known,
             dim = not found.mine,
             icon = ns.Game.itemIcon(found.id),
-            tooltip = { Format.quality(item), Format.rarity(item.q), sub, L.CLICK_FOR_MAP },
+            tooltip = { Format.quality(item), sub, L.CLICK_FOR_MAP },
             onClick = function()
                 app:showOnMap({ item = found.id, dungeon = dungeonId })
             end,
@@ -411,6 +412,13 @@ function DungeonPage.create(parent, app, catalog)
                 if #found == 0 then
                     rows[#rows + 1] = { text = Format.color(GREY, L.BOSS_NOTHING) }
                 end
+            end
+        end
+        -- The whole place at a glance: what is not a boss's follows the bosses.
+        if not single then
+            for _, extra in ipairs(extras) do
+                rows[#rows + 1] = { text = extra.text, header = true, icon = extra.icon }
+                append(rows, extra.rows)
             end
         end
         return rows

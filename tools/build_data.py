@@ -59,7 +59,6 @@ RECIPE_CLASS = 9
 FISH_KINDS = {(7, 8), (7, 11), (0, 5), (0, 8), (12, 0), (15, 4)}
 # Rarer drops from ordinary dungeon enemies are world drops, not worth a visit.
 MIN_TRASH_CHANCE = 1
-MAX_DUNGEON_ITEMS = 40
 # Instances from this map id on were added by Forever.
 FIRST_NEW_INSTANCE = 2950
 MAX_BOSS_LEVEL = 63
@@ -875,7 +874,7 @@ class Builder:
                 ordered = sorted(found, key=lambda i: (self.db.row("item", i) is None
                                                        or self.db.row("item", i)[5] != RECIPE_CLASS,
                                                        -found[i], i))
-                listed = [value for i in ordered[:MAX_DUNGEON_ITEMS] if self.item(i)
+                listed = [value for i in ordered if self.item(i)
                           for value in (i, found[i])]
                 if listed:
                     entry[field] = listed

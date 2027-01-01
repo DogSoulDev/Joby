@@ -139,7 +139,11 @@ propio juego junto a tu posición.
 Cada mazmorra y banda con su imagen, nivel y zona, sus jefes y **solo lo que sirve a tus
 profesiones** (si todavía no tienes ninguna, se muestra todo).
 
-- «6 para ti» indica cuántas cosas pueden servir a tus profesiones.
+- «6 para ti» indica cuántas cosas de sus jefes pueden servir a tus profesiones.
+- Cada objeto sale con el color y el nombre de su calidad (Común, No común, Raro, Épico…), y en verde
+  lo que todavía no has aprendido o te sirve.
+- **«Todo el botín»** reúne en una lista lo de todos los jefes y, detrás, lo de los demás enemigos y
+  cofres, desuello, recolección, instructores y recompensas de misión.
 - Debajo del nivel, un consejo corto para llegar a los jefes: accesos, llaves o eventos. Está resumido
   de Blizzard y de guías de la comunidad y no se ha comprobado en el juego.
 - En cada jefe aparece primero lo que aún no has aprendido; con «Solo recetas» se ocultan los
