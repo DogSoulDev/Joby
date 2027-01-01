@@ -319,7 +319,7 @@ collector such as OneForAll. If you hide that button, recover Joby from `Esc > O
 
 | Folder | Content |
 |---|---|
-| `Joby/Core` | Pure Lua: state, validation, layout, catalogue, pricing, shopping list, what to do next (`Advisor`), leveling route (`Guide`), where to gather (`Routes`), camp objects (`Camp`), chat requests (`Requests`), dungeon loot (`Dungeons`) and gathering spots (`Gathering`). |
+| `Joby/Core` | Pure Lua: state, validation, layout, catalog, pricing, shopping list, what to do next (`Advisor`), leveling route (`Guide`), where to gather (`Routes`), camp objects (`Camp`), chat requests (`Requests`), dungeon loot (`Dungeons`) and gathering spots (`Gathering`). |
 | `Joby/Data` | Generated game data, built into tables only when first read. |
 | `Joby/Adapters` | The only place that reads the game API. Knows nothing about the interface. |
 | `Joby/UI` | Frames built from Blizzard templates and textures (referenced, never redistributed). |
