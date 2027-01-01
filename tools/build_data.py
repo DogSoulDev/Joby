@@ -84,6 +84,9 @@ BONUS_FINDS = (249274, 249391, 249399, 249424, 249425, 249426, 249427, 249428, 2
 HOW = {**{item_id: "BONUS" for item_id in BONUS_FINDS},
        15409: "SALT", 15410: "ONYXIA", 248822: "LOTUS", 274030: "ESSENCE",
        273295: "STEAKS", 251524: "WHIMSYFIN", 266138: "UNKNOWN", 266141: "UNKNOWN"}
+# Herb seeds, by tier: a bonus from herb nodes that no recipe consumes.
+SEEDS = (268415, 268416, 268417, 268418)
+HOW.update(dict.fromkeys(SEEDS, "SEED"))
 # Nodes the database leaves in English, and the herb that names them.
 NODE_HERBS = {657410: 248821, 657411: 248823}
 
@@ -432,6 +435,12 @@ class Builder:
         for object_id, node in self.db.core.gnode.items():
             for item_id in array(node.i):
                 self.gathered.setdefault(item_id, []).append(object_id)
+        # The database records seeds among what the object drops, not as the node's harvest.
+        for item_id in SEEDS:
+            for object_id in array(self.db.row("odrop", item_id))[::2]:
+                node = self.db.row("gnode", object_id)
+                if node is not None and node.k == "h" and object_id not in self.gathered.get(item_id, []):
+                    self.gathered.setdefault(item_id, []).append(object_id)
 
     def index_fishing(self):
         """Zones where open water gives each fish. The community database has none of this."""
@@ -872,7 +881,7 @@ class Builder:
         self.index_nodes()
         self.index_fishing()
         # Every catch is listed, whether or not a recipe uses it.
-        for item_id in self.fished:
+        for item_id in (*self.fished, *SEEDS):
             self.item(item_id)
         self.build_recipes()
         self.build_client_recipes()

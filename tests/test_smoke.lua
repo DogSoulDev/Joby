@@ -905,6 +905,15 @@ for _, source in ipairs(lotus) do assert(source.kind ~= "node") end
 -- What only a closed raid gives, and what was never finished, is not listed.
 for _, id in ipairs({ 17010, 18562, 19726, 23567, 239016 }) do assert(not catalog:item(id), id) end
 
+-- Herb seeds come from herb nodes: listed under Herbalism, with their use explained first.
+for id = 268415, 268418 do
+    local seedSources, listed = catalog:itemSources(id), false
+    for _, material in ipairs(catalog:materials(182)) do
+        listed = listed or material == id
+    end
+    assert(listed and seedSources[1].note == "SEED" and seedSources[2].kind == "node", id)
+end
+
 -- Open water fish belong to Fishing and lead to their zones, which have no single point.
 local bass = 13756
 local fished = false
