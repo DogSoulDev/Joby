@@ -2,12 +2,11 @@ local _, ns = ...
 
 local L, Widgets, Format, Contacts = ns.L, ns.Widgets, ns.Format, ns.Contacts
 
--- Who was good or bad to work with: the marked name, its buttons and the window that lists them.
+-- Who was good or bad to work with: the marked name and the window that lists them.
 local ContactBook = {}
 ns.ContactBook = ContactBook
 
 local WIDTH, HEIGHT = 420, 440
-local BUTTON_HEIGHT = 24
 
 local STYLES = {
     [Contacts.GOOD] = { text = "ff20ff20", label = "CONTACT_GOOD", back = { 0.05, 0.45, 0.08 },
@@ -24,21 +23,6 @@ end
 
 function ContactBook.who(app, name)
     return ContactBook.mark(name, app:contact(name))
-end
-
--- A green or red button; the game's own only come in one colour.
-function ContactBook.button(parent, mark, width, onClick)
-    local style = STYLES[mark]
-    local button = CreateFrame("Button", nil, parent)
-    button:SetSize(width, BUTTON_HEIGHT)
-    local back = button:CreateTexture(nil, "BACKGROUND")
-    back:SetAllPoints()
-    back:SetColorTexture(style.back[1], style.back[2], style.back[3], 0.95)
-    button:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-    button.label = Widgets.text(button, "GameFontHighlight", L[style.label])
-    button.label:SetPoint("CENTER")
-    button:SetScript("OnClick", onClick)
-    return button
 end
 
 local function editBox(popup, form, label, letters, left, top, width)

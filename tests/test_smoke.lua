@@ -6,9 +6,18 @@ local frames = {}
 
 local Widget = {}
 
+local labels = {}
 local function widget()
     local object = { shown = true, scripts = {}, events = {}, points = {}, width = 600, height = 900 }
     return setmetatable(object, Widget)
+end
+
+-- Lettering is kept apart from the frames, to be searched for on screen.
+local function fontString(parent)
+    local label = widget()
+    label.parent = parent
+    labels[#labels + 1] = label
+    return label
 end
 
 local methods = {
@@ -86,6 +95,21 @@ local methods = {
     IsShown = function(self)
         return self.shown
     end,
+    IsVisible = function(self)
+        while self do
+            if self.shown == false then
+                return false
+            end
+            self = self.parent
+        end
+        return true
+    end,
+    SetDisplayInfo = function(self, display)
+        self.modelShown = display
+    end,
+    SetCreature = function(self, creature)
+        self.modelShown = creature
+    end,
     SetPoint = function(self, point, ...)
         self.points = { point, ... }
         self.anchors = self.anchors or {}
@@ -149,7 +173,7 @@ local methods = {
         self.attributes[name] = value
     end,
     CreateTexture = widget,
-    CreateFontString = widget,
+    CreateFontString = fontString,
     CreateMaskTexture = widget,
     CreateAnimationGroup = widget,
     CreateAnimation = widget,
@@ -515,7 +539,11 @@ assert(io.open(coverFile, "rb"), "missing cover texture"):close()
 for _, tab in ipairs(window.Tabs) do
     tab:Fire("OnClick")
 end
-assert(JobyDB.tab == "prices" and #window.Tabs == 7)
+assert(JobyDB.tab == "jobs" and #window.Tabs == 7)
+for index, key in ipairs({ "home", "prices", "professions", "map", "dungeons", "camp", "jobs" }) do
+    window.Tabs[index]:Fire("OnClick")
+    assert(JobyDB.tab == key, "tab " .. index .. " is " .. key)
+end
 window.ThanksButton:Fire("OnClick")
 assert(JobyDB.tab == "thanks" and window.selectedTab == 0, "thanks has no tab")
 window.ThanksButton:Fire("OnClick")
@@ -606,12 +634,22 @@ local function openTab(index)
 end
 
 local function openView(label)
-    openTab(2)
+    openTab(3)
     find(function(frame) return frame.text == label end, label):Fire("OnClick")
 end
 
 local function action(text)
     return find(function(frame) return frame.label and frame.label.text == text end, text)
+end
+
+-- Any line of lettering on screen.
+local function shows(text)
+    for _, label in ipairs(labels) do
+        if visible(label) and type(label.text) == "string" and label.text:find(text, 1, true) then
+            return label
+        end
+    end
+    error("not on screen: " .. text)
 end
 
 -- A tailoring recipe that is crafted and has a place to get it on the map.
@@ -631,7 +669,7 @@ for _, entry in ipairs(catalog:recipesFor(197)) do
 end
 assert(recipe, "the data must contain a locatable tailoring recipe")
 
-openTab(3)
+openTab(4)
 -- Whatever was pressed above, the rest of the visit is about tailoring.
 find(function(frame) return frame.profession and frame.profession.skillLine == 197 end, "tailoring"):Fire("OnClick")
 local material = catalog:materials(197)[1]
@@ -653,7 +691,7 @@ local function overviewBack()
 end
 picked()
 openTab(1)
-openTab(3)
+openTab(4)
 overviewBack()
 picked()
 find(function(frame) return frame.profession and frame.profession.skillLine == 197 end, "tailoring"):Fire("OnClick")
@@ -708,7 +746,7 @@ press(L.VIEW_RECIPES)
 
 -- The jobs tab lists what the chat asks of the character and only prepares replies.
 JobyDB.jobsTerms = false
-openTab(6)
+openTab(7)
 row(L.JOBS_TERMS_TITLE)
 local function say(event, message, sender, guid)
     loader:Fire("OnEvent", event, message, sender, "", "", "", "", 2, 2, "", 0, 1, guid)
@@ -778,12 +816,12 @@ row(L.JOBS_TERMS_TITLE)
 press(L.ACCEPT)
 assert(JobyDB.jobsTerms, "the terms are accepted once")
 -- Nothing said before accepting was read.
-row(L.JOBS_LISTENING_TITLE)
+shows(L.JOBS_LISTENING_TITLE)
 local previouslyRead = JobyCharDB.read[recipe.s]
 JobyCharDB.known[recipeId] = nil
 say("CHAT_MSG_CHANNEL", "busco " .. recipe.n, "Ana Sol", "Player-2")
 assert(not row("Ana Sol").entry.highlight, "unrecorded recipes are not marked as learned")
-row(L.JOBS_UNKNOWN)
+shows(L.JOBS_UNKNOWN)
 spellbook[recipeId] = true
 loader:Fire("OnEvent", "SPELLS_CHANGED")
 assert(JobyCharDB.known[recipeId], "the spellbook updates the learned recipe")
@@ -795,7 +833,7 @@ assert(row("Ana Sol").entry.selected and row("Ana Sol").selection.color[2] == 1,
     "a selected learned recipe stays green")
 assert(not row("Leo Mar").entry.highlight)
 row("Leo Mar"):Fire("OnClick")
-assert(row(L.JOBS_PROFESSION))
+assert(shows(L.JOBS_PROFESSION))
 row("Ana Sol"):Fire("OnClick")
 -- A profession chip leaves only its requests; pressing it again brings them all back.
 local function chip(skill)
@@ -818,11 +856,27 @@ chip(186):Fire("OnClick")
 assert(not listed("Leo Mar"))
 chip(186):Fire("OnClick")
 assert(listed("Leo Mar"))
--- Marking a sender colours their name; the same button takes the mark away.
-action(L.CONTACT_BAD):Fire("OnClick")
+-- Marking a sender colours their name; the same icon takes the mark away.
+local function markIcon(mark)
+    return find(function(frame) return frame.toggles == mark end, "mark " .. mark)
+end
+markIcon("-"):Fire("OnClick")
 assert(JobyDB.contacts["Ana Sol"] == "-" and row("Ana Sol").entry.text:find(L.CONTACT_BAD, 1, true))
-action(L.CONTACT_UNMARK:format(L.CONTACT_BAD)):Fire("OnClick")
+markIcon("-"):Fire("OnClick")
 assert(not JobyDB.contacts["Ana Sol"] and row("Ana Sol").entry.text == "Ana Sol")
+-- A quick reply only prepares the whisper, and the card moves on to "replied".
+assert(row("Ana Sol").entry.badge.text == L.JOBS_TAG_READY or row("Ana Sol").entry.badge.text == L.JOBS_TAG_MISSING)
+press(L.JOBS_QUICK_LATER)
+assert(whispers[#whispers].name == "Ana Sol" and whispers[#whispers].text == ns.Locales.es.JOBS_REPLY_LATER)
+table.remove(whispers)
+assert(row("Ana Sol").entry.badge.text == L.JOBS_STEP_REPLIED)
+local function doneStep()
+    return find(function(frame) return frame.step == 3 end, "done step")
+end
+doneStep():Fire("OnClick")
+assert(row("Ana Sol").entry.badge.text == L.JOBS_STEP_DONE)
+doneStep():Fire("OnClick")
+assert(row("Ana Sol").entry.badge.text == L.JOBS_STEP_REPLIED)
 -- A name added by hand, with a note, in the contacts window.
 say("CHAT_MSG_WHISPER", "hola", "leo mar", "Player-4")
 press(L.CONTACTS_OPEN)
@@ -901,6 +955,7 @@ assert(whispers[#whispers].name == "Ana Sol" and #whispers == 1)
 assert(whispers[1].text:find("¡Hola!", 1, true) and #whispers[1].text <= ns.Orders.LIMIT)
 press(L.ORDER_THANK)
 assert(whispers[#whispers].text == spanish.ORDER_THANKS and #whispers == 2)
+assert(row("Ana Sol").entry.badge.text == L.JOBS_STEP_DONE, "saying thanks closes the request")
 press(L.CLOSE)
 press(L.JOBS_DISMISS)
 for _, frame in ipairs(frames) do
@@ -1002,6 +1057,9 @@ assert(JobyDB.tab == "map", "a source opens the map")
 find(function(frame) return frame.title end, "source pin")
 
 openView(L.VIEW_RECIPES)
+assert(not findFrame(function(frame) return visible(frame) and frame.text == L.UPDATE_PRICES end),
+    "prices are only updated from their tab")
+openTab(2)
 local updateButton = find(function(frame) return frame.text == L.UPDATE_PRICES end, "update prices")
 updateButton:Fire("OnClick")
 assert(not JobyDB.prices["Reino-Alliance"], "no scan without the auction house")
@@ -1013,11 +1071,21 @@ auctionRows[#auctionRows + 1] = { item = recipe.m, count = 1, buyout = 5000000 }
 for _ = 1, 1200 do
     auctionRows[#auctionRows + 1] = { item = recipe.m, count = 1, buyout = 6000000 }
 end
+local noticed, quiet = nil, print
+print = function(text)
+    noticed = text
+end
 updateButton:Fire("OnClick")
 local scanner = findFrame(function(frame) return frame.events.REPLICATE_ITEM_LIST_UPDATE end)
 scanner:Fire("OnEvent", "REPLICATE_ITEM_LIST_UPDATE")
 runTimers()
+print = quiet
 assert(JobyDB.prices["Reino-Alliance"].items[recipe.m] == 5000000, "the cheapest buyout wins")
+local saved = 0
+for _ in pairs(JobyDB.prices["Reino-Alliance"].items) do
+    saved = saved + 1
+end
+assert(noticed and noticed:find(L.SCAN_THANKS:format(saved), 1, true), "a finished scan says thank you")
 assert(not scanner.events.REPLICATE_ITEM_LIST_UPDATE)
 
 -- The prices tab lists every material with its price, and how it moved since the scan before.
@@ -1027,7 +1095,7 @@ local function pricedRow(text)
         return frame.entry and tostring(frame.entry.text):find(text, 1, true) and frame.entry.right
     end, text).entry
 end
-openTab(7)
+openTab(2)
 find(function(frame) return frame.text == L.UPDATE_PRICES and frame.shown end, "price scan")
 search(material)
 assert(pricedRow(material).right ~= "" and not pricedRow(material).sub, "nothing to compare with yet")
@@ -1055,6 +1123,16 @@ assert(not listed(material), "another type is not listed")
 choose(L.MATERIAL_HERB, kind)
 assert(listed(material))
 choose(kind, L.PRICES_ANY_TYPE)
+-- What the professions make and the patterns are listed too, with their prices.
+choose(L.PRICES_ANY_TYPE, L.PRICES_CRAFTED)
+search(catalog:item(recipe.m).n)
+assert(pricedRow(catalog:item(recipe.m).n).id, "a crafted item is listed")
+choose(L.PRICES_CRAFTED, L.PRICES_RECIPES)
+local pattern = catalog:recipeItems({ [197] = true })[1]
+search(catalog:item(pattern).n)
+row(catalog:item(pattern).n):Fire("OnClick")
+row(L.PRICE_TEACHES)
+choose(L.PRICES_RECIPES, L.PRICES_ANY_TYPE)
 search("")
 openView(L.VIEW_RECIPES)
 
@@ -1103,7 +1181,10 @@ end
 -- Guide: a recipe for every stretch of tailoring, and its current rank in the list at once.
 JobyCharDB.list = JobyCharDB.list or {}
 openView(L.VIEW_GUIDE)
-assert(row(L.GUIDE_SCAN).entry.title, "the guide's own scan button")
+assert(row(L.GUIDE_PRICES).entry.title, "the guide leads to the prices tab")
+row(L.GUIDE_PRICES):Fire("OnClick")
+assert(JobyDB.tab == "prices")
+openView(L.VIEW_GUIDE)
 find(function(frame)
     local right = frame.entry and frame.entry.right or ""
     return right:find(L.GUIDE_WIN, 1, true) or right:find(L.GUIDE_LOSE, 1, true)
@@ -1137,7 +1218,7 @@ assert(JobyDB.tab == "professions" and row(zoneName), "back to the guide")
 find(function(frame) return frame.profession and frame.profession.skillLine == 197 end, "tailoring"):Fire("OnClick")
 
 -- Camping: the objects of the character's professions, with the effect and what they take.
-openTab(5)
+openTab(6)
 row(L.SKILL_197)
 row(L.CAMP_EFFECT)
 row(L.LIST_ADD):Fire("OnClick")
@@ -1296,6 +1377,12 @@ find(function(frame) return frame.scripts.OnMouseWheel end, "list"):Fire("OnMous
 -- Long texts make their row taller, and rows stack without overlapping.
 local list = ns.List.new(window)
 list.frame:SetSize(200, 300)
+list:set({ { text = "short" }, { text = "after" } })
+-- The game reports heights with rounding errors: rows that fit must not bring a scroll bar.
+list.frame:SetSize(200, 59.999)
+list:draw()
+assert(not list.bar:IsShown() and list.rows[2].shown, "a list that just fits has no scroll bar")
+list.frame:SetSize(200, 300)
 list:set({ { text = "short" }, { text = "long", sub = string.rep("x", 200) }, { text = "after" } })
 assert(list.rows[1].height == 30 and list.rows[2].height > 60)
 assert(list.rows[3].points[3] == -(list.rows[1].height + list.rows[2].height))
@@ -1374,7 +1461,7 @@ assert(ns.Format.source(catalog, { kind = "drop", key = "c6109" }).portrait(Crea
     "a hunted creature shows its face")
 assert(not ns.Format.source(catalog, { kind = "vendor", key = "c6109" }).portrait)
 assert(not ns.Format.source(catalog, { kind = "vendor", key = "c6109" }).sub:find(ns.L.ENEMY_RANK_3, 1, true))
-openTab(3)
+openTab(4)
 menuButtons[L.MATERIALS]()
 -- The search only finds what the player's professions use: the bass needs Fishing.
 search(catalog:item(bass).n)
@@ -1426,7 +1513,24 @@ find(function(frame) return frame.profession and frame.profession.skillLine == 1
 local hunted = catalog:rares(197, {})[1]
 assert(hunted, "some world enemy drops a tailoring recipe")
 choose(L.MATERIALS, L.MAP_RARES)
+-- Resting on a hunted creature shows it whole, in the list and on the map, and leaving hides it.
+local function model()
+    -- The off-screen models that learn faces hang from UIParent; the preview's does not.
+    return findFrame(function(frame) return frame.modelShown and frame.parent ~= UIParent and visible(frame) end)
+end
+row(hunted.npc.n):Fire("OnEnter")
+assert(model() and model().modelShown > 0, "a creature in the list shows its model")
+row(hunted.npc.n):Fire("OnLeave")
+assert(not model())
 row(hunted.npc.n):Fire("OnClick")
+local creaturePin = find(function(frame) return frame.creature and frame.creature.name == hunted.npc.n end,
+    "creature pin")
+creaturePin:Fire("OnEnter")
+local shownModel = assert(model(), "a creature pin shows its model")
+shownModel.parent.parent:Fire("OnUpdate")
+assert(model(), "it stays while the pointer is on the pin")
+creaturePin:Fire("OnLeave")
+assert(not model())
 row(ns.Format.recipeName(catalog, hunted.recipes[1].recipe)):Fire("OnClick")
 find(function(frame) return frame.text == L.BACK end, "back"):Fire("OnClick")
 choose(L.MAP_RARES, L.MATERIALS)
@@ -1440,7 +1544,7 @@ find(function(frame) return frame.template == "UIPanelCloseButton" end, "close o
 find(function(frame) return frame.profession and frame.profession.skillLine == 197 end, "tailoring"):Fire("OnClick")
 
 -- Every dungeon opens with its bosses and loot, and its items lead to the map.
-openTab(4)
+openTab(5)
 local function press(text)
     find(function(frame) return frame.text == text end, text):Fire("OnClick")
     runTimers()
@@ -1503,7 +1607,7 @@ for _, section in ipairs({ "npcs", "objects" }) do
         assert(not entity.dg or catalog:dungeonNamed(entity.dg), entity.dg)
     end
 end
-openTab(4)
+openTab(5)
 assert(not findFrame(function(frame) return visible(frame) and frame.text == L.BACK end), "the tab starts on the list")
 -- The profession icons narrow a dungeon down to one profession, or show all of them again.
 search(deadmines)
@@ -1632,7 +1736,7 @@ for _, skill in ipairs(skillList) do
     for _, label in ipairs({ L.VIEW_LEARN, L.VIEW_GUIDE, L.VIEW_RECIPES }) do
         pressAll(function() openView(label) end)
     end
-    for tab = 3, #window.Tabs do
+    for _, tab in ipairs({ 2, 4, 5, 6, 7 }) do
         pressAll(function() openTab(tab) end)
     end
     window:Fire("OnEvent", "GLOBAL_MOUSE_UP", "RightButton")

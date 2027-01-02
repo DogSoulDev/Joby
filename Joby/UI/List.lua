@@ -7,6 +7,8 @@ local L, Widgets = ns.L, ns.Widgets
 -- portrait (draws a face, false when it cannot; face is its size),
 -- highlight, highlightSelected, button ({ text, onClick, width, tip }), item (id whose game tooltip is shown),
 -- title (large gold name and brighter second line), note (third line, parchment coloured),
+-- iconSize, accent (edge colour), badge ({ text, color }), bar (0 to 1, drawn in barColor),
+-- creature ({ c, m, name }, shown in 3D instead of a tooltip),
 -- shareTip (what the share icon does, when it is not sharing), tint (card colour behind the row).
 local List = {}
 List.__index = List
@@ -41,14 +43,20 @@ local function iconSize(entry, listWidth)
         local side = entry.face or 36
         return side, side
     elseif entry.icon then
-        return 20, 20
+        local side = entry.iconSize or 20
+        return side, side
     end
     return 0, 0
 end
 
+-- A card's icon and lettering step aside for its coloured edge.
+local function edge(entry)
+    return entry.accent and 5 or 0
+end
+
 local function leftSpace(entry, listWidth)
     local width = iconSize(entry, listWidth)
-    return width > 0 and width + 8 or 4
+    return (width > 0 and width + 8 or 4) + edge(entry)
 end
 
 local function buttonWidth(frame, button)
@@ -79,6 +87,19 @@ local function createRow(list)
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(20, 20)
     row.icon:SetPoint("LEFT", 2, 0)
+
+    -- A card's coloured edge, status tag and remaining time.
+    row.accent = row:CreateTexture(nil, "BORDER")
+    row.accent:SetPoint("TOPLEFT", 0, -1)
+    row.accent:SetPoint("BOTTOMLEFT", 0, 1)
+    row.accent:SetWidth(3)
+    row.badgeBack = row:CreateTexture(nil, "BORDER")
+    row.badge = Widgets.text(row, "GameFontHighlightSmall")
+    row.track = row:CreateTexture(nil, "BORDER")
+    row.track:SetColorTexture(1, 1, 1, 0.12)
+    row.track:SetHeight(3)
+    row.bar = row:CreateTexture(nil, "ARTWORK")
+    row.bar:SetHeight(3)
 
     row.share = CreateFrame("Button", nil, row)
     row.share:SetSize(22, 22)
@@ -117,7 +138,16 @@ local function createRow(list)
 
     row:SetScript("OnEnter", function(self)
         local entry = self.entry
-        if entry and (entry.tooltip or entry.item) then
+        if entry and entry.creature then
+            -- A creature shows itself, with what the tooltip says under its name.
+            local lines = {}
+            for index = 2, entry.tooltip and #entry.tooltip or 0 do
+                lines[#lines + 1] = entry.tooltip[index]
+            end
+            ns.Preview.show(self, function()
+                return self.entry and self.entry.creature
+            end, entry.tooltip and lines or { entry.sub })
+        elseif entry and (entry.tooltip or entry.item) then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             -- An item shows the game's own tooltip, with our lines below it.
             if entry.item then
@@ -133,8 +163,9 @@ local function createRow(list)
             GameTooltip:Show()
         end
     end)
-    row:SetScript("OnLeave", function()
+    row:SetScript("OnLeave", function(self)
         GameTooltip:Hide()
+        ns.Preview.hide(self)
     end)
     row:SetScript("OnClick", function(self)
         local entry = self.entry
@@ -154,6 +185,7 @@ local function fill(row, entry, width, listWidth, rightWidth)
     row.icon:SetShown(iconWidth > 0)
     if iconWidth > 0 then
         row.icon:SetSize(iconWidth, iconHeight)
+        row.icon:SetPoint("LEFT", 2 + edge(entry), 0)
         row.icon:SetTexCoord(unpack(entry.crop or FULL))
         if not (entry.portrait and entry.portrait(row.icon)) then
             row.icon:SetTexture(entry.picture or entry.icon)
@@ -189,7 +221,7 @@ local function fill(row, entry, width, listWidth, rightWidth)
     row.right:SetText(entry.right or "")
 
     local hasSub = entry.sub ~= nil and entry.sub ~= ""
-    local twoLines = hasSub or entry.note ~= nil
+    local twoLines = hasSub or entry.note ~= nil or entry.badge ~= nil
     row.text:ClearAllPoints()
     row.text:SetPoint(twoLines and "TOPLEFT" or "LEFT", left, twoLines and -PADDING / 2 or 0)
     row.text:SetWidth(width)
@@ -206,6 +238,35 @@ local function fill(row, entry, width, listWidth, rightWidth)
     row.note:SetWidth(width)
     row.note:SetText(entry.note or "")
     row.note:SetShown(entry.note ~= nil)
+    row.accent:SetShown(entry.accent ~= nil)
+    if entry.accent then
+        row.accent:SetColorTexture(unpack(entry.accent))
+    end
+    row.badge:SetShown(entry.badge ~= nil)
+    row.badgeBack:SetShown(entry.badge ~= nil)
+    if entry.badge then
+        row.badge:ClearAllPoints()
+        row.badge:SetPoint("TOPLEFT", entry.note and row.note or hasSub and row.sub or row.text,
+            "BOTTOMLEFT", 5, -LINE_GAP - 2)
+        row.badge:SetText(entry.badge.text)
+        row.badgeBack:ClearAllPoints()
+        row.badgeBack:SetPoint("TOPLEFT", row.badge, "TOPLEFT", -5, 2)
+        row.badgeBack:SetPoint("BOTTOMRIGHT", row.badge, "BOTTOMRIGHT", 5, -2)
+        local color = entry.badge.color
+        row.badgeBack:SetColorTexture(color[1], color[2], color[3], 0.45)
+    end
+    row.track:SetShown(entry.bar ~= nil)
+    row.bar:SetShown(entry.bar ~= nil)
+    if entry.bar then
+        local room = math.max(1, (listWidth or 0) - SCROLL_SPACE - left - 8)
+        row.track:ClearAllPoints()
+        row.track:SetPoint("BOTTOMLEFT", left, 3)
+        row.track:SetWidth(room)
+        row.bar:ClearAllPoints()
+        row.bar:SetPoint("BOTTOMLEFT", left, 3)
+        row.bar:SetWidth(math.max(1, room * entry.bar))
+        row.bar:SetColorTexture(unpack(entry.barColor))
+    end
     -- Rows are reused, so dimming is always set both ways.
     row.icon:SetDesaturated(entry.dim == true)
     local boost = Widgets.highContrast() and 0.25 or 0
@@ -287,6 +348,12 @@ function List:rowHeight(entry)
     if entry.note then
         height = height + LINE_GAP + self:textSize("GameFontHighlightSmall", entry.note, width)
     end
+    if entry.badge then
+        height = height + LINE_GAP + 4 + self:textSize("GameFontHighlightSmall", entry.badge.text, width)
+    end
+    if entry.bar then
+        height = height + 8
+    end
     local right = self:rightWidth(entry)
     if right > 0 then
         height = math.max(height, self:textSize("GameFontHighlightSmall", entry.right, right))
@@ -297,7 +364,8 @@ end
 
 -- First offset from which everything left fits in the list.
 function List:maxOffset()
-    local room = math.max(1, self.frame:GetHeight() or 0)
+    -- The game reports heights with rounding errors: a row must miss the room by a whole pixel.
+    local room = math.max(1, self.frame:GetHeight() or 0) + 1
     local first = #self.entries
     while first > 0 do
         room = room - self:rowHeight(self.entries[first])
@@ -311,7 +379,9 @@ function List:maxOffset()
     if entry then
         local height = self:rowHeight(entry)
         local viewport = math.max(1, self.frame:GetHeight() or 0)
-        offset = offset + math.max(0, height - viewport) / height
+        if height - viewport > 1 then
+            offset = offset + (height - viewport) / height
+        end
     end
     return offset
 end
@@ -382,7 +452,7 @@ function List:draw()
     for index = first + 1, #self.entries do
         local entry = self.entries[index]
         local height = self:rowHeight(entry)
-        if shown > 0 and top + height > limit then
+        if shown > 0 and top + height > limit + 1 then
             break
         end
         shown = shown + 1

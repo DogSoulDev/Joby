@@ -1,13 +1,11 @@
 local _, ns = ...
 
 local L, Widgets, Format, Browser = ns.L, ns.Widgets, ns.Format, ns.Browser
-
 -- What players in the chat are asking for and the character's professions can serve.
 local JobsPage = {}
 ns.JobsPage = JobsPage
 
 local REFRESH = 15
-local BUTTON = 80
 local CONTACTS_WIDTH = 120
 -- Width over height of the scene stored in Art\Tavern.tga.
 local SCENE_ASPECT = 1536 / 1024
@@ -24,13 +22,15 @@ local TERMS = {
     { "ACCEPTING", true }, { "DECLARE" },
 }
 
+local GREEN, ORANGE = { 0.12, 0.8, 0.2 }, { 1, 0.5, 0.15 }
+local GOLD, GREY, BLUE = { 1, 0.78, 0 }, { 0.6, 0.6, 0.6 }, { 0.2, 0.55, 1 }
 local STATUS = {
-    ready = { color = "ff20ff20", green = true },
-    known = { color = "ff20ff20", green = true },
-    unchecked = { color = "ff20ff20", green = true },
-    unknown = { color = "ff9d9d9d" },
-    lacking = { color = "ffff8040" },
-    profession = { color = "ffffd100" },
+    ready = { color = "ff20ff20", green = true, rgb = GREEN, tag = "JOBS_TAG_READY" },
+    known = { color = "ff20ff20", green = true, rgb = ORANGE, tag = "JOBS_TAG_MISSING" },
+    unchecked = { color = "ff20ff20", green = true, rgb = GREEN, tag = "JOBS_TAG_READY" },
+    unknown = { color = "ff9d9d9d", rgb = GREY, tag = "JOBS_TAG_UNKNOWN" },
+    lacking = { color = "ffff8040", rgb = ORANGE, tag = "JOBS_TAG_LACKING" },
+    profession = { color = "ffffd100", rgb = GOLD, tag = "JOBS_TAG_ASK" },
 }
 
 function JobsPage.status(app, catalog, request)
@@ -51,7 +51,7 @@ function JobsPage.subject(catalog, request)
 end
 
 -- A list over the scene: see-through, with a gold line on top instead of the game's inset.
-local function panel(page)
+function JobsPage.panel(page)
     local list = ns.List.new(page)
     list.inset:Hide()
     list.frame:SetFrameLevel(page:GetFrameLevel() + 1)
@@ -108,11 +108,13 @@ function JobsPage.create(parent, app, catalog)
     help:SetJustifyH("LEFT")
     help:SetWordWrap(true)
 
-    local list, detail = panel(page), panel(page)
-    -- The notice and the waiting state: a card low enough to leave the scene in sight.
-    local card = panel(page)
+    local list = JobsPage.panel(page)
+    local detail = ns.RequestCard.new(page)
+    -- The legal notice: a card low enough to leave the scene in sight.
+    local card = JobsPage.panel(page)
     -- Nothing on it can be pressed, so its rows do not light up under the mouse.
     card.still = true
+    local notice = Widgets.notice(page)
     -- Outside the card, so it is in sight however far the terms have been scrolled.
     local accept = Widgets.button(page, L.ACCEPT, ACCEPT_WIDTH, function()
         ns.Game.playSound("IG_MAINMENU_OPTION_CHECKBOX_ON")
@@ -128,17 +130,9 @@ function JobsPage.create(parent, app, catalog)
         book.open(selected)
     end)
     contacts:SetFrameLevel(page:GetFrameLevel() + 3)
-    -- Under the request: one press marks its sender, another takes the mark away.
-    local marks = {}
-    for index, mark in ipairs({ ns.Contacts.GOOD, ns.Contacts.BAD }) do
-        marks[index] = ns.ContactBook.button(page, mark, 100, function()
-            app:toggleContact(selected, mark)
-        end)
-        marks[index]:SetFrameLevel(page:GetFrameLevel() + 3)
-    end
 
     local chips = {}
-    local shownDetail, filter, cardAccepted, render
+    local filter, render
 
     local function status(request)
         return JobsPage.status(app, catalog, request)
@@ -177,61 +171,104 @@ function JobsPage.create(parent, app, catalog)
         return words.JOBS_REPLY_ASK:format(words["SKILL_" .. request.skill])
     end
 
-    local function detailEntries(request)
-        if not request then
-            return {}
-        end
+    local function minutesLeft(request)
+        return math.max(1, math.ceil((ns.Requests.TTL - (ns.Game.now() - request.time)) / 60))
+    end
+
+    -- What the card of one request says and does.
+    local function detailOf(request)
         local key, label = status(request)
         local recipe = request.recipeId and catalog:recipe(request.recipeId)
-        local entries = {}
-        local function add(entry)
-            entries[#entries + 1] = entry
+        local words = ns.Locales[ns.Orders.language(request.text, ns.language)]
+        local mark, note = app:contact(request.sender)
+        local function quick(text, reply)
+            return { text = text, tip = reply, onClick = function()
+                app:replyRequest(request, reply)
+            end }
         end
-        add({
-            text = subject(request),
-            sub = ns.ContactBook.who(app, request.sender) .. " · " .. age(request),
-            icon = icon(request),
-            item = request.itemId or recipe and recipe.m and catalog:item(recipe.m) and recipe.m or nil,
-            title = true,
-        })
-        local _, note = app:contact(request.sender)
-        if note and note ~= "" then
-            add({ text = L.CONTACT_NOTE:format(note) })
-        end
-        add({ text = request.text })
         -- A recipe the character knows gets the full order sheet.
         local craft = recipe and (key == "ready" or key == "known" or key == "unchecked")
-        add({
-            text = label,
-            sub = request.replied and L.JOBS_REPLIED or (craft and L.ORDER_HELP or L.JOBS_REPLY_HELP),
-            button = { text = craft and L.ORDER_OPEN or L.JOBS_REPLY, width = BUTTON, onClick = function()
-                if craft then
-                    book:Hide()
-                    sheet.open(request)
-                else
-                    app:replyRequest(request, replyText(request, key))
-                end
-            end },
-        })
-        add({
-            text = L.JOBS_DISMISS_HELP,
-            button = { text = L.JOBS_DISMISS, width = BUTTON, onClick = function()
-                app:dismissRequest(request.sender)
-            end },
-        })
+        local primary
+        if craft then
+            primary = { text = L.ORDER_OPEN, tip = L.ORDER_HELP, onClick = function()
+                book:Hide()
+                sheet.open(request)
+            end }
+        else
+            primary = quick(L.JOBS_REPLY, replyText(request, key))
+        end
 
+        local materials, total
         if recipe then
             local calculator = Browser.pricing(app, catalog)
-            local reagents = Browser.reagentRows(app, catalog, recipe, calculator)
-            if #reagents > 0 then
-                local cost = calculator:reagentCost(request.recipeId)
-                add({ text = L.MATERIALS, header = true, right = cost and Format.money(cost) or L.PRICE_UNKNOWN })
-                for _, row in ipairs(reagents) do
-                    add(row)
-                end
-            end
+            materials = Browser.reagentRows(app, catalog, recipe, calculator)
+            local cost = calculator:reagentCost(request.recipeId)
+            total = cost and Format.money(cost) or L.PRICE_UNKNOWN
         end
-        return entries
+
+        return {
+            key = request.sender,
+            name = ns.ContactBook.who(app, request.sender),
+            subject = subject(request),
+            icon = icon(request),
+            item = request.itemId or recipe and recipe.m and catalog:item(recipe.m) and recipe.m or nil,
+            info = subject(request) .. " · " .. age(request) .. " · " .. L.JOBS_EXPIRES:format(minutesLeft(request)),
+            mark = mark,
+            note = note and note ~= "" and L.CONTACT_NOTE:format(note) or nil,
+            message = request.text,
+            status = label,
+            color = STATUS[key].rgb,
+            step = request.done and 3 or request.replied and 2 or 1,
+            materials = materials,
+            total = total,
+            quick = {
+                quick(L.JOBS_QUICK_WHERE, words.JOBS_REPLY_WHERE),
+                quick(L.JOBS_QUICK_LATER, words.JOBS_REPLY_LATER),
+                quick(L.JOBS_QUICK_NO, words.JOBS_REPLY_NO),
+            },
+            primary = primary,
+            onMark = function(wanted)
+                app:toggleContact(request.sender, wanted)
+            end,
+            onDone = function()
+                app:completeRequest(request, not request.done)
+            end,
+            onDismiss = function()
+                app:dismissRequest(request.sender)
+            end,
+        }
+    end
+
+    -- The card of a request in the list: where it stands and how long it has left.
+    local function listEntry(request, key, green)
+        local style = STATUS[key]
+        local tag = L[key == "ready" and request.itemId and "JOBS_TAG_HAVE" or style.tag]
+        local color = style.rgb
+        if request.done then
+            tag, color = L.JOBS_STEP_DONE, GREY
+        elseif request.replied then
+            tag, color = L.JOBS_STEP_REPLIED, BLUE
+        end
+        local left = math.max(0, 1 - (ns.Game.now() - request.time) / ns.Requests.TTL)
+        return {
+            text = ns.ContactBook.who(app, request.sender),
+            sub = request.text,
+            note = subject(request),
+            right = age(request),
+            icon = icon(request),
+            iconSize = 32,
+            accent = { style.rgb[1], style.rgb[2], style.rgb[3], 1 },
+            badge = { text = tag, color = color },
+            bar = left,
+            barColor = left > 0.5 and GREEN or left > 0.2 and GOLD or ORANGE,
+            highlight = green,
+            highlightSelected = true,
+            selected = request.sender == selected,
+            onClick = function()
+                selected = request.sender
+                render()
+            end,
+        }
     end
 
     local function terms()
@@ -343,42 +380,40 @@ function JobsPage.create(parent, app, catalog)
         list.frame:SetPoint("BOTTOMRIGHT", page, "BOTTOM", -GAP / 2, GAP)
         detail.frame:ClearAllPoints()
         detail.frame:SetPoint("TOPLEFT", page, "TOP", GAP / 2, -top)
-        local markHeight = 24 * Widgets.textScale()
-        detail.frame:SetPoint("BOTTOMRIGHT", -GAP, 2 * GAP + markHeight)
-        local markWidth = (width / 2 - GAP / 2 - 2 * GAP) / 2
-        for index, button in ipairs(marks) do
-            button:SetSize(markWidth, markHeight)
-            button:ClearAllPoints()
-            button:SetPoint("BOTTOMRIGHT", -GAP - (#marks - index) * (markWidth + GAP), GAP)
-        end
+        detail.frame:SetPoint("BOTTOMRIGHT", -GAP, GAP)
         return top
     end
 
-    local function setCard(entries, top, accepted)
+    -- The legal notice, with the button to accept it under the card.
+    local function showTerms(top)
         local width, height = pageSize()
         local scale = Widgets.textScale()
-        -- Until they are accepted, the button sits under the card.
-        local bottom = accepted and 2 * GAP or ACCEPT_HEIGHT * scale + 3 * GAP
+        local bottom = ACCEPT_HEIGHT * scale + 3 * GAP
         accept:ClearAllPoints()
         accept:SetPoint("BOTTOM", 0, 2 * GAP)
         card.frame:ClearAllPoints()
         card.frame:SetPoint("BOTTOM", 0, bottom)
-        card.frame:SetWidth(math.min((accepted and CARD_WIDTH or TERMS_WIDTH) * scale, width - 4 * GAP))
-        local wanted = 0
+        card.frame:SetWidth(math.min(TERMS_WIDTH * scale, width - 4 * GAP))
+        local entries, wanted = terms(), 0
         for _, entry in ipairs(entries) do
             wanted = wanted + card:rowHeight(entry)
         end
         card.frame:SetHeight(math.min(wanted, height - top - bottom - GAP))
         -- Redrawing must not send the reader back to the top.
-        card:set(entries, "", cardAccepted == accepted)
-        cardAccepted = accepted
+        card:set(entries, "", card.shown == true)
+        card.shown = true
     end
 
-    local function waiting()
+    local function showWaiting()
+        local width = pageSize()
+        notice:ClearAllPoints()
+        notice:SetPoint("BOTTOM", 0, 2 * GAP)
+        local room = math.min(CARD_WIDTH * Widgets.textScale(), width - 4 * GAP)
         if #app.professions == 0 then
-            return { { text = L.PROFESSIONS_EMPTY } }
+            notice:fit(room, L.TAB_JOBS, L.PROFESSIONS_EMPTY)
+        else
+            notice:fit(room, L.JOBS_LISTENING_TITLE, L.JOBS_EMPTY, true)
         end
-        return { { text = L.JOBS_LISTENING_TITLE, sub = L.JOBS_EMPTY, icon = Browser.LIST_ICON, title = true } }
     end
 
     function render()
@@ -396,33 +431,38 @@ function JobsPage.create(parent, app, catalog)
             filter = nil
         end
         for _, request in ipairs(requests) do
-            local _, label, green = status(request)
+            local key, _, green = status(request)
             local count = counts[request.skill] or { all = 0, green = 0 }
             counts[request.skill] = count
             count.all = count.all + 1
             count.green = count.green + (green and 1 or 0)
             if not filter or request.skill == filter then
                 bySender[request.sender] = request
-                rows[#rows + 1] = { request = request, label = label, green = green, order = #rows }
+                rows[#rows + 1] = { request = request, key = key, green = green, order = #rows }
             end
         end
 
         local top = layout(counts)
         local busy = #requests > 0
         list.frame:SetShown(busy)
-        detail.frame:SetShown(busy)
-        for _, button in ipairs(marks) do
-            button:SetShown(false)
-        end
-        card.frame:SetShown(not busy)
+        card.frame:SetShown(not accepted)
+        notice:SetShown(accepted and not busy)
         accept:SetShown(not accepted)
         if not busy then
-            setCard(accepted and waiting() or terms(), top, accepted)
-            shownDetail = nil
+            detail.frame:Hide()
+            if accepted then
+                showWaiting()
+            else
+                showTerms(top)
+            end
             return
         end
-        -- What can be done goes first; otherwise the newest.
+        -- What can be done goes first, then the newest; served requests go last.
         table.sort(rows, function(a, b)
+            local servedA, servedB = a.request.done == true, b.request.done == true
+            if servedA ~= servedB then
+                return servedB
+            end
             if a.green ~= b.green then
                 return a.green == true
             end
@@ -437,31 +477,15 @@ function JobsPage.create(parent, app, catalog)
 
         local entries = {}
         for _, row in ipairs(rows) do
-            local request = row.request
-            entries[#entries + 1] = {
-                text = ns.ContactBook.who(app, request.sender),
-                sub = request.text,
-                note = row.label .. (request.replied and (" · " .. L.JOBS_REPLIED) or ""),
-                right = age(request),
-                icon = icon(request),
-                highlight = row.green,
-                highlightSelected = true,
-                selected = request.sender == selected,
-                onClick = function()
-                    selected = request.sender
-                    render()
-                end,
-            }
+            entries[#entries + 1] = listEntry(row.request, row.key, row.green)
         end
         local empty = filter and L.JOBS_NOTHING_FOR:format(L["SKILL_" .. filter]) or L.JOBS_EMPTY
         list:set(entries, empty, true)
-        detail:set(detailEntries(bySender[selected]), "", selected == shownDetail)
-        shownDetail = selected
-        local current = bySender[selected] and app:contact(selected)
-        for index, mark in ipairs({ ns.Contacts.GOOD, ns.Contacts.BAD }) do
-            local key = mark == ns.Contacts.GOOD and "CONTACT_GOOD" or "CONTACT_BAD"
-            marks[index].label:SetText(current == mark and L.CONTACT_UNMARK:format(L[key]) or L[key])
-            marks[index]:SetShown(bySender[selected] ~= nil)
+        if bySender[selected] then
+            local width, height = pageSize()
+            detail:show(detailOf(bySender[selected]), width / 2 - GAP * 1.5, height - top - GAP)
+        else
+            detail.frame:Hide()
         end
     end
 

@@ -366,6 +366,52 @@ function Catalog:teaches(itemId)
     return itemIndex(self).teaches[itemId]
 end
 
+-- Sorted once for each set of professions: thousands of names, redrawn often.
+local function byName(self, kind, skills, collect)
+    local chosen = {}
+    for skill in pairs(skills or {}) do
+        chosen[#chosen + 1] = skill
+    end
+    table.sort(chosen)
+    local key = kind .. (skills and table.concat(chosen, ",") or "*")
+    if not self:derived()[key] then
+        local found, list = {}, {}
+        collect(found)
+        for id in pairs(found) do
+            if self:item(id) then
+                list[#list + 1] = id
+            end
+        end
+        table.sort(list, function(a, b)
+            return self:item(a).n < self:item(b).n
+        end)
+        self.cache[key] = list
+    end
+    return self.cache[key]
+end
+
+-- What the recipes of these professions ({[skill] = true}, nil for all) make.
+function Catalog:products(skills)
+    return byName(self, "products", skills, function(found)
+        for _, recipe in pairs(self:section("recipes")) do
+            if recipe.m and (not skills or skills[recipe.s]) then
+                found[recipe.m] = true
+            end
+        end
+    end)
+end
+
+-- The patterns, formulas and the like that teach their recipes.
+function Catalog:recipeItems(skills)
+    return byName(self, "recipeItems", skills, function(found)
+        for itemId, recipeId in pairs(itemIndex(self).teaches) do
+            if not skills or skills[self:recipe(recipeId).s] then
+                found[itemId] = true
+            end
+        end
+    end)
+end
+
 -- Professions that consume the item, as a sorted list of skill lines.
 function Catalog:usedBy(itemId)
     local list = {}

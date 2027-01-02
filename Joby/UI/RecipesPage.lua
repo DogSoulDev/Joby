@@ -39,24 +39,13 @@ function RecipesPage.create(parent, app, catalog)
     local search = Controls.search(page, 130, refresh)
     search:SetPoint("LEFT", order, "RIGHT", 16, 0)
 
-    local update = Widgets.button(page, L.UPDATE_PRICES, 140, function()
-        if app.scan.running then
-            app:cancelPriceUpdate()
-        else
-            app:updatePrices(function(itemId)
-                return catalog:item(itemId) ~= nil
-            end)
-        end
-    end)
     local priceTime = Widgets.text(page, "GameFontDisableSmall")
     priceTime:SetJustifyH("LEFT")
     priceTime:SetWordWrap(false)
     Widgets.responsive(function(scale)
         filter:SetPoint("TOPLEFT", 8, -42 * scale)
-        update:SetPoint("TOPRIGHT", -8, -67 * scale)
         priceTime:SetPoint("TOPLEFT", 8, -72 * scale)
-        -- Cut short before it runs under the button.
-        priceTime:SetPoint("TOPRIGHT", update, "TOPLEFT", -8, -5 * scale)
+        priceTime:SetPoint("TOPRIGHT", -8, -72 * scale)
     end)
 
     local function detail(calculator)
@@ -280,7 +269,6 @@ function RecipesPage.create(parent, app, catalog)
         filter:SetShown(not open)
         order:SetShown(not open)
         search:SetShown(not open)
-        update:SetText(app.scan.running and L.CANCEL or L.UPDATE_PRICES)
         priceTime:SetText(Browser.priceStatus(app))
 
         if open then

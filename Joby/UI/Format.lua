@@ -148,14 +148,15 @@ local function npcLevel(npc)
     return L.LEVEL:format(level)
 end
 
--- Draws the face of a creature ("c12") into a texture; nil for anything else.
-local function faceOf(catalog, key)
+-- What is needed to show a creature ("c12"), and the function that draws its face into a
+-- texture; nil for anything else.
+local function creatureOf(catalog, key)
     local npc = key and key:sub(1, 1) == "c" and catalog:entity(key)
     if not npc then
         return nil
     end
-    local creature = { c = tonumber(key:sub(2)), m = npc.m }
-    return function(texture, redraw)
+    local creature = { c = tonumber(key:sub(2)), m = npc.m, name = npc.n }
+    return creature, function(texture, redraw)
         return ns.Game.portrait(texture, creature, redraw)
     end
 end
@@ -249,9 +250,14 @@ function Format.source(catalog, source)
     elseif kind == "craft" then
         icon = CRAFT_ICONS[catalog:recipe(source.recipe).s] or icon
     end
+    local creature, portrait
+    if HUNTED[kind] then
+        creature, portrait = creatureOf(catalog, source.key)
+    end
     return {
         icon = icon,
-        portrait = HUNTED[kind] and faceOf(catalog, source.key) or nil,
+        portrait = portrait,
+        creature = creature,
         face = FACE_SIZE,
         text = Format.color("ffffd100", label .. ": ") .. name,
         sub = table.concat(detail, " · "),

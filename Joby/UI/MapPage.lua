@@ -20,6 +20,7 @@ local function pinsFor(catalog, sources)
         local entrance = entity and entity.dg
         local icon = entrance and Format.ENTRANCE_ICON or source.icon
         local portrait = not entrance and source.portrait or nil
+        local creature = not entrance and source.creature or nil
         for _, spawn in ipairs(source.spots or catalog:positions(entity)) do
             local uiMap = spawn[1]
             if not byMap[uiMap] then
@@ -36,6 +37,7 @@ local function pinsFor(catalog, sources)
                         y = y,
                         icon = icon,
                         portrait = portrait,
+                        creature = creature,
                         quest = source.icon == Format.SOURCE_ICONS.quest,
                         title = source.title,
                         detail = Format.coords({ x = x, y = y }),
@@ -274,7 +276,7 @@ function MapPage.create(parent, app, catalog)
             if search.matches(name) then
                 entries[#entries + 1] = {
                     text = shown or name, sub = sub, icon = icon, tooltip = tooltip,
-                    portrait = face and face.portrait, face = face and face.face,
+                    portrait = face and face.portrait, face = face and face.face, creature = face and face.creature,
                     onClick = function()
                         open(new)
                         render()

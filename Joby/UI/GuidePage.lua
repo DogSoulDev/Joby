@@ -186,30 +186,16 @@ function GuidePage.create(parent, app, catalog)
         recipeBody(add, step.id, step.crafts, calculator)
     end
 
+    -- Prices are only updated from their tab; this line says how old they are and leads there.
     local function priceRow()
-        local scan, time = app.scan, app:pricesTime()
-        local sub = time and L.GUIDE_SCANNED:format(ns.Game.formatTime(time)) or L.GUIDE_NO_PRICES
-        if scan.running then
-            sub = scan.total > 0 and L.SCAN_PROGRESS:format(math.floor(scan.done / scan.total * 100))
-                or L.SCAN_WAITING
-        elseif scan.error == "closed" then
-            sub = Format.color("ffff4040", L.SCAN_CLOSED)
-        elseif scan.error == "throttled" then
-            sub = Format.color("ffff4040", L.SCAN_THROTTLED)
-        end
+        local known = app.scan.running or app.scan.error or app:pricesTime()
         return {
-            text = scan.running and L.CANCEL or L.GUIDE_SCAN,
-            sub = sub,
+            text = L.GUIDE_PRICES,
+            sub = known and ns.Browser.priceStatus(app) or L.GUIDE_NO_PRICES,
             icon = PRICE_ICON,
             title = true,
             onClick = function()
-                if app.scan.running then
-                    app:cancelPriceUpdate()
-                else
-                    app:updatePrices(function(itemId)
-                        return catalog:item(itemId) ~= nil
-                    end)
-                end
+                app:selectTab("prices")
             end,
         }
     end

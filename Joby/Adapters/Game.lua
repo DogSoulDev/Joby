@@ -261,6 +261,11 @@ function Game.spellLink(spellId)
     end
 end
 
+-- A notice only the player sees; nothing is sent to anyone.
+function Game.announce(key, ...)
+    print("|cffffd100Joby:|r " .. ns.L[key]:format(...))
+end
+
 -- Only writes into the chat box: the player decides whether to send it.
 function Game.writeChat(text)
     if #text > 255 then
@@ -342,9 +347,14 @@ local function learnModel(npcId, onLearned)
     C_Timer.After(0.5, check)
 end
 
+-- The look of a creature, from the shipped data or as learnt from the client; nil if unknown.
+function Game.displayId(creature)
+    return creature.m or models[creature.c] or nil
+end
+
 -- Draws a boss face into the texture; false while there is none to draw.
 function Game.portrait(texture, boss, onLearned)
-    local id = boss.m or models[boss.c]
+    local id = Game.displayId(boss)
     if not SetPortraitTextureFromCreatureDisplayID then
         return false
     end

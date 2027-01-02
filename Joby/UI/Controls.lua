@@ -28,6 +28,11 @@ function Controls.professionBar(parent, app, all)
     label:SetWordWrap(false)
     local rank = Widgets.text(text, "GameFontHighlight")
     rank:SetPoint("BOTTOMLEFT")
+    -- The two lines grow with the lettering, and the pages below already start further down.
+    Widgets.responsive(function(scale)
+        bar:SetHeight(36 * scale)
+        text:SetHeight(34 * scale)
+    end)
     local buttons = {}
     local offset = all and 1 or 0
 

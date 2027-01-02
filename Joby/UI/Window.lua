@@ -10,12 +10,12 @@ local FRAME_NAME = "JobyWindow"
 
 local TABS = {
     { key = "home", text = "TAB_HOME", icon = "Interface\\Icons\\INV_Misc_Rune_01" },
+    { key = "prices", text = "TAB_PRICES", icon = "Interface\\Icons\\INV_Misc_Coin_02" },
     { key = "professions", text = "TAB_PROFESSIONS", icon = "Interface\\Icons\\Trade_BlackSmithing" },
     { key = "map", text = "TAB_MAP", icon = "Interface\\Icons\\INV_Misc_Map_01" },
     { key = "dungeons", text = "TAB_DUNGEONS", icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" },
     { key = "camp", text = "TAB_CAMP", icon = "Interface\\Icons\\Spell_Fire_Fire" },
     { key = "jobs", text = "TAB_JOBS", icon = "Interface\\Icons\\INV_Misc_Coin_01" },
-    { key = "prices", text = "TAB_PRICES", icon = "Interface\\Icons\\INV_Misc_Coin_02" },
 }
 local TAB_NAMES = { thanks = "TAB_THANKS" }
 for _, tab in ipairs(TABS) do

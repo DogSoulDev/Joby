@@ -114,6 +114,12 @@ function App:replyRequest(request, text)
     self:render()
 end
 
+-- The player's own tick, so a served request is not answered twice.
+function App:completeRequest(request, done)
+    request.done = done
+    self:render()
+end
+
 -- The contacts are private: nothing here ever sends them anywhere.
 function App:contact(name)
     return ns.Contacts.get(self.settings.contacts, name)
@@ -384,6 +390,11 @@ function App:updatePrices(wanted)
             local old = self.priceBook[realm]
             self.priceBook[realm] = { time = self.game.now(), items = prices,
                 previous = old and old.items, previousTime = old and old.time }
+            local saved = 0
+            for _ in pairs(prices) do
+                saved = saved + 1
+            end
+            self.game.announce("SCAN_THANKS", saved)
         end
         self:render()
     end)

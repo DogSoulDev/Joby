@@ -291,8 +291,10 @@ function Requests:add(sender, text, found, now)
     end
     local previous = self.entries[sender]
     found.sender, found.text, found.time = sender, text, now
-    found.replied = previous and previous.recipeId == found.recipeId
-        and previous.itemId == found.itemId and previous.skill == found.skill and previous.replied
+    local repeated = previous and previous.recipeId == found.recipeId
+        and previous.itemId == found.itemId and previous.skill == found.skill
+    found.replied = repeated and previous.replied
+    found.done = repeated and previous.done
     self.entries[sender] = found
 
     local all = self:list(now)

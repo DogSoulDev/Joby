@@ -49,7 +49,7 @@ function OrderSheet.create(parent, app, catalog)
             rows[index] = {
                 text = material.count .. "x " .. material.label,
                 sub = L.HAVE:format(material.have, material.count),
-                button = { text = material.mine and L.ORDER_MINE or L.ORDER_THEIRS, width = 120,
+                button = { text = material.mine and L.ORDER_MINE or L.ORDER_THEIRS, width = 140,
                     onClick = function()
                         material.mine = not material.mine
                         draw()
@@ -148,6 +148,7 @@ function OrderSheet.create(parent, app, catalog)
     send:SetPoint("BOTTOMLEFT", 22, 16)
     local thanks = button(L.ORDER_THANK, 130, function()
         app:replyRequest(request, words().ORDER_THANKS)
+        app:completeRequest(request, true)
     end)
     thanks:SetPoint("LEFT", send, "RIGHT", 8, 0)
     local close = Widgets.button(popup, L.CLOSE, 100, function()

@@ -9,6 +9,7 @@ Widgets.COVER = "Interface\\AddOns\\Joby\\Art\\Cover.tga"
 Widgets.STANDARD = "Interface\\AddOns\\Joby\\Art\\Standard.tga"
 Widgets.STORMWIND = "Interface\\AddOns\\Joby\\Art\\Stormwind.tga"
 Widgets.TAVERN = "Interface\\AddOns\\Joby\\Art\\Tavern.tga"
+Widgets.KEEP = "Interface\\AddOns\\Joby\\Art\\Keep.tga"
 
 function Widgets.tooltip(owner, title, ...)
     local lines = { ... }
@@ -122,6 +123,57 @@ function Widgets.text(parent, font, text)
     local label = parent:CreateFontString(nil, "OVERLAY", zoomed(parent) and font or Widgets.font(font))
     label:SetText(text or "")
     return label
+end
+
+-- A card that says what a screen is waiting for, with a light that pulses while it listens.
+-- Its lettering is centred and it is exactly as tall as what it says.
+function Widgets.notice(parent)
+    local card = CreateFrame("Frame", nil, parent)
+    card:SetFrameLevel(parent:GetFrameLevel() + 1)
+    local back = card:CreateTexture(nil, "BACKGROUND")
+    back:SetAllPoints()
+    back:SetColorTexture(0, 0, 0, 0.82)
+    local line = card:CreateTexture(nil, "BORDER")
+    line:SetPoint("TOPLEFT")
+    line:SetPoint("TOPRIGHT")
+    line:SetHeight(1)
+    line:SetColorTexture(1, 0.82, 0, 0.7)
+    local title = Widgets.text(card, "GameFontNormalLarge")
+    title:SetJustifyH("CENTER")
+    title:SetWordWrap(true)
+    local body = Widgets.text(card, "GameFontHighlight")
+    body:SetJustifyH("CENTER")
+    body:SetWordWrap(true)
+    local light = card:CreateTexture(nil, "ARTWORK")
+    light:SetTexture("Interface\\COMMON\\Indicator-Green")
+    local pulse = light:CreateAnimationGroup()
+    pulse:SetLooping("BOUNCE")
+    local fade = pulse:CreateAnimation("Alpha")
+    fade:SetFromAlpha(1)
+    fade:SetToAlpha(0.3)
+    fade:SetDuration(1)
+    pulse:Play()
+
+    function card:fit(width, heading, text, listening)
+        local scale = Widgets.scaleFor(self)
+        local side, top, gap = 14 * scale, 14, 8
+        self:SetWidth(width)
+        title:SetWidth(0)
+        title:SetText(heading)
+        title:SetWidth(math.min((title:GetStringWidth() or 0) + 2, width - 48 - side))
+        title:ClearAllPoints()
+        title:SetPoint("TOP", listening and side / 2 or 0, -top)
+        light:SetShown(listening == true)
+        light:SetSize(side, side)
+        light:ClearAllPoints()
+        light:SetPoint("RIGHT", title, "LEFT", -6, 0)
+        body:SetWidth(width - 32)
+        body:SetText(text)
+        body:ClearAllPoints()
+        body:SetPoint("TOP", 0, -top - (title:GetStringHeight() or 16) - gap)
+        self:SetHeight(top * 2 + (title:GetStringHeight() or 16) + gap + (body:GetStringHeight() or 14))
+    end
+    return card
 end
 
 -- The sunken panel Blizzard windows use behind lists and maps.

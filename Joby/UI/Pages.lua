@@ -6,6 +6,8 @@ local Pages = {}
 ns.Pages = Pages
 
 local ROW_HEIGHT = 40
+-- Width over height of the scene stored in Art\Keep.tga.
+local KEEP_ASPECT = 2 / 3
 
 local function createRow(parent)
     local row = CreateFrame("Frame", nil, parent)
@@ -315,9 +317,58 @@ local function createCompact(parent, app, catalog)
     jobs:SetAllPoints()
     local heading = Widgets.text(jobs, "GameFontNormalLarge", L.TAB_JOBS)
     heading:SetPoint("TOPLEFT", 20, -46)
-    local list = ns.List.new(jobs)
-    list.frame:SetPoint("TOPLEFT", 14, -72)
-    list.frame:SetPoint("BOTTOMRIGHT", -14, 12)
+    local scene = jobs:CreateTexture(nil, "BACKGROUND")
+    scene:SetTexture(Widgets.KEEP)
+    local list = ns.JobsPage.panel(jobs)
+    local notice = Widgets.notice(jobs)
+    local listTop
+    Widgets.responsive(function(scale)
+        listTop = 46 + 26 * scale
+        scene:SetPoint("TOPLEFT", 3, -listTop)
+        scene:SetPoint("BOTTOMRIGHT", -3, 3)
+    end)
+
+    local function pageSize()
+        local width, height = page:GetWidth(), page:GetHeight()
+        if not (width and height and width > 0 and height > 0) then
+            width, height = 260, 400
+        end
+        return width, height
+    end
+
+    local function fitScene()
+        local width, height = pageSize()
+        local left, right, top, bottom = ns.Layout.fill(width - 6, height - listTop - 3, KEEP_ASPECT)
+        -- Lanterns at the top and guards at the bottom: both ends are trimmed alike.
+        local shown = bottom - top
+        scene:SetTexCoord(left, right, (1 - shown) / 2, (1 + shown) / 2)
+        return width, height
+    end
+
+    -- The panel is only as tall as its rows, so that the picture shows in the rest.
+    local function showJobList(entries)
+        local width, height = fitScene()
+        notice:Hide()
+        list.frame:Show()
+        list.frame:SetWidth(width - 28)
+        local wanted = 0
+        for _, entry in ipairs(entries) do
+            wanted = wanted + list:rowHeight(entry)
+        end
+        list.frame:SetHeight(math.max(1, math.min(wanted, height - listTop - 12)))
+        list.frame:ClearAllPoints()
+        list.frame:SetPoint("TOPLEFT", 14, -listTop)
+        list:set(entries, "", true)
+    end
+
+    local function showWaiting()
+        local width = fitScene()
+        list.frame:Hide()
+        notice:ClearAllPoints()
+        notice:SetPoint("TOPLEFT", 14, -listTop)
+        notice:fit(width - 28, L.JOBS_LISTENING_TITLE, L.JOBS_EMPTY, true)
+        notice:Show()
+    end
 
     local prices = CreateFrame("Frame", nil, page)
     prices:SetAllPoints()
@@ -344,12 +395,23 @@ local function createCompact(parent, app, catalog)
     priceStatus = Widgets.text(prices, "GameFontDisableSmall")
     priceStatus:SetJustifyH("LEFT")
     priceList = ns.List.new(prices)
-    Widgets.responsive(function(scale)
+    -- The two dropdowns share a row only when their labels fit side by side.
+    local function layoutPrices()
+        local scale = Widgets.textScale()
         local top = -8 - 32 * scale
+        local stacked = (page:GetWidth() or 0) < 360 * scale
+        picker.filter:ClearAllPoints()
+        picker.kind:ClearAllPoints()
         picker.filter:SetPoint("TOPLEFT", 12, top)
-        -- The left dropdown gets the longer labels, so it takes a little more than half.
-        picker.filter:SetPoint("TOPRIGHT", prices, "TOP", 7, top)
-        picker.kind:SetPoint("TOPLEFT", prices, "TOP", 13, top)
+        if stacked then
+            picker.filter:SetPoint("TOPRIGHT", -12, top)
+            top = top - 29 * scale
+            picker.kind:SetPoint("TOPLEFT", 12, top)
+        else
+            -- The left dropdown gets the longer labels, so it takes a little more than half.
+            picker.filter:SetPoint("TOPRIGHT", prices, "TOP", 7, top)
+            picker.kind:SetPoint("TOPLEFT", prices, "TOP", 13, top)
+        end
         picker.kind:SetPoint("TOPRIGHT", -12, top)
         picker.search:SetPoint("TOPLEFT", 20, top - 31 * scale)
         picker.search:SetPoint("TOPRIGHT", -14, top - 31 * scale)
@@ -358,10 +420,11 @@ local function createCompact(parent, app, catalog)
         -- The status wraps in a narrow window, so the list starts wherever it ends.
         priceList.frame:SetPoint("TOPLEFT", priceStatus, "BOTTOMLEFT", -2, -4)
         priceList.frame:SetPoint("BOTTOMRIGHT", -14, 14 + 24 * scale)
-    end)
+    end
+    Widgets.responsive(layoutPrices)
 
     local buttons = {}
-    for index, tab in ipairs({ "professions", "jobs", "prices" }) do
+    for index, tab in ipairs({ "prices", "professions", "jobs" }) do
         local text = tab == "professions" and L.TAB_PROFESSIONS or tab == "jobs" and L.TAB_JOBS or L.TAB_PRICES
         local button = Widgets.button(page, text, 95, function()
             app:selectCompactTab(tab)
@@ -373,7 +436,7 @@ local function createCompact(parent, app, catalog)
         end
         buttons[index] = button
     end
-    local showProfessions, showJobs, showPrices = buttons[1], buttons[2], buttons[3]
+    local showPrices, showProfessions, showJobs = buttons[1], buttons[2], buttons[3]
 
     local function sizeButtons()
         local width = page:GetWidth()
@@ -384,7 +447,13 @@ local function createCompact(parent, app, catalog)
             end
         end
     end
-    page:SetScript("OnSizeChanged", sizeButtons)
+    page:SetScript("OnSizeChanged", function()
+        sizeButtons()
+        layoutPrices()
+        if app.settings.compactTab == "jobs" then
+            page.update(app.professions)
+        end
+    end)
     Widgets.responsive(sizeButtons)
 
     local function requestRows(requests)
@@ -436,11 +505,13 @@ local function createCompact(parent, app, catalog)
         elseif shown == "prices" then
             updatePrices()
         elseif not accepted then
-            list:set({ { text = L.JOBS_COMPACT_CONSENT, button = {
+            showJobList({ { text = L.JOBS_COMPACT_CONSENT, button = {
                 text = L.JOBS_COMPACT_OPEN, width = 70, onClick = function() app:openRequest(nil) end,
-            } } }, "", true)
+            } } })
+        elseif #requests == 0 then
+            showWaiting()
         else
-            list:set(requestRows(requests), L.JOBS_EMPTY, true)
+            showJobList(requestRows(requests))
         end
     end
 

@@ -72,10 +72,21 @@ function MapCanvas.new(parent)
         fade:SetFromAlpha(1)
         fade:SetToAlpha(0.35)
         fade:SetDuration(0.8)
-        Widgets.tooltip(pin, function()
-            return pin.title
-        end, function()
-            return pin.detail
+        pin:SetScript("OnEnter", function(self)
+            if self.creature then
+                ns.Preview.show(self, function()
+                    return self.creature
+                end, { self.detail })
+                return
+            end
+            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+            GameTooltip:SetText(self.title, 1, 0.82, 0)
+            GameTooltip:AddLine(self.detail, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        pin:SetScript("OnLeave", function(self)
+            GameTooltip:Hide()
+            ns.Preview.hide(self)
         end)
         return pin
     end)
@@ -234,7 +245,7 @@ function MapCanvas:draw()
         if data.quest then
             pin.pulse:Play()
         end
-        pin.title, pin.detail = data.title, data.detail
+        pin.title, pin.detail, pin.creature = data.title, data.detail, data.creature
         pin.edge:SetShown(data.color ~= nil)
         if data.color then
             pin.edge:SetColorTexture(unpack(data.color))

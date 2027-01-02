@@ -288,6 +288,10 @@ function DungeonPage.create(parent, app, catalog)
         }
     end
 
+    local function creatureOf(boss)
+        return boss.c and { c = boss.c, m = boss.m, name = boss.n } or nil
+    end
+
     local function portraitOf(boss)
         return function(texture)
             return ns.Game.portrait(texture, boss, function()
@@ -394,6 +398,7 @@ function DungeonPage.create(parent, app, catalog)
                 sub = join(bossLevel(boss), forYou(Dungeons.countForYou(gather(own, boss.i, boss.s)))),
                 icon = BOSS_ICON,
                 portrait = portraitOf(boss),
+                creature = creatureOf(boss),
                 selected = not mapView and pick == index,
                 onClick = choose(index),
             }
@@ -443,7 +448,7 @@ function DungeonPage.create(parent, app, catalog)
         for index, boss in ipairs(list) do
             if not single or single == index then
                 rows[#rows + 1] = { text = boss.n, sub = bossLevel(boss), header = true,
-                    icon = BOSS_ICON, portrait = portraitOf(boss) }
+                    icon = BOSS_ICON, portrait = portraitOf(boss), creature = creatureOf(boss) }
                 local found = gather(own, boss.i, boss.s)
                 append(rows, itemRows(found))
                 if #found == 0 then

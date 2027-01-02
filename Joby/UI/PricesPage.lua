@@ -2,7 +2,7 @@ local _, ns = ...
 
 local L, Widgets, Format, Controls, Browser = ns.L, ns.Widgets, ns.Format, ns.Controls, ns.Browser
 
--- The price of every material at the last auction house scan, and how it moved.
+-- The price of every item at the last auction house scan, and how it moved.
 local PricesPage = {}
 ns.PricesPage = PricesPage
 
@@ -24,9 +24,27 @@ local function trend(now, before)
     return DOWN .. Format.color("ffff4040", L.PRICE_DOWN:format(percent))
 end
 
--- The two dropdowns and the search box that choose which materials to list. Both the tab and
--- the small window use them. `rows` returns the lines, grouped by type, and how many materials
--- they are; `decorate` completes the line of each material.
+-- A price line. Thousands are listed, so its lettering is worked out only when it is looked at.
+local function priceEntry(app, catalog, id)
+    return setmetatable({ id = id, item = id }, { __index = function(entry, key)
+        local value
+        if key == "text" then
+            value = Format.quality(catalog:item(id))
+        elseif key == "sub" then
+            value = trend(app:priceHistory(id))
+        elseif key == "right" then
+            value = Format.money(app:auctionPrice(id))
+        elseif key == "icon" then
+            value = ns.Game.itemIcon(id)
+        end
+        rawset(entry, key, value)
+        return value
+    end })
+end
+
+-- The two dropdowns and the search box that choose which items to list. Both the tab and the
+-- small window use them. `rows` returns the lines, grouped by type, and how many items they
+-- are; `decorate` completes the line of each item.
 function PricesPage.picker(page, app, catalog, onChange)
     local picker = {}
     picker.filter = Controls.choice(page, 170, {
@@ -35,60 +53,74 @@ function PricesPage.picker(page, app, catalog, onChange)
         { key = "priced", text = L.PRICES_PRICED },
     }, onChange)
     local types = { { key = "all", text = L.PRICES_ANY_TYPE } }
+    local groupNames = {}
     for _, kind in ipairs(ns.Catalog.MATERIAL_KINDS) do
+        groupNames[#groupNames + 1] = kind
         types[#types + 1] = { key = kind, text = L["MATERIAL_" .. kind:upper()] }
+    end
+    local headers = { crafted = L.PRICES_CRAFTED, recipes = L.PRICES_RECIPES }
+    for _, kind in ipairs({ "crafted", "recipes" }) do
+        groupNames[#groupNames + 1] = kind
+        types[#types + 1] = { key = kind, text = headers[kind] }
     end
     picker.kind = Controls.choice(page, 170, types, onChange)
     picker.search = Controls.search(page, 150, onChange)
 
-    -- What the character's professions use or gather.
-    local function ownMaterials()
+    local function ownSkills()
         local skills = {}
         for _, profession in ipairs(app.professions) do
             if profession.skillLine then
                 skills[profession.skillLine] = true
             end
         end
-        return catalog:materialsOf(skills)
+        return skills
+    end
+
+    -- The items of each group, of every profession or only of the character's.
+    local function grouped(mine, wanted)
+        local skills = mine and ownSkills() or nil
+        local groups, listed = {}, {}
+        for _, id in ipairs(skills and catalog:materialsOf(skills) or catalog:allMaterials()) do
+            local kind = catalog:materialKind(id)
+            groups[kind] = groups[kind] or {}
+            table.insert(groups[kind], id)
+            listed[id] = true
+        end
+        -- What is both made and used is listed once, unless only the made ones are asked for.
+        local crafted = {}
+        for _, id in ipairs(catalog:products(skills)) do
+            if wanted == "crafted" or not listed[id] then
+                crafted[#crafted + 1] = id
+            end
+        end
+        groups.crafted, groups.recipes = crafted, catalog:recipeItems(skills)
+        return groups
     end
 
     function picker.rows(decorate)
         local mode, wanted = picker.filter.value(), picker.kind.value()
-        local materials = mode == "mine" and ownMaterials() or catalog:allMaterials()
-        local groups = {}
-        for _, id in ipairs(materials) do
-            if picker.search.matches(catalog:item(id).n) and (mode ~= "priced" or app:auctionPrice(id)) then
-                local kind = catalog:materialKind(id)
-                groups[kind] = groups[kind] or {}
-                table.insert(groups[kind], id)
-            end
-        end
-
+        local groups = grouped(mode == "mine", wanted)
         local entries, count = {}, 0
-        for _, kind in ipairs(ns.Catalog.MATERIAL_KINDS) do
-            local group = (wanted == "all" or wanted == kind) and groups[kind]
-            if group and wanted == "all" then
-                entries[#entries + 1] = { text = L["MATERIAL_" .. kind:upper()], header = true }
-            end
-            for _, id in ipairs(group or {}) do
-                count = count + 1
-                local now, before = app:priceHistory(id)
-                local entry = {
-                    id = id,
-                    text = Format.quality(catalog:item(id)),
-                    sub = trend(now, before),
-                    right = Format.money(app:auctionPrice(id)),
-                    icon = ns.Game.itemIcon(id),
-                    item = id,
-                }
-                decorate(entry)
-                entries[#entries + 1] = entry
+        for _, kind in ipairs(groupNames) do
+            local titled = false
+            for _, id in ipairs((wanted == "all" or wanted == kind) and groups[kind] or {}) do
+                if picker.search.matches(catalog:item(id).n) and (mode ~= "priced" or app:auctionPrice(id)) then
+                    if wanted == "all" and not titled then
+                        titled = true
+                        entries[#entries + 1] = { text = headers[kind] or L["MATERIAL_" .. kind:upper()],
+                            header = true }
+                    end
+                    count = count + 1
+                    local entry = priceEntry(app, catalog, id)
+                    decorate(entry)
+                    entries[#entries + 1] = entry
+                end
             end
         end
         return entries, count
     end
 
-    -- Shows one material whatever was chosen before.
+    -- Shows one item whatever was chosen before.
     function picker.show(id)
         picker.filter.select("all")
         picker.kind.select("all")
@@ -175,15 +207,11 @@ function PricesPage.create(parent, app, catalog)
             add({ text = L.NO_SOURCES })
         end
 
-        local recipes = catalog:recipesUsing(id)
-        if #recipes > 0 then
-            add({ text = L.PRICE_USED_IN, header = true })
-        end
         local own = {}
         for _, profession in ipairs(app.professions) do
             own[profession.skillLine or 0] = true
         end
-        for _, recipeId in ipairs(recipes) do
+        local function addRecipe(recipeId)
             local recipe = catalog:recipe(recipeId)
             -- Only the character's own professions have a recipe page to open.
             add({
@@ -195,6 +223,19 @@ function PricesPage.create(parent, app, catalog)
                     app:openRequestedRecipe(recipe.s, recipeId)
                 end or nil,
             })
+        end
+
+        local taught = catalog:teaches(id)
+        if taught then
+            add({ text = L.PRICE_TEACHES, header = true })
+            addRecipe(taught)
+        end
+        local recipes = catalog:recipesUsing(id)
+        if #recipes > 0 then
+            add({ text = L.PRICE_USED_IN, header = true })
+        end
+        for _, recipeId in ipairs(recipes) do
+            addRecipe(recipeId)
         end
         return entries
     end
