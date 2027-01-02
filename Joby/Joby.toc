@@ -15,6 +15,7 @@ Locales\esES.lua
 Locales\enUS.lua
 
 Core\Config.lua
+Core\Contacts.lua
 Core\Layout.lua
 Core\Professions.lua
 Core\Data.lua
@@ -28,6 +29,7 @@ Core\Camp.lua
 Core\Guide.lua
 Core\Routes.lua
 Core\Requests.lua
+Core\Orders.lua
 Core\App.lua
 
 Data\Recipes.lua
@@ -68,6 +70,9 @@ UI\RecipesPage.lua
 UI\LearnPage.lua
 UI\GuidePage.lua
 UI\CampPage.lua
+UI\PricesPage.lua
+UI\ContactBook.lua
+UI\OrderSheet.lua
 UI\JobsPage.lua
 UI\ProfessionPage.lua
 UI\HomePage.lua

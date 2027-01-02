@@ -1,6 +1,7 @@
 local support = dofile("tests/support.lua")
 local ns = support.load({
     "Joby/Core/Config.lua",
+    "Joby/Core/Contacts.lua",
     "Joby/Core/Layout.lua",
     "Joby/Core/Professions.lua",
     "Joby/Core/Catalog.lua",
@@ -13,6 +14,7 @@ local ns = support.load({
     "Joby/Core/Guide.lua",
     "Joby/Core/Routes.lua",
     "Joby/Core/Requests.lua",
+    "Joby/Core/Orders.lua",
     "Joby/Core/App.lua",
 })
 
@@ -34,6 +36,55 @@ assert(clean.injected == nil and clean.iconPosition == nil and clean.expandedSiz
 assert(clean.compactPosition.x == 10000 and clean.compactPosition.extra == nil)
 assert(ns.Config.sanitize("corrupt").iconShown == true)
 assert(ns.Config.sanitize({ compactTab = "jobs" }).compactTab == "jobs")
+
+-- Order whispers: the customer's language, who brings what, and messages the chat can take.
+do
+    local Orders = ns.Orders
+    assert(Orders.language("busco sastre", "en") == "es" and Orders.language("LF tailor pls", "es") == "en")
+    assert(Orders.language("¿alguien?", "en") == "es" and Orders.language("xyz", "en") == "en")
+    local words = { ORDER_BRING = "%s bring %s", ORDER_ALL_MINE = "%s all", ORDER_PLAIN = "%s plain",
+        ORDER_SHARED = "%s mine %s yours %s", ORDER_TIP = "tip", ORDER_PRICE = "%d gold",
+        ORDER_ASKTIP = "asktip", ORDER_BRING_ASK = "ok?", ORDER_ALL_MINE_ASK = "ok?",
+        ORDER_PLAIN_ASK = "ok?", ORDER_SHARED_ASK = "ok?" }
+    local order = { item = "Bag", money = "tip",
+        materials = { { name = "Cloth", count = 4, mine = true }, { name = "Thread", count = 1, mine = false } } }
+    assert(Orders.craft(words, order)[1] == "Bag mine 4x Cloth yours 1x Thread tip ok?")
+    order.materials[1].mine, order.money, order.gold = false, "price", "2"
+    assert(Orders.craft(words, order)[1] == "Bag bring 4x Cloth, 1x Thread 2 gold ok?")
+    order.money = "asktip"
+    assert(Orders.craft(words, order)[1] == "Bag bring 4x Cloth, 1x Thread asktip ok?")
+    order.materials, order.money, order.gold = {}, "price", ""
+    assert(Orders.craft(words, order)[1] == "Bag plain ok?")
+    local link = "|cffffffff|Hitem:1::::|h[Linen Cloth " .. ("x"):rep(80) .. "]|h|r"
+    local messages = Orders.split("a " .. link .. " " .. link .. " " .. link .. ".")
+    assert(#messages > 1 and table.concat(messages, " ") == "a " .. link .. " " .. link .. " " .. link .. ".")
+    for _, message in ipairs(messages) do
+        assert(#message <= Orders.LIMIT)
+        local _, opened = message:gsub("|H", "")
+        local _, closed = message:gsub("%]|h", "")
+        assert(opened == closed, "a link is never cut")
+    end
+end
+
+-- Contacts: one short string per person, found however the name is written.
+do
+    local Contacts, book = ns.Contacts, {}
+    assert(Contacts.set(book, "  ana   SOL ", "+") and book["Ana Sol"] == "+")
+    assert(Contacts.get(book, "Ana Sol-Reino") == "+", "a name without realm covers any realm")
+    assert(Contacts.set(book, "ana sol", "-", "no pagó") and book["Ana Sol"] == "-no pagó")
+    assert(Contacts.set(book, "Ana Sol", "+") and book["Ana Sol"] == "+no pagó", "the note is kept")
+    assert(Contacts.set(book, "Ana Sol", "+", "") and book["Ana Sol"] == "+")
+    assert(not Contacts.set(book, "   ", "+") and not Contacts.set(book, "Leo", "?"))
+    assert(Contacts.set(book, "Leo-Uno", "-") and not Contacts.get(book, "Leo-Dos"))
+    assert(#Contacts.list(book, "LEO") == 1 and Contacts.list(book)[1].name == "Ana Sol")
+    Contacts.remove(book, "ana sol")
+    assert(not book["Ana Sol"])
+    local clean = Contacts.sanitize({ ["Eva"] = "+|cffff0000roja|r", ["Mal"] = "x", [3] = "+", Num = 1 })
+    assert(clean.Eva == "+roja" and not clean.Mal and not clean.Num and next(clean, next(clean)) == nil)
+    local settings = { contacts = book }
+    ns.Config.resetInterface(settings)
+    assert(settings.contacts == book, "resetting the interface keeps the contacts")
+end
 assert(ns.Config.sanitize({ compactTab = "invalid" }).compactTab == "professions")
 
 local readable = ns.Config.sanitize({ textScale = 9, contrast = "yes", bigPins = true })
@@ -43,7 +94,7 @@ assert(ns.Config.sanitize({}).textScale == 1)
 -- Larger text needs a larger window, and only grows while that window fits the screen.
 assert(ns.Layout.textScale(1.3, 1920, 1080, 1) == 1.3)
 assert(ns.Layout.textScale(1.3, 1024, 768, 1.6) == 1, "a tiny screen keeps the normal text")
-assert(ns.Layout.bounds(1920, 1080, 1, false, 1.3) == 910)
+assert(ns.Layout.bounds(1920, 1080, 1, false, 1.3) == 962)
 
 -- The window always fits the screen, even a tiny one at a large scale.
 local compactWidth, compactHeight = ns.Layout.size({ width = 5000, height = 10 }, 1920, 1080, 1, true)
@@ -70,8 +121,8 @@ assert(coverSide == 172 and cardsArea == 164, "too many cards scroll instead of 
 local width, height = ns.Layout.size({ width = 5000, height = 10 }, 1920, 1080, 1)
 assert(width == 1200 and height == 440)
 width, height = ns.Layout.size(nil, 800, 600, 1.4)
-assert(width == 571 and height == 396, "the tabs below the window fit the screen too")
-assert(select(2, ns.Layout.size(nil, 800, 600, 1.4, true)) == 420, "the compact view has no tabs")
+assert(width == 571 and height == 428, "a small screen still holds the window")
+assert(select(2, ns.Layout.size(nil, 800, 600, 1.4, true)) == 420)
 
 local list = ns.Professions.build({
     { name = "Sastrería|r", rank = 500, maxRank = 150, bonus = -3 },
@@ -141,6 +192,11 @@ local prices = ns.Config.sanitizePrices({
 })
 assert(prices["Reino-Alliance"].items[1] == 50 and not prices["Reino-Alliance"].items[2])
 assert(not prices["Reino-Alliance"].items[3] and prices.broken == nil)
+assert(not prices["Reino-Alliance"].previous)
+local history = ns.Config.sanitizePrices({
+    ["Reino-Alliance"] = { time = 20, items = { [1] = 50 }, previousTime = 10, previous = { [1] = 40, [2] = "x" } },
+})["Reino-Alliance"]
+assert(history.previousTime == 10 and history.previous[1] == 40 and not history.previous[2])
 
 -- Crafting economics on a tiny fake database. Items 3 and 4 are crafted from each other.
 local data = {
@@ -169,10 +225,12 @@ assert(evaluate(11).cost == nil, "recipe cycles must end")
 market[4] = 7
 assert(evaluate(11).cost == 7)
 
--- Repairing starts the saved data over, keeping the shopping list.
+-- Repairing starts the saved data over, keeping the shopping list and the contacts.
 local settings = ns.Config.sanitize({ view = "compact", locked = true })
+settings.contacts = { ["Ana Sol"] = "+" }
 local kept = ns.Config.sanitizeCharacter({ known = { [5] = true }, list = { [7] = 2 } })
 ns.App.new(settings, game, view, kept):repair()
+assert(settings.contacts["Ana Sol"] == "+")
 assert(settings.repaired and settings.view == "expanded" and not settings.locked)
 assert(next(settings.prices) == nil and next(settings.discovered.recipes) == nil)
 assert(kept.list[7] == 2 and not kept.known[5])
@@ -268,13 +326,14 @@ assert(not shows("raid", 0, "") and not shows("all", 2, "") and not shows("all",
 assert(ns.Dungeons.countForYou({ { mine = true }, { mine = true, known = true }, {},
     { mine = true, chance = 0 } }) == 1, "an unconfirmed drop is not counted")
 
--- With professions only their things show; without any, everything does.
+-- Only the player's professions show, and shared materials name no others.
 local books = { [1] = { n = "Cloth", c = 7 }, [2] = { n = "Ore", c = 7 } }
 local stub = {
-    loot = function(_, drops, _, _, _, into)
+    loot = function(_, drops, own, _, _, into)
         local list = into or {}
         for index = 1, #(drops or {}), 2 do
-            list[#list + 1] = { id = drops[index], mine = drops[index] == 1, professions = {} }
+            local mine = drops[index] == 1 and own[197] == true
+            list[#list + 1] = { id = drops[index], mine = mine, professions = {}, skills = { 129, 197 } }
         end
         return list
     end,
@@ -282,9 +341,33 @@ local stub = {
     sortLoot = function(list) return list end,
 }
 local function looted(skills)
-    return #ns.Dungeons.loot(stub, { skills = skills, known = {}, mode = "mine" }, { 1, 5, 2, 5 })
+    return ns.Dungeons.loot(stub, { skills = skills, known = {}, mode = "mine" }, { 1, 5, 2, 5 })
 end
-assert(looted({ [197] = true }) == 1 and looted({}) == 2)
+local tailored = looted({ [197] = true })
+assert(#tailored == 1 and #tailored[1].skills == 1 and tailored[1].skills[1] == 197)
+assert(#looted({}) == 0)
+
+-- Learned recipes are told apart from missing ones, each counted once.
+local taught = {
+    loot = function(_, drops, _, known, _, into)
+        local list = into or {}
+        for index = 1, #(drops or {}), 2 do
+            local id = drops[index]
+            list[#list + 1] = { id = id, mine = true, recipe = {}, recipeId = id, known = known[id] == true,
+                professions = { 197 }, skills = {} }
+        end
+        return list
+    end,
+    item = function() return { c = 9 } end,
+    sortLoot = function(list) return list end,
+    section = function() return {} end,
+}
+local place = { b = { { i = { 1, 5, 2, 5 } }, { i = { 2, 5 } } }, t = { 3, 5 } }
+local learned = { skills = { [197] = true }, known = { [1] = true }, mode = "missing" }
+local missing, known = ns.Dungeons.recipes(taught, learned, place)
+assert(missing == 2 and known == 1)
+local still = ns.Dungeons.loot(taught, learned, place.b[1].i)
+assert(#still == 1 and still[1].id == 2, "only what is still to learn")
 
 -- Architecture, checked on the files the game loads: the core never reaches for the interface or
 -- the game, the interface asks the adapters about the game and never writes the application state,
@@ -516,6 +599,18 @@ end
 assert(anywhere[7] == true and anywhere[8] == false, "only the zones in fa are fished anywhere")
 assert(taught == "trainer note vendor quest container auction", taught)
 assert(#sourced:itemSources(404) == 0 and #sourced:recipeSources(404) == 0)
+
+-- A container leads to where it is found; one nobody can place comes last.
+local boxes = ns.Catalog.new({ get = function(section)
+    return ({
+        items = { [1] = { n = "pearl", d = { { "i2", 50 }, { "i3", 10 } } },
+            [2] = { n = "lost box", d = { { "i2", 1 } } },
+            [3] = { n = "clam", d = { { "c1", 5 }, { "c2", 5 }, { "i2", 5 } } } },
+        npcs = { [1] = { n = "crab", p = { { 1, 1, 1 } } }, [2] = { n = "ghost" } },
+    })[section] or {}
+end })
+assert(#boxes:origins(2) == 0 and table.concat(boxes:origins(3), " ") == "c1")
+assert(boxes:itemSources(1)[1].key == "i3" and boxes:itemSources(1)[2].key == "i2")
 
 -- World enemies worth hunting: ranked, outdoors, hostile to the Alliance, for unknown recipes
 -- whose drop is not just random world loot.

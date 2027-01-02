@@ -37,16 +37,26 @@ function Dungeons.matches(dungeon, query)
     return false
 end
 
--- Only what the player's professions can use; without any profession there is nothing to narrow by.
+-- Only what the player's professions can use.
 local function wanted(item, found, query)
-    if next(query.skills) and not found.mine then
-        return false
+    if query.mode == "missing" then
+        return found.mine and found.recipe ~= nil and not found.known
     end
-    return query.mode ~= "recipes" or found.recipe ~= nil or item.c == 9
+    return found.mine and (query.mode ~= "recipes" or found.recipe ~= nil or item.c == 9)
+end
+
+local function ownOnly(skills, own)
+    local kept = {}
+    for _, skill in ipairs(skills) do
+        if own[skill] then
+            kept[#kept + 1] = skill
+        end
+    end
+    return kept
 end
 
 -- Profession loot of a boss or of a plain item list, most useful first.
--- query: { skills, known, mode = "mine"|"recipes" }.
+-- query: { skills, known, mode = "mine"|"recipes"|"missing" }.
 function Dungeons.loot(catalog, query, drops, skins)
     local found = catalog:loot(drops, query.skills, query.known)
     catalog:loot(skins, query.skills, query.known, true, found)
@@ -55,6 +65,8 @@ function Dungeons.loot(catalog, query, drops, skins)
         local item = catalog:item(entry.id)
         -- Class books drop too, but belong to no profession.
         if item and (item.c ~= 9 or #entry.professions > 0) and wanted(item, entry, query) then
+            -- A material shared with other professions is only labelled with the player's.
+            entry.skills = ownOnly(entry.skills, query.skills)
             kept[#kept + 1] = entry
         end
     end
@@ -68,6 +80,36 @@ function Dungeons.countForYou(loot)
         count = count + (entry.mine and not entry.known and entry.chance ~= 0 and 1 or 0)
     end
     return count
+end
+
+-- How many of the player's recipes the place holds that are still to learn, and how many are
+-- already learned: bosses, other enemies and quest rewards, each recipe once.
+function Dungeons.recipes(catalog, query, dungeon)
+    local missing, known, seen = 0, 0, {}
+    local function add(drops, skins)
+        local found = catalog:loot(drops, query.skills, query.known)
+        for _, entry in ipairs(catalog:loot(skins, query.skills, query.known, true, found)) do
+            if entry.mine and entry.recipe and not seen[entry.recipeId] then
+                seen[entry.recipeId] = true
+                if entry.known then
+                    known = known + 1
+                else
+                    missing = missing + 1
+                end
+            end
+        end
+    end
+    for _, boss in ipairs(dungeon.b or {}) do
+        add(boss.i, boss.s)
+    end
+    add(dungeon.t, dungeon.s)
+    local quests = catalog:section("quests")
+    for _, reward in ipairs(dungeon.q or {}) do
+        if quests[reward[1]] then
+            add({ reward[2], 0 })
+        end
+    end
+    return missing, known
 end
 
 -- The same over every boss, whatever the filter shows.

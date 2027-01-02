@@ -17,7 +17,9 @@ local function pinsFor(catalog, sources)
             order[#order + 1] = source.location.map
         end
         -- Many sources share one dungeon entrance, which gets a single pin.
-        local icon = entity and entity.dg and Format.ENTRANCE_ICON or source.icon
+        local entrance = entity and entity.dg
+        local icon = entrance and Format.ENTRANCE_ICON or source.icon
+        local portrait = not entrance and source.portrait or nil
         for _, spawn in ipairs(source.spots or catalog:positions(entity)) do
             local uiMap = spawn[1]
             if not byMap[uiMap] then
@@ -33,6 +35,7 @@ local function pinsFor(catalog, sources)
                         x = x,
                         y = y,
                         icon = icon,
+                        portrait = portrait,
                         quest = source.icon == Format.SOURCE_ICONS.quest,
                         title = source.title,
                         detail = Format.coords({ x = x, y = y }),
@@ -86,11 +89,12 @@ function MapPage.create(parent, app, catalog)
     local lastSkill, lastRequest, lastList, focus, jump
     local render
 
+    -- The list sits under the profession icons that fill it, and the map to its right.
     local panel = CreateFrame("Frame", nil, page)
     Widgets.responsive(function(scale)
-        panel:SetPoint("TOPRIGHT", -6, -46 * scale)
+        panel:SetPoint("TOPLEFT", 6, -46 * scale)
     end)
-    panel:SetPoint("BOTTOMRIGHT", -6, 6)
+    panel:SetPoint("BOTTOMLEFT", 6, 6)
     panel:SetWidth(PANEL_WIDTH)
 
     local modes
@@ -135,8 +139,8 @@ function MapPage.create(parent, app, catalog)
     Widgets.responsive(function(scale)
         search:SetPoint("TOPLEFT", 8, -28 * scale)
         list.frame:SetPoint("TOPLEFT", 0, -52 * scale)
-        canvas.frame:SetPoint("TOPLEFT", 6, -68 * scale)
-        canvas.frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMLEFT", -6, 18 * scale)
+        canvas.frame:SetPoint("TOPLEFT", panel, "TOPRIGHT", 8, -28 * scale)
+        canvas.frame:SetPoint("BOTTOMRIGHT", -6, 18 * scale)
     end)
 
     local zone = Widgets.dropdown(page, 200, function(_, menu)
@@ -154,12 +158,10 @@ function MapPage.create(parent, app, catalog)
             render()
         end)
     end)
-    Widgets.responsive(function(scale)
-        zone:SetPoint("TOPLEFT", 8, -42 * scale)
-    end)
+    zone:SetPoint("TOPLEFT", panel, "TOPRIGHT", 8, 0)
 
     local coords = Widgets.text(page, "GameFontHighlightSmall")
-    coords:SetPoint("BOTTOMLEFT", 8, 6)
+    coords:SetPoint("BOTTOMLEFT", panel, "BOTTOMRIGHT", 8, 0)
 
     local function fit(width)
         local scale = Widgets.textScale()
@@ -268,10 +270,11 @@ function MapPage.create(parent, app, catalog)
 
     local function overview(skill)
         local entries = {}
-        local function add(name, sub, icon, new, tooltip, shown)
+        local function add(name, sub, icon, new, tooltip, shown, face)
             if search.matches(name) then
                 entries[#entries + 1] = {
                     text = shown or name, sub = sub, icon = icon, tooltip = tooltip,
+                    portrait = face and face.portrait, face = face and face.face,
                     onClick = function()
                         open(new)
                         render()
@@ -291,13 +294,10 @@ function MapPage.create(parent, app, catalog)
                     or Format.SOURCE_ICONS.node, { spot = resource.key, name = resource.name })
             end
         elseif mode == "materials" or mode == "future" then
-            -- A search looks in all the player's professions, not only the selected one.
-            local searching = (search:GetText() or "") ~= ""
             local function price(itemId)
                 return app:auctionPrice(itemId)
             end
-            for _, id in ipairs(searching and catalog:materialsOf(ns.Dungeons.skills(app.professions))
-                or catalog:materials(skill)) do
+            for _, id in ipairs(catalog:materials(skill)) do
                 local future = ns.Advisor.futureItem(catalog, app.character, id, price, ns.Game.itemCount)
                 if future == (mode == "future") then
                     local item = catalog:item(id)
@@ -308,7 +308,7 @@ function MapPage.create(parent, app, catalog)
             for _, enemy in ipairs(catalog:rares(skill, app.character.known)) do
                 local line = Format.source(catalog, { kind = "drop", key = enemy.key })
                 add(enemy.npc.n, line.sub .. " · " .. L.RECIPE_COUNT:format(#enemy.recipes), line.icon,
-                    { key = enemy.key, kind = "drop", enemy = true })
+                    { key = enemy.key, kind = "drop", enemy = true }, nil, nil, line)
             end
         elseif mode == "trainers" then
             for _, id in ipairs(catalog:trainers(skill)) do
@@ -450,6 +450,13 @@ function MapPage.create(parent, app, catalog)
             sub = L.SPOT_PLACES:format(#pins)
         end
         canvas:show(shownMap, pins, { title = name, sub = sub })
+    end
+
+    function page.reset()
+        target, focus, byMap, order = nil, nil, {}, {}
+        arrived, direct = false, false
+        jump = mode == "spots"
+        search:SetText("")
     end
 
     page.update = render

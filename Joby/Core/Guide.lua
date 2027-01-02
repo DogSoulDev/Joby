@@ -114,11 +114,11 @@ function Guide.options(catalog, skill, rank, known, unitCost, resale, target)
 
     local options, taken = {}, {}
     local function pick(kind, score)
-        local found, best
+        local found, lowest
         for _, option in ipairs(list) do
             local value = score(option)
-            if value and (not best or value < best) then
-                found, best = option, value
+            if value and (not lowest or value < lowest) then
+                found, lowest = option, value
             end
         end
         if found and not taken[found.id] then

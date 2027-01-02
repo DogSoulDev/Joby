@@ -70,7 +70,7 @@ local function top(list, score)
     return found
 end
 
-local function nodes(data, levels, skill, rank, reach, playerLevel, price)
+local function nodes(data, levels, rank, reach, playerLevel, price)
     local open, nextUp = {}, nil
     for _, node in ipairs(data) do
         local pick = { node = node.n, item = node.i, required = node.sk, price = price(node.i),
@@ -224,7 +224,7 @@ function Routes.gathering(catalog, skill, rank, bonus, playerLevel, price)
     elseif skill == SKINNING and data.s then
         train, gold, nextUp = skins(data.s, levels, rank, reach, playerLevel, price)
     elseif data[NODE_SECTIONS[skill] or ""] then
-        train, gold, nextUp = nodes(data[NODE_SECTIONS[skill]], levels, skill, rank, reach, playerLevel, price)
+        train, gold, nextUp = nodes(data[NODE_SECTIONS[skill]], levels, rank, reach, playerLevel, price)
     end
     local list = {}
     local function add(kind, entry)

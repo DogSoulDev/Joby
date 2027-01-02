@@ -1,6 +1,5 @@
 local _, ns = ...
 
-local Catalog = ns.Catalog
 local GATHER_KIND = ns.Professions.GATHER_KIND
 
 -- Where the player has gathered. Pure: spots[uiMap] = { { o = node, x, y (tenths of %), n = times, i = item } }.

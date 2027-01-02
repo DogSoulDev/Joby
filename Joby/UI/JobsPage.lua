@@ -8,6 +8,7 @@ ns.JobsPage = JobsPage
 
 local REFRESH = 15
 local BUTTON = 80
+local CONTACTS_WIDTH = 120
 -- Width over height of the scene stored in Art\Tavern.tga.
 local SCENE_ASPECT = 1536 / 1024
 local CHIP_WIDTH, CHIP_HEIGHT, CHIP_ICON, GAP = 130, 36, 24, 6
@@ -119,8 +120,25 @@ function JobsPage.create(parent, app, catalog)
     end, ACCEPT_HEIGHT, "GameFontNormalLarge")
     accept:SetFrameLevel(page:GetFrameLevel() + 3)
 
+    local book = ns.ContactBook.create(page, app)
+    local sheet = ns.OrderSheet.create(page, app, catalog)
+    local selected
+    local contacts = Widgets.button(page, L.CONTACTS_OPEN, CONTACTS_WIDTH, function()
+        sheet:Hide()
+        book.open(selected)
+    end)
+    contacts:SetFrameLevel(page:GetFrameLevel() + 3)
+    -- Under the request: one press marks its sender, another takes the mark away.
+    local marks = {}
+    for index, mark in ipairs({ ns.Contacts.GOOD, ns.Contacts.BAD }) do
+        marks[index] = ns.ContactBook.button(page, mark, 100, function()
+            app:toggleContact(selected, mark)
+        end)
+        marks[index]:SetFrameLevel(page:GetFrameLevel() + 3)
+    end
+
     local chips = {}
-    local selected, shownDetail, filter, cardAccepted, render
+    local shownDetail, filter, cardAccepted, render
 
     local function status(request)
         return JobsPage.status(app, catalog, request)
@@ -149,21 +167,14 @@ function JobsPage.create(parent, app, catalog)
         return minutes < 1 and L.JOBS_NOW or L.JOBS_AGO:format(minutes)
     end
 
+    -- A quick answer, in the language the customer wrote in.
     local function replyText(request, key)
-        local recipe = request.recipeId and catalog:recipe(request.recipeId)
-        if recipe and (key == "ready" or key == "known" or key == "unchecked") then
-            local link
-            if recipe.m then
-                link = ns.Game.itemLink(recipe.m)
-            else
-                link = ns.Game.spellLink(request.recipeId)
-            end
-            return L.JOBS_REPLY_CRAFT:format(link or recipe.n)
-        elseif request.itemId and key == "ready" then
-            return L.JOBS_REPLY_MATERIAL:format(ns.Game.itemLink(request.itemId)
+        local words = ns.Locales[ns.Orders.language(request.text, ns.language)]
+        if request.itemId and key == "ready" then
+            return words.JOBS_REPLY_MATERIAL:format(ns.Game.itemLink(request.itemId)
                 or catalog:item(request.itemId).n)
         end
-        return L.JOBS_REPLY_ASK:format(L["SKILL_" .. request.skill])
+        return words.JOBS_REPLY_ASK:format(words["SKILL_" .. request.skill])
     end
 
     local function detailEntries(request)
@@ -178,17 +189,28 @@ function JobsPage.create(parent, app, catalog)
         end
         add({
             text = subject(request),
-            sub = request.sender .. " · " .. age(request),
+            sub = ns.ContactBook.who(app, request.sender) .. " · " .. age(request),
             icon = icon(request),
             item = request.itemId or recipe and recipe.m and catalog:item(recipe.m) and recipe.m or nil,
             title = true,
         })
+        local _, note = app:contact(request.sender)
+        if note and note ~= "" then
+            add({ text = L.CONTACT_NOTE:format(note) })
+        end
         add({ text = request.text })
+        -- A recipe the character knows gets the full order sheet.
+        local craft = recipe and (key == "ready" or key == "known" or key == "unchecked")
         add({
             text = label,
-            sub = request.replied and L.JOBS_REPLIED or L.JOBS_REPLY_HELP,
-            button = { text = L.JOBS_REPLY, width = BUTTON, onClick = function()
-                app:replyRequest(request, replyText(request, key))
+            sub = request.replied and L.JOBS_REPLIED or (craft and L.ORDER_HELP or L.JOBS_REPLY_HELP),
+            button = { text = craft and L.ORDER_OPEN or L.JOBS_REPLY, width = BUTTON, onClick = function()
+                if craft then
+                    book:Hide()
+                    sheet.open(request)
+                else
+                    app:replyRequest(request, replyText(request, key))
+                end
             end },
         })
         add({
@@ -301,13 +323,17 @@ function JobsPage.create(parent, app, catalog)
         local accepted = app.settings.jobsTerms
         help:SetShown(accepted)
         header:SetShown(accepted)
+        contacts:SetShown(accepted)
         local top = GAP
         if accepted then
+            local scale = Widgets.textScale()
+            contacts:ClearAllPoints()
+            contacts:SetPoint("TOPRIGHT", -GAP, -chipsHeight - GAP)
             help:SetText(L.JOBS_HELP)
-            help:SetWidth(width - 24)
+            help:SetWidth(width - 24 - CONTACTS_WIDTH * scale - GAP)
             help:ClearAllPoints()
             help:SetPoint("TOPLEFT", 12, -chipsHeight - GAP)
-            top = chipsHeight + GAP + math.max(14 * Widgets.textScale(), help:GetStringHeight() or 0) + GAP
+            top = chipsHeight + GAP + math.max(24 * scale, help:GetStringHeight() or 0) + GAP
             header:SetHeight(top - 3)
             top = top + GAP
         end
@@ -317,7 +343,14 @@ function JobsPage.create(parent, app, catalog)
         list.frame:SetPoint("BOTTOMRIGHT", page, "BOTTOM", -GAP / 2, GAP)
         detail.frame:ClearAllPoints()
         detail.frame:SetPoint("TOPLEFT", page, "TOP", GAP / 2, -top)
-        detail.frame:SetPoint("BOTTOMRIGHT", -GAP, GAP)
+        local markHeight = 24 * Widgets.textScale()
+        detail.frame:SetPoint("BOTTOMRIGHT", -GAP, 2 * GAP + markHeight)
+        local markWidth = (width / 2 - GAP / 2 - 2 * GAP) / 2
+        for index, button in ipairs(marks) do
+            button:SetSize(markWidth, markHeight)
+            button:ClearAllPoints()
+            button:SetPoint("BOTTOMRIGHT", -GAP - (#marks - index) * (markWidth + GAP), GAP)
+        end
         return top
     end
 
@@ -378,6 +411,9 @@ function JobsPage.create(parent, app, catalog)
         local busy = #requests > 0
         list.frame:SetShown(busy)
         detail.frame:SetShown(busy)
+        for _, button in ipairs(marks) do
+            button:SetShown(false)
+        end
         card.frame:SetShown(not busy)
         accept:SetShown(not accepted)
         if not busy then
@@ -403,7 +439,7 @@ function JobsPage.create(parent, app, catalog)
         for _, row in ipairs(rows) do
             local request = row.request
             entries[#entries + 1] = {
-                text = request.sender,
+                text = ns.ContactBook.who(app, request.sender),
                 sub = request.text,
                 note = row.label .. (request.replied and (" · " .. L.JOBS_REPLIED) or ""),
                 right = age(request),
@@ -421,6 +457,12 @@ function JobsPage.create(parent, app, catalog)
         list:set(entries, empty, true)
         detail:set(detailEntries(bySender[selected]), "", selected == shownDetail)
         shownDetail = selected
+        local current = bySender[selected] and app:contact(selected)
+        for index, mark in ipairs({ ns.Contacts.GOOD, ns.Contacts.BAD }) do
+            local key = mark == ns.Contacts.GOOD and "CONTACT_GOOD" or "CONTACT_BAD"
+            marks[index].label:SetText(current == mark and L.CONTACT_UNMARK:format(L[key]) or L[key])
+            marks[index]:SetShown(bySender[selected] ~= nil)
+        end
     end
 
     -- Ages and expired requests change even when nobody writes.
@@ -435,6 +477,10 @@ function JobsPage.create(parent, app, catalog)
 
     page:SetScript("OnSizeChanged", function()
         render()
+    end)
+    page:SetScript("OnHide", function()
+        book:Hide()
+        sheet:Hide()
     end)
     Widgets.responsive(function()
         render()

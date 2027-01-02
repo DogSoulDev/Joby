@@ -22,8 +22,12 @@ jobs:
       # GitHub switches off schedules after 60 days without activity; this resets that timer.
       - run: gh workflow enable hotfixes.yml --repo "$GITHUB_REPOSITORY"
 
-      - run: |
-          gh repo clone "$GITHUB_REPOSITORY" .
+      - run: gh repo clone "$GITHUB_REPOSITORY" .
+
+      - env:
+          GH_TOKEN: ""
+        run: |
           python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --upgrade pip lupa
-          "$RUNNER_TEMP/venv/bin/python" tools/hotfix_watch.py
+          "$RUNNER_TEMP/venv/bin/pip" install --require-hashes --only-binary :all: -r tools/requirements-ci.txt
+
+      - run: '"$RUNNER_TEMP/venv/bin/python" tools/hotfix_watch.py'

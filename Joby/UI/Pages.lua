@@ -319,21 +319,69 @@ local function createCompact(parent, app, catalog)
     list.frame:SetPoint("TOPLEFT", 14, -72)
     list.frame:SetPoint("BOTTOMRIGHT", -14, 12)
 
-    local showProfessions = Widgets.button(page, L.TAB_PROFESSIONS, 125, function()
-        app:selectCompactTab("professions")
-    end, 24, "GameFontNormalSmall")
-    showProfessions:SetPoint("TOPLEFT", 12, -8)
-    local showJobs = Widgets.button(page, L.TAB_JOBS, 125, function()
-        app:selectCompactTab("jobs")
-    end, 24, "GameFontNormalSmall")
-    showJobs:SetPoint("LEFT", showProfessions, "RIGHT", 8, 0)
+    local prices = CreateFrame("Frame", nil, page)
+    prices:SetAllPoints()
+    local priceList, priceStatus, picker
+    local priceChanged = true
+    local function updatePrices()
+        if not priceList then
+            return
+        end
+        local entries, count = picker.rows(function(entry)
+            local id = entry.id
+            entry.onClick = function() app:openPrice(id) end
+        end)
+        priceStatus:SetText(ns.Browser.priceStatus(app) .. " · " .. L.PRICES_COUNT:format(count))
+        priceList:set(entries, L.NOTHING_FOUND, not priceChanged)
+        priceChanged = false
+    end
+    picker = ns.PricesPage.picker(prices, app, catalog, function()
+        priceChanged = true
+        updatePrices()
+    end)
+    local scan = ns.PricesPage.updateButton(prices, app, catalog, 160)
+    scan:SetPoint("BOTTOM", 0, 10)
+    priceStatus = Widgets.text(prices, "GameFontDisableSmall")
+    priceStatus:SetJustifyH("LEFT")
+    priceList = ns.List.new(prices)
+    Widgets.responsive(function(scale)
+        local top = -8 - 32 * scale
+        picker.filter:SetPoint("TOPLEFT", 12, top)
+        -- The left dropdown gets the longer labels, so it takes a little more than half.
+        picker.filter:SetPoint("TOPRIGHT", prices, "TOP", 7, top)
+        picker.kind:SetPoint("TOPLEFT", prices, "TOP", 13, top)
+        picker.kind:SetPoint("TOPRIGHT", -12, top)
+        picker.search:SetPoint("TOPLEFT", 20, top - 31 * scale)
+        picker.search:SetPoint("TOPRIGHT", -14, top - 31 * scale)
+        priceStatus:SetPoint("TOPLEFT", 16, top - 56 * scale)
+        priceStatus:SetPoint("TOPRIGHT", -14, top - 56 * scale)
+        -- The status wraps in a narrow window, so the list starts wherever it ends.
+        priceList.frame:SetPoint("TOPLEFT", priceStatus, "BOTTOMLEFT", -2, -4)
+        priceList.frame:SetPoint("BOTTOMRIGHT", -14, 14 + 24 * scale)
+    end)
+
+    local buttons = {}
+    for index, tab in ipairs({ "professions", "jobs", "prices" }) do
+        local text = tab == "professions" and L.TAB_PROFESSIONS or tab == "jobs" and L.TAB_JOBS or L.TAB_PRICES
+        local button = Widgets.button(page, text, 95, function()
+            app:selectCompactTab(tab)
+        end, 24, "GameFontNormalSmall")
+        if index == 1 then
+            button:SetPoint("TOPLEFT", 10, -8)
+        else
+            button:SetPoint("LEFT", buttons[index - 1], "RIGHT", 4, 0)
+        end
+        buttons[index] = button
+    end
+    local showProfessions, showJobs, showPrices = buttons[1], buttons[2], buttons[3]
 
     local function sizeButtons()
         local width = page:GetWidth()
         if width and width > 0 then
-            width = math.max(1, math.min(125 * Widgets.textScale(), (width - 32) / 2))
-            showProfessions:SetWidth(width)
-            showJobs:SetWidth(width)
+            width = math.max(1, math.min(125 * Widgets.textScale(), (width - 28) / 3))
+            for _, button in ipairs(buttons) do
+                button:SetWidth(width)
+            end
         end
     end
     page:SetScript("OnSizeChanged", sizeButtons)
@@ -357,7 +405,7 @@ local function createCompact(parent, app, catalog)
             local itemId = request.itemId or recipe and recipe.m
             entries[#entries + 1] = {
                 text = ns.JobsPage.subject(catalog, request),
-                sub = request.sender .. " · " .. request.text,
+                sub = ns.ContactBook.who(app, request.sender) .. " · " .. request.text,
                 note = row.label,
                 icon = itemId and ns.Game.itemIcon(itemId) or ns.Browser.LIST_ICON,
                 highlight = row.green,
@@ -372,16 +420,21 @@ local function createCompact(parent, app, catalog)
 
     function page.update(currentProfessions)
         sizeButtons()
-        local showWork = app.settings.compactTab == "jobs"
+        local shown = app.settings.compactTab
         local accepted = app.settings.jobsTerms
         local requests = accepted and app.requests:list(ns.Game.now()) or {}
-        showProfessions:SetEnabled(showWork)
-        showJobs:SetEnabled(not showWork)
+        showProfessions:SetEnabled(shown ~= "professions")
+        showJobs:SetEnabled(shown ~= "jobs")
+        showPrices:SetEnabled(shown ~= "prices")
         showJobs:SetText(accepted and L.JOBS_COMPACT_COUNT:format(#requests) or L.TAB_JOBS)
-        professions:SetShown(not showWork)
-        jobs:SetShown(showWork)
-        if not showWork then
+        professions:SetShown(shown == "professions")
+        jobs:SetShown(shown == "jobs")
+        prices:SetShown(shown == "prices")
+        scan:SetText(app.scan.running and L.CANCEL or L.UPDATE_PRICES)
+        if shown == "professions" then
             updateProfessions(currentProfessions)
+        elseif shown == "prices" then
+            updatePrices()
         elseif not accepted then
             list:set({ { text = L.JOBS_COMPACT_CONSENT, button = {
                 text = L.JOBS_COMPACT_OPEN, width = 70, onClick = function() app:openRequest(nil) end,
@@ -389,6 +442,11 @@ local function createCompact(parent, app, catalog)
         else
             list:set(requestRows(requests), L.JOBS_EMPTY, true)
         end
+    end
+
+    function page.reset()
+        priceChanged = true
+        picker.search:SetText("")
     end
 
     local waited = 0
@@ -412,6 +470,7 @@ function Pages.create(parent, app)
         dungeons = ns.DungeonPage.create(parent, app, catalog),
         camp = ns.CampPage.create(parent, app, catalog),
         jobs = ns.JobsPage.create(parent, app, catalog),
+        prices = ns.PricesPage.create(parent, app, catalog),
         thanks = createThanks(parent, app),
     }
 end

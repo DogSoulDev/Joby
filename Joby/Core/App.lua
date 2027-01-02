@@ -10,6 +10,7 @@ local OPTIONS = { scale = true, opacity = true, locked = true, iconShown = true,
 
 function App.new(settings, game, view, character, priceBook)
     settings.spots = settings.spots or {}
+    settings.contacts = settings.contacts or {}
     return setmetatable({
         -- Loot already counted: the game may announce the same one more than once.
         looted = {},
@@ -53,12 +54,33 @@ function App:onChat(catalog, text, sender)
     end
 end
 
+-- Remembered in memory only, to fill in a contact's name.
+function App:whispered(name)
+    if self.settings.jobsTerms then
+        self.lastWhisper = ns.Contacts.name(name) or self.lastWhisper
+    end
+end
+
 function App:openRequest(sender)
     self:open()
     self.settings.view = "expanded"
     self.settings.tab = "jobs"
     self.jobRequest = sender
     self:render()
+end
+
+function App:openPrice(itemId)
+    self:open()
+    self.settings.view = "expanded"
+    self.settings.tab = "prices"
+    self.requestedPrice = itemId
+    self:render()
+end
+
+function App:takeRequestedPrice()
+    local itemId = self.requestedPrice
+    self.requestedPrice = nil
+    return itemId
 end
 
 function App:openRequestedRecipe(skill, recipeId)
@@ -92,6 +114,37 @@ function App:replyRequest(request, text)
     self:render()
 end
 
+-- The contacts are private: nothing here ever sends them anywhere.
+function App:contact(name)
+    return ns.Contacts.get(self.settings.contacts, name)
+end
+
+function App:contactList(query)
+    return ns.Contacts.list(self.settings.contacts, query)
+end
+
+function App:saveContact(name, mark, note)
+    local saved = ns.Contacts.set(self.settings.contacts, name, mark, note)
+    if saved then
+        self:render()
+    end
+    return saved
+end
+
+-- The same mark a second time takes the person off the list.
+function App:toggleContact(name, mark)
+    if self:contact(name) == mark then
+        self:removeContact(name)
+    else
+        self:saveContact(name, mark)
+    end
+end
+
+function App:removeContact(name)
+    ns.Contacts.remove(self.settings.contacts, name)
+    self:render()
+end
+
 function App:acceptJobsTerms()
     self.settings.jobsTerms = true
     self:render()
@@ -108,10 +161,25 @@ function App:selectedProfession()
     return first
 end
 
+-- A profession chosen to narrow a page is also the one the other tabs open on.
+function App:preferProfession(skill)
+    self.skill = skill
+end
+
+-- A profession icon starts the page over, so nothing picked or typed hides its contents.
 function App:selectProfession(skill)
     self.skill = skill
     self.mapTarget = nil
+    self.listOpen = false
+    self.fresh = true
     self:render()
+end
+
+-- True once after the player moves somewhere new: the page then drops what was picked or typed.
+function App:takeFresh()
+    local fresh = self.fresh
+    self.fresh = nil
+    return fresh
 end
 
 local MAX_HISTORY = 20
@@ -121,6 +189,7 @@ function App:remember(tab)
     if self.settings.tab == tab then
         return
     end
+    self.fresh = true
     self.history[#self.history + 1] = { tab = self.settings.tab, skill = self.skill,
         view = self.professionView, list = self.listOpen }
     if #self.history > MAX_HISTORY then
@@ -281,6 +350,15 @@ function App:auctionPrice(itemId)
     return book and book.items[itemId] or self.game.externalPrice(itemId)
 end
 
+-- The price of the last scan and of the one before it; nil where the item was not for sale.
+function App:priceHistory(itemId)
+    local book = self.priceBook[self.game.realmKey()]
+    if not book then
+        return nil
+    end
+    return book.items[itemId], book.previous and book.previous[itemId], book.previousTime
+end
+
 function App:pricesTime()
     local book = self.priceBook[self.game.realmKey()]
     return book and book.time
@@ -303,7 +381,9 @@ function App:updatePrices(wanted)
     end, function(prices, failure)
         self.scan = { running = false, error = failure }
         if prices then
-            self.priceBook[realm] = { time = self.game.now(), items = prices }
+            local old = self.priceBook[realm]
+            self.priceBook[realm] = { time = self.game.now(), items = prices,
+                previous = old and old.items, previousTime = old and old.time }
         end
         self:render()
     end)
@@ -371,8 +451,8 @@ function App:onProfessionsChanged()
     self:render()
 end
 
--- For a broken installation of saved data: everything but the shopping list and
--- the gathering spots starts over. The caller then reloads the interface, which reads the addon's files again.
+-- For a broken installation of saved data: everything but the shopping list, the gathering
+-- spots and the contacts starts over. The caller then reloads the interface, which reads the addon's files again.
 function App:repair()
     local settings, character = self.settings, self.character
     self.history = {}
@@ -382,6 +462,7 @@ function App:repair()
         prices[key] = nil
     end
     local language, spots = settings.language, ns.Config.sanitizeSpots(settings.spots)
+    local contacts = ns.Contacts.sanitize(settings.contacts)
     for key in pairs(settings) do
         settings[key] = nil
     end
@@ -389,7 +470,7 @@ function App:repair()
         settings[key] = value
     end
     settings.prices, settings.discovered = prices, ns.Config.sanitizeDiscovered()
-    settings.spots = spots
+    settings.spots, settings.contacts = spots, contacts
     settings.repaired = true
     for key, value in pairs(ns.Config.sanitizeCharacter({ list = character.list })) do
         character[key] = value
@@ -451,6 +532,7 @@ end
 
 function App:selectCompactTab(tab)
     self.settings.compactTab = ns.Config.sanitize({ compactTab = tab }).compactTab
+    self.fresh = true
     self:render()
 end
 
@@ -458,6 +540,8 @@ end
 function App:selectTab(tab)
     self.history = {}
     self.settings.tab = ns.Config.sanitize({ tab = tab }).tab
+    self.mapTarget = nil
+    self.fresh = true
     self:render()
 end
 

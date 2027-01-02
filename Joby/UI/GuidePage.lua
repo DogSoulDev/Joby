@@ -175,7 +175,7 @@ function GuidePage.create(parent, app, catalog)
         end
     end
 
-    local function stepDetail(add, step, calculator, profession)
+    local function stepDetail(add, step, calculator)
         if not step.id then
             add({ text = span(step), sub = L.GUIDE_NOTHING, header = true })
             return
@@ -339,7 +339,7 @@ function GuidePage.create(parent, app, catalog)
         elseif kind == "pick" then
             pickDetail(add, picks[tonumber(index)], profession)
         elseif selected then
-            stepDetail(add, steps[selected], calculator, profession)
+            stepDetail(add, steps[selected], calculator)
         end
         return entries
     end

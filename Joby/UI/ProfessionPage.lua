@@ -18,6 +18,13 @@ function ProfessionPage.create(parent, app, catalog)
             app:showList(false)
         end
     end
+    page.reset = function()
+        for _, view in pairs(views) do
+            if view.reset then
+                view.reset()
+            end
+        end
+    end
     page.update = function(professions)
         for name, view in pairs(views) do
             local active = name == app.professionView

@@ -12,9 +12,9 @@ Config.SPOTS_PER_MAP = 200
 local OFFSET_LIMIT = 10000
 
 local VIEWS = { compact = true, expanded = true }
-local COMPACT_TABS = { professions = true, jobs = true }
+local COMPACT_TABS = { professions = true, jobs = true, prices = true }
 local TABS = { home = true, professions = true, map = true, dungeons = true, camp = true, jobs = true,
-    thanks = true }
+    prices = true, thanks = true }
 local ANCHORS = {
     TOPLEFT = true, TOP = true, TOPRIGHT = true,
     LEFT = true, CENTER = true, RIGHT = true,
@@ -224,6 +224,10 @@ function Config.sanitizePrices(raw)
         for realm, entry in pairs(raw) do
             if type(realm) == "string" and #realm <= 100 and type(entry) == "table" and isId(entry.time) then
                 clean[realm] = { time = entry.time, items = idNumbers(entry.items, 999999999) }
+                if isId(entry.previousTime) then
+                    clean[realm].previousTime = entry.previousTime
+                    clean[realm].previous = idNumbers(entry.previous, 999999999)
+                end
             end
         end
     end
@@ -258,9 +262,10 @@ function Config.sanitizeSpots(raw)
 end
 
 -- Everything the player can change goes back to how it was installed. What Joby has collected
--- for them (prices, gathering spots and recipes) is not a setting and stays.
+-- for them (prices, gathering spots and recipes) and their contacts are not settings and stay.
 function Config.resetInterface(settings)
     local prices, spots, discovered = settings.prices, settings.spots, settings.discovered
+    local contacts = settings.contacts
     for key in pairs(settings) do
         settings[key] = nil
     end
@@ -268,4 +273,5 @@ function Config.resetInterface(settings)
         settings[key] = value
     end
     settings.prices, settings.spots, settings.discovered = prices, spots, discovered
+    settings.contacts = contacts
 end

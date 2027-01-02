@@ -47,6 +47,7 @@ Adapters  <--  Core/App (use cases)  <-->  UI (pages, widgets)
 |---|---|
 | `App` | Application state and use cases |
 | `Config` | Validation of saved data |
+| `Contacts` | The player's private trusted and trouble marks |
 | `Data` | Lazy registry for generated data |
 | `Catalog` | Queries over recipes, items, NPCs, and places |
 | `Professions` | Profession traits |
@@ -54,6 +55,7 @@ Adapters  <--  Core/App (use cases)  <-->  UI (pages, widgets)
 | `Advisor`, `Guide`, `Routes` | Next actions, leveling route, gathering zones |
 | `Dungeons`, `Gathering`, `Camp` | Dungeon loot, gathering spots, camp objects |
 | `Requests` | Chat request parsing and storage |
+| `Orders` | Reply whispers: customer language, message text, and splitting |
 | `Layout` | Screen-independent size calculations |
 
 ### Ports and dependency injection
@@ -62,7 +64,7 @@ Adapters  <--  Core/App (use cases)  <-->  UI (pages, widgets)
 
 - `game`: the driven port, implemented by `Adapters/Game.lua` and `Adapters/Auction.lua`.
 - `view`: a single `render(app)` method, implemented by `UI/View.lua`.
-- `settings`, `character`, `priceBook`: plain tables already validated.
+- `settings`, `character`, `priceBook`: plain tables already validated. Each realm and faction of `priceBook` keeps the last scan (`time`, `items`) and the one before it (`previousTime`, `previous`) to show how prices moved.
 
 Tests replace `game` and `view` with fakes, so use cases run without WoW.
 
@@ -90,8 +92,10 @@ The check is pattern based. It catches common violations, not every possible one
 
 | Saved variable | Scope | Content |
 |---|---|---|
-| `JobyDB` | Account | Settings, auction prices per realm and faction, gathering spots, discovered recipes |
+| `JobyDB` | Account | Settings, auction prices per realm and faction, gathering spots, discovered recipes, contacts |
 | `JobyCharDB` | Character | Known recipes, read professions, yields, shopping list, source texts |
+
+Contacts are stored as `name = "+note"` or `name = "-note"` (the first character is the mark; names and notes are limited to 60 letters). They are never sent anywhere, and resetting the interface keeps them. From whispers (`CHAT_MSG_WHISPER` and `CHAT_MSG_WHISPER_INFORM`, once the Jobs terms are accepted) only the other player's name is kept, in memory, for the "Last whisper" button.
 
 Chat requests are held only in memory. Reloading the interface or restarting the game clears them; the Jobs notice acceptance and compact-view selection are saved settings.
 
@@ -152,7 +156,7 @@ The first three statuses are highlighted in green, as is an available material. 
 
 The compact window switches between professions and the same in-memory Jobs list. After consent, the app continues collecting matching requests when the window is hidden. Selecting a request opens the expanded Jobs board; when a recipe was identified, its **Recipe** button opens Joby's recipe details. It does not open Blizzard's crafting window: direct profession and recipe APIs are restricted and their behavior on Forever needs in-game verification.
 
-**Reply** prepares a whisper for the player to review and send. Joby does not send it automatically.
+**Reply** prepares a whisper for the player to review and send. Joby does not send it automatically. A request for a recipe recorded as learned offers **Order** instead: `Core/Orders.lua` composes the message from who brings each material, the chosen money line and the customer's language (detected from the request, falling back to the addon language), and splits it between words into messages of at most 255 bytes without cutting item links.
 
 ## 5. Robustness and performance
 
@@ -251,7 +255,7 @@ python tools\package.py
 - `package.py` ships only the files listed in the TOC, the textures, and the licenses, so development files cannot leak into the ZIP.
 - `release.yml` runs every 6 hours or on demand. It rebuilds the data and publishes only when something changed (or when forced) and all tests pass.
 - `hotfixes.yml` checks Blizzard's hotfix article daily and opens an issue for profession changes. It never changes data or blocks a release.
-- The workflows use only tools on GitHub's runner, with no third-party actions. `lupa` is intentionally unpinned, so the newest version is installed on each run.
+- The workflows use only tools on GitHub's runner, with no third-party actions. `lupa` is pinned with its hashes in `tools/requirements-ci.txt` and installed without the repository token; update it by hand.
 - The last good downloads are kept in the `data-cache` prerelease.
 
 Addons have no internet access: new data reaches players only through a new release, and the addon cannot update itself.

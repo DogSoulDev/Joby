@@ -26,12 +26,17 @@ jobs:
       # GitHub switches off schedules after 60 days without activity; this resets that timer.
       - run: gh workflow enable release.yml --repo "$GITHUB_REPOSITORY"
 
-      - name: Get the project and the newest Python packages
+      - name: Get the project
         run: |
           gh repo clone "$GITHUB_REPOSITORY" .
           gh auth setup-git
+
+      - name: Install the pinned Python packages
+        env:
+          GH_TOKEN: ""
+        run: |
           python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --upgrade pip lupa
+          "$RUNNER_TEMP/venv/bin/pip" install --require-hashes --only-binary :all: -r tools/requirements-ci.txt
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
 
       # Last good downloads, so a source that is down does not degrade the data.

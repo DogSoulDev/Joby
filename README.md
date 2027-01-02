@@ -23,29 +23,31 @@ Your professions assistant for World of Warcraft: Forever</p>
 
 ## 🧰 ¿Qué es Joby?
 
-Joby reúne **recetas, materiales, mapas y peticiones del chat** para ayudarte con tus profesiones.
-Consulta dónde conseguir lo que necesitas y estima cuánto cuesta fabricarlo.
+Tu ayudante de profesiones. Te dice **qué fabricar, dónde conseguir los materiales, cuánto cuesta y quién necesita tu ayuda**.
 
 🖱️ Solo ratón, sin comandos &nbsp; 🌍 Español e inglés &nbsp; 🆓 Gratis &nbsp; 🛡️ Alianza
 
 ## 🚀 Instalación
 
 1. **Descarga** el ZIP de la [última versión](https://github.com/DogSoulDev/Joby/releases/latest).
-2. **Descomprímelo** en `World of Warcraft\_forever_\Interface\AddOns\`. Comprueba que exista `AddOns\Joby\Joby.toc`.
-3. **Entra al juego** y pulsa el icono de Joby junto al minimapa. Abre tus profesiones para actualizar el registro de recetas aprendidas.
+2. **Descomprímelo** en `World of Warcraft\_forever_\Interface\AddOns\`. Debe quedar `AddOns\Joby\Joby.toc`.
+3. **Entra al juego**, pulsa el icono de Joby junto al minimapa y abre una vez la ventana de tus profesiones.
 
-> Estas capturas muestran la versión de desarrollo; algunas funciones pueden no estar todavía en la última versión publicada.
+> ❓ **¿Dudas?** Pasa el ratón por la **?** de la ventana: te explica lo que estás viendo.
+>
+> Las capturas son de la versión de desarrollo; puede haber funciones que aún no estén publicadas.
 
 ## 🗺️ Las pestañas
 
 | | Pestaña | Para qué sirve |
 |:-:|---|---|
-| 🏠 | **Inicio** | Tu nivel, recomendaciones y accesos rápidos |
-| ⚒️ | **Profesiones** | Rangos, guía, recetas, costes y lista de la compra |
-| 📍 | **Mapa** | Materiales, instructores, misiones y puntos de recolección |
-| 🐉 | **Mazmorras** | Mazmorras y botín relacionado con tus profesiones |
-| 🔥 | **Acampada** | Objetos de campamento, efectos y materiales |
-| 💬 | **Trabajo** | Peticiones del chat relacionadas con tus profesiones |
+| 🏠 | **Inicio** | Ver qué puedes hacer ahora |
+| ⚒️ | **Profesiones** | Subir de nivel, ver recetas, costes y tu lista de la compra |
+| 📍 | **Mapa** | Saber dónde están materiales, instructores y misiones |
+| 🐉 | **Mazmorras** | Ver qué botín sirve para tus profesiones |
+| 🔥 | **Acampada** | Ver los objetos de campamento y qué materiales piden |
+| 💬 | **Trabajo** | Ver quién pide en el chat algo que sabes hacer |
+| 🪙 | **Precios** | Ver cuánto cuesta cada material y si ha subido o bajado |
 
 <a id="imagenes-screenshots"></a>
 
@@ -85,30 +87,46 @@ Las capturas muestran la interfaz en español. / Screenshots show the Spanish in
 
 ## 💬 Cómo funciona Trabajo
 
-1. Abre **Trabajo**, lee el aviso y pulsa **Aceptar** para activar la lectura del chat. El resto del addon funciona sin aceptarlo.
-2. Joby filtra peticiones relacionadas con tus profesiones, incluso con su ventana cerrada. Puede equivocarse u omitir mensajes.
-3. El verde indica una receta aprendida o un material disponible; una receta puede aparecer en verde aunque falten materiales. Lee el estado para distinguir si están disponibles, faltan o no se han comprobado. Si una receta no está registrada, abre esa profesión en el juego para actualizar el registro.
-4. Selecciona una petición para ver sus detalles. **Responder** prepara un susurro para que tú lo revises y envíes; **Descartar** oculta a ese jugador durante 10 minutos.
+1. Abre **Trabajo** y pulsa **Aceptar** en el aviso. Sin aceptar, Joby no lee el chat.
+2. Aparece quién pide algo de tus profesiones. **Verde** = sabes la receta o tienes el material (mira el texto: pueden faltar materiales).
+3. Pulsa una petición y luego **Encargo** o **Responder**. Joby prepara el susurro; **tú lo envías**.
+4. **Descartar** oculta a ese jugador 10 minutos.
 
-Las peticiones se mantienen solo en memoria durante un máximo de 10 minutos, no se guardan en disco ni se comparten. Se conserva una por jugador, hasta un máximo de 50.
+Joby puede equivocarse o saltarse mensajes. Las peticiones duran 10 minutos (máximo 50), no se guardan ni se comparten.
 
-### Vista compacta
+### 📝 Ficha de encargo
 
-Pulsa el botón de **vista compacta** junto a la X y elige **Profesiones** o **Trabajo**. El número de Trabajo indica las peticiones actuales. Pulsa una petición para abrirla en el tablón completo. Si se ha identificado una receta, **Receta** abre sus detalles **en Joby**, no la ventana de profesión del juego. La X, en cambio, oculta la ventana.
+1. Marca quién pone los materiales.
+2. Elige el pago: sin mencionarlo, gratis, pedir propina, propina opcional o un precio en oro.
+3. Revisa el mensaje (español o inglés) y pulsa **Preparar susurro**. Al acabar, **Dar las gracias**.
 
-## 💡 Más consejos
+### 👥 Mis contactos
 
-- 💰 **Precios:** abre la casa de subastas y pulsa **Actualizar precios** en Recetas o **Escanear la subasta** en Guía. Los importes son estimaciones y pueden quedarse desactualizados.
-- 🛒 **Lista de la compra:** **Añadir a la lista** reúne los materiales de las recetas elegidas.
-- ↩️ **Volver:** haz clic derecho en la ventana.
-- ⚙️ **Opciones:** usa el engranaje para ajustar tamaño, opacidad, texto, contraste y mapa.
+Marca a cada jugador como **De fiar** (verde) o **Problemas** (rojo). La próxima vez que pida algo, lo verás junto a su nombre.
+
+- La lista tiene buscador, las dos secciones se pliegan y cada contacto tiene botones para susurrarle y quitarlo.
+- **Añadir contacto:** nombre y apellido, nota opcional y De fiar o Problemas.
+- **Último susurro:** escribe por ti el nombre de la última persona con la que susurraste.
+
+La lista solo está en tu ordenador.
+
+### 🪟 Vista compacta
+
+El botón junto a la X deja Joby en pequeño, con **Profesiones**, **Trabajo** o **Precios**.
+
+## 💡 Consejos
+
+- 💰 **Precios:** abre la subasta y pulsa **Actualizar precios**. Son orientativos y cambian.
+- 🛒 **Lista de la compra:** pulsa **Añadir a la lista** en una receta.
+- ↩️ **Volver:** clic derecho en la ventana.
+- ⚙️ **Opciones:** el engranaje cambia tamaño, letra, contraste y mapa.
 
 ## ⚖️ Bueno es saberlo
 
-- Joby no compra, vende, publica ni responde mensajes por ti.
-- Los datos pueden estar incompletos o contener errores.
+- Joby no compra, vende, publica ni responde por ti.
+- Los datos pueden tener errores o estar incompletos.
 - Los tratos son entre jugadores. En la máxima medida que permita la ley, ni Joby ni su creador responden de estafas, pérdidas, sanciones o conductas de terceros.
-- Para actualizar, vuelve a instalar la última versión.
+- Para actualizar, instala la última versión encima.
 
 ## 🤝 Usar el código
 
@@ -120,56 +138,74 @@ Joby es **open source** (GPL v3). Si usas el código o el addon, **debes dar cr�
 
 ## 🧰 What is Joby?
 
-Joby brings together **recipes, materials, maps and chat requests** to help with your professions.
-Find where to get what you need and estimate crafting costs.
+Your professions helper. It tells you **what to craft, where to get the materials, what it costs and who needs your help**.
 
 🖱️ Mouse only, no commands &nbsp; 🌍 English and Spanish &nbsp; 🆓 Free &nbsp; 🛡️ Alliance
 
 ## 🚀 Install
 
 1. **Download** the ZIP of the [latest release](https://github.com/DogSoulDev/Joby/releases/latest).
-2. **Extract it** into `World of Warcraft\_forever_\Interface\AddOns\`. Check that `AddOns\Joby\Joby.toc` exists.
-3. **Log in** and click the Joby icon by the minimap. Open your professions to update Joby's record of learned recipes.
+2. **Extract it** into `World of Warcraft\_forever_\Interface\AddOns\`. You should end up with `AddOns\Joby\Joby.toc`.
+3. **Log in**, click the Joby icon by the minimap and open your profession window once.
 
-> These screenshots show the development version; some features may not yet be in the latest release. [View screenshots](#imagenes-screenshots).
+> ❓ **Not sure?** Rest the mouse on the **?** in the window: it explains what you are looking at.
+>
+> Screenshots show the development version; some features may not be released yet. [View screenshots](#imagenes-screenshots).
 
 ## 🗺️ The tabs
 
-| | Tab | What it does |
+| | Tab | What it is for |
 |:-:|---|---|
-| 🏠 | **Home** | Your skills, recommendations and shortcuts |
-| ⚒️ | **Professions** | Ranks, guide, recipes, costs and shopping list |
-| 📍 | **Map** | Materials, trainers, quests and gathering spots |
-| 🐉 | **Dungeons** | Dungeons and loot related to your professions |
-| 🔥 | **Camping** | Camp items, effects and materials |
-| 💬 | **Jobs** | Chat requests related to your professions |
+| 🏠 | **Home** | See what you can do right now |
+| ⚒️ | **Professions** | Level up, see recipes, costs and your shopping list |
+| 📍 | **Map** | Find materials, trainers and quests |
+| 🐉 | **Dungeons** | See which loot helps your professions |
+| 🔥 | **Camping** | See camp items and the materials they need |
+| 💬 | **Jobs** | See who asks in chat for something you can do |
+| 🪙 | **Prices** | See what each material costs and whether it went up or down |
 
 ## 💬 How Jobs works
 
-1. Open **Jobs**, read the notice and click **Accept** to enable chat reading. The rest of the addon works without accepting.
-2. Joby filters requests related to your professions, even when its window is closed. It can miss or misidentify messages.
-3. Green indicates a learned recipe or an available material; a recipe can be green even when materials are missing. Read the status to see whether materials are available, missing or unchecked. If a recipe is not recorded, open that profession in game to update the record.
-4. Select a request to see its details. **Reply** prepares a whisper for you to review and send; **Dismiss** hides that player for 10 minutes.
+1. Open **Jobs** and click **Accept** on the notice. Until then, Joby reads no chat.
+2. You see who asks for something from your professions. **Green** = you know the recipe or have the material (read the text: materials may be missing).
+3. Click a request, then **Order** or **Reply**. Joby prepares the whisper; **you send it**.
+4. **Dismiss** hides that player for 10 minutes.
 
-Requests are kept only in memory for up to 10 minutes; they are not saved to disk or shared. Joby keeps one per player, up to 50 in total.
+Joby can be wrong or miss messages. Requests last 10 minutes (50 at most) and are never saved or shared.
 
-### Compact view
+### 📝 Order sheet
 
-Click the **compact view** button next to the X and choose **Professions** or **Jobs**. The Jobs number shows the current request count. Click a request to open it on the full board. When a recipe has been identified, **Recipe** opens its details **in Joby**, not the game's profession window. The X hides the window instead.
+1. Mark who brings the materials.
+2. Choose the payment: not mentioned, free, ask for a tip, optional tip or a gold price.
+3. Check the message (English or Spanish) and click **Prepare whisper**. When done, **Say thanks**.
 
-## 💡 More tips
+### 👥 My contacts
 
-- 💰 **Prices:** open the auction house and click **Update prices** in Recipes or **Scan the auction house** in Guide. Prices are estimates and can become outdated.
-- 🛒 **Shopping list:** **Add to the list** gathers the materials for your selected recipes.
+Mark each player as **Trusted** (green) or **Trouble** (red). Next time they ask, you see it by their name.
+
+- The list has a search box, both sections fold, and each contact has buttons to whisper and remove.
+- **Add contact:** first and last name, optional note and Trusted or Trouble.
+- **Last whisper:** types for you the name of the last person you whispered with.
+
+The list stays on your computer.
+
+### 🪟 Compact view
+
+The button next to the X makes Joby small, showing **Professions**, **Jobs** or **Prices**.
+
+## 💡 Tips
+
+- 💰 **Prices:** open the auction house and click **Update prices**. They are estimates and change.
+- 🛒 **Shopping list:** click **Add to the list** on a recipe.
 - ↩️ **Go back:** right-click the window.
-- ⚙️ **Options:** use the gear to adjust size, opacity, text, contrast and map settings.
+- ⚙️ **Options:** the gear changes size, text, contrast and map.
 
 ## ⚖️ Good to know
 
-- Joby does not buy, sell, post or reply to messages on your behalf.
-- Data may be incomplete or contain errors.
+- Joby does not buy, sell, post or reply for you.
+- Data may be wrong or incomplete.
 - Deals are between players. To the fullest extent permitted by law, neither Joby nor its author is liable for scams, losses, penalties or the conduct of others.
-- To update, install the latest release again.
+- To update, install the latest release on top.
 
 ## 🤝 Using the code
 

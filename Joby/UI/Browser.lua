@@ -44,7 +44,7 @@ local function viewSwitch(bar, app, catalog)
                 button:UnlockHighlight()
             end
         end
-    end, buttons.list
+    end, previous
 end
 
 function Browser.create(parent, app, top, catalog)
@@ -85,6 +85,23 @@ local METHODS = { vendor = "BUY_VENDOR", auction = "BUY_AUCTION", craft = "CRAFT
 
 function Browser.shareItem(itemId, name)
     ns.Game.writeChat(ns.Game.itemLink(itemId) or "[" .. name .. "]")
+end
+
+-- How old the prices are, or what the scan is doing.
+function Browser.priceStatus(app)
+    local L, scan = ns.L, app.scan
+    if scan.running then
+        if scan.total > 0 then
+            return L.SCAN_PROGRESS:format(math.floor(scan.done / scan.total * 100))
+        end
+        return L.SCAN_WAITING
+    elseif scan.error == "closed" then
+        return ns.Format.color("ffff4040", L.SCAN_CLOSED)
+    elseif scan.error == "throttled" then
+        return ns.Format.color("ffff4040", L.SCAN_THROTTLED)
+    end
+    local time = app:pricesTime()
+    return time and L.PRICES_FROM:format(ns.Game.formatTime(time)) or L.PRICES_NEVER
 end
 
 function Browser.pricing(app, catalog)

@@ -15,6 +15,7 @@ local TABS = {
     { key = "dungeons", text = "TAB_DUNGEONS", icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" },
     { key = "camp", text = "TAB_CAMP", icon = "Interface\\Icons\\Spell_Fire_Fire" },
     { key = "jobs", text = "TAB_JOBS", icon = "Interface\\Icons\\INV_Misc_Coin_01" },
+    { key = "prices", text = "TAB_PRICES", icon = "Interface\\Icons\\INV_Misc_Coin_02" },
 }
 local TAB_NAMES = { thanks = "TAB_THANKS" }
 for _, tab in ipairs(TABS) do
@@ -94,12 +95,16 @@ local function languageDropdown(app, frame, anchor)
     return dropdown
 end
 
+-- The row of tabs starts right of the portrait and ends before the help button.
+local TAB_LEFT, TAB_RIGHT, TAB_GAP = 64, 38, 2
+
 local function createTabs(app, frame)
     frame.Tabs = {}
+    local template = ns.Game.hasTemplate("PanelTopTabButtonTemplate")
+        and "PanelTopTabButtonTemplate" or "PanelTabButtonTemplate"
     for index, tab in ipairs(TABS) do
-        local button = CreateFrame("Button", nil, frame, "PanelTabButtonTemplate")
+        local button = CreateFrame("Button", nil, frame, template)
         button:SetID(index)
-        button:SetText("|T" .. tab.icon .. ":14:14|t " .. L[tab.text])
         button:SetScript("OnClick", function()
             ns.Game.playSound("IG_CHARACTER_INFO_TAB")
             app:selectTab(tab.key)
@@ -107,16 +112,39 @@ local function createTabs(app, frame)
         button:SetNormalFontObject(Widgets.font("GameFontNormalSmall"))
         button:SetHighlightFontObject(Widgets.font("GameFontHighlightSmall"))
         button:SetDisabledFontObject(Widgets.font("GameFontHighlightSmall"))
-        Widgets.responsive(function()
-            if PanelTemplates_TabResize then
-                PanelTemplates_TabResize(button, 0)
-            end
-        end)
         frame.Tabs[index] = button
     end
-    -- Hanging from the bottom edge, like the character window's.
-    frame.Tabs[1]:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 11, 2)
     PanelTemplates_SetNumTabs(frame, #TABS)
+    -- Standing on the page, under the title; placed after the game's own tab anchoring.
+    for index, button in ipairs(frame.Tabs) do
+        button:ClearAllPoints()
+        if index == 1 then
+            button:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", TAB_LEFT, -64)
+        else
+            button:SetPoint("BOTTOMLEFT", frame.Tabs[index - 1], "BOTTOMRIGHT", TAB_GAP, 0)
+        end
+    end
+
+    local function resize(icons, width)
+        local total = -TAB_GAP
+        for index, tab in ipairs(TABS) do
+            local button = frame.Tabs[index]
+            button:SetText(icons and "|T" .. tab.icon .. ":14:14|t " .. L[tab.text] or L[tab.text])
+            if PanelTemplates_TabResize then
+                PanelTemplates_TabResize(button, 0, width)
+            end
+            total = total + button:GetWidth() + TAB_GAP
+        end
+        return total
+    end
+
+    -- A narrow window drops the icons first and then shares the room between the tabs.
+    return function(windowWidth)
+        local room = windowWidth - TAB_LEFT - TAB_RIGHT
+        if resize(true) > room and resize(false) > room then
+            resize(false, math.floor(room / #TABS) - TAB_GAP)
+        end
+    end
 end
 
 function Window.create(app)
@@ -147,16 +175,34 @@ function Window.create(app)
     content:SetPoint("BOTTOMRIGHT", -8, 8)
 
     local pages = ns.Pages.create(content, app)
-    createTabs(app, frame)
+    local layoutTabs = createTabs(app, frame)
 
     -- Takes the player back where a shortcut came from; right click does the same.
-    local backButton = Widgets.button(frame, L.BACK, 190, function()
+    local backButton = Widgets.button(frame, L.BACK, 170, function()
         ns.Game.playSound("IG_CHARACTER_INFO_TAB")
         app:goBack()
-    end, 22)
-    backButton:SetPoint("TOPLEFT", 64, -32)
+    end, 18, "GameFontNormalSmall")
+    -- In the title bar, after the name.
+    backButton:SetPoint("TOPLEFT", 118, -2)
     backButton:SetFrameLevel(frame.CloseButton:GetFrameLevel())
     Widgets.tooltip(backButton, L.BACK, L.BACK_HELP)
+
+    local function helpTopic()
+        if app.settings.view == "compact" then
+            return "compact", "VIEW_COMPACT"
+        end
+        return app.settings.tab, TAB_NAMES[app.settings.tab]
+    end
+    -- On the row under the header buttons, where every tab leaves room for it.
+    local help = Widgets.help(frame, function()
+        local _, name = helpTopic()
+        return L[name]
+    end, function()
+        return L["HELP_" .. helpTopic():upper()]
+    end)
+    help:SetPoint("TOPRIGHT", -14, -33)
+    help:SetFrameLevel(frame.CloseButton:GetFrameLevel())
+    frame.HelpButton = help
 
     local function back()
         if app.optionsShown then
@@ -268,6 +314,9 @@ function Window.create(app)
 
     local screenWidth, screenHeight = screenSize()
     resize:Init(frame, Layout.bounds(screenWidth, screenHeight, app.settings.scale))
+    frame:SetScript("OnSizeChanged", function(_, newWidth)
+        layoutTabs(newWidth)
+    end)
     resize:SetOnResizeStoppedCallback(function()
         savePosition()
         app:saveSize(frame:GetWidth(), frame:GetHeight())
@@ -307,8 +356,6 @@ function Window.create(app)
         end
 
         local selectedTab = 0
-        -- The tabs hang below the window and must stay on screen with it.
-        frame:SetClampRectInsets(0, 0, 0, compact and 0 or -Layout.TAB_HEIGHT)
         local previous = app:previousTab()
         backButton:SetShown(not compact and previous ~= nil)
         if previous then
@@ -321,7 +368,14 @@ function Window.create(app)
             end
         end
         PanelTemplates_SetTab(frame, selectedTab)
+        if not compact then
+            layoutTabs(frame:GetWidth())
+        end
         thanks:SetShown(not compact)
+        local fresh = app:takeFresh() and pages[compact and "compact" or settings.tab]
+        if fresh and fresh.reset then
+            fresh.reset()
+        end
         for key, page in pairs(pages) do
             local active = key == (compact and "compact" or settings.tab)
             page:SetShown(active)

@@ -148,6 +148,22 @@ local function npcLevel(npc)
     return L.LEVEL:format(level)
 end
 
+-- Draws the face of a creature ("c12") into a texture; nil for anything else.
+local function faceOf(catalog, key)
+    local npc = key and key:sub(1, 1) == "c" and catalog:entity(key)
+    if not npc then
+        return nil
+    end
+    local creature = { c = tonumber(key:sub(2)), m = npc.m }
+    return function(texture, redraw)
+        return ns.Game.portrait(texture, creature, redraw)
+    end
+end
+
+-- What is hunted shows its face; vendors and the like keep their icon.
+local HUNTED = { drop = true, skin = true, dungeon = true }
+local FACE_SIZE = 28
+
 -- One source of an item or recipe as list lines: title, detail and where it is.
 function Format.source(catalog, source)
     local kind = source.kind
@@ -183,10 +199,32 @@ function Format.source(catalog, source)
         end
     end
 
+    -- A container is as far as it can be found: its place is where it comes from.
+    local place, spots = entity, nil
+    if kind == "container" and source.key and source.key:sub(1, 1) == "i" then
+        local origins = catalog:origins(tonumber(source.key:sub(2)))
+        place = origins[1] and catalog:entity(origins[1])
+        if place then
+            local from = L.COMES_FROM:format(place.n)
+            if #origins > 1 then
+                from = from .. " " .. L.MORE_SOURCES:format(#origins - 1)
+            end
+            detail[#detail + 1] = from
+            spots = {}
+            for _, key in ipairs(origins) do
+                for _, spawn in ipairs(catalog:positions(catalog:entity(key))) do
+                    spots[#spots + 1] = spawn
+                end
+            end
+        else
+            detail[#detail + 1] = L.ORIGIN_UNKNOWN
+        end
+    end
+
     -- A whole zone has a map but no point in it.
-    local location = entity and catalog:location(entity) or source.map and { map = source.map }
-    if entity and entity.dg then
-        detail[#detail + 1] = L.DUNGEON:format(entity.dg)
+    local location = place and catalog:location(place) or source.map and { map = source.map }
+    if place and place.dg then
+        detail[#detail + 1] = L.DUNGEON:format(place.dg)
     end
     if location and location.x and location.zone then
         detail[#detail + 1] = location.zone .. " (" .. Format.coords(location) .. ")"
@@ -198,7 +236,9 @@ function Format.source(catalog, source)
         detail[#detail + 1] = L.SKILL_NEEDED:format(source.skill)
     end
     if source.chance and source.chance > 0 then
-        detail[#detail + 1] = L.CHANCE:format(source.chance)
+        -- A container's chance is of what is inside it, so it goes before where to find it.
+        local first = kind == "container" and source.key:sub(1, 1) == "i"
+        table.insert(detail, first and 1 or #detail + 1, L.CHANCE:format(source.chance))
     end
     if source.price then
         detail[#detail + 1] = Format.money(source.price)
@@ -211,13 +251,16 @@ function Format.source(catalog, source)
     end
     return {
         icon = icon,
+        portrait = HUNTED[kind] and faceOf(catalog, source.key) or nil,
+        face = FACE_SIZE,
         text = Format.color("ffffd100", label .. ": ") .. name,
         sub = table.concat(detail, " · "),
         reliability = source.level and L["RELIABILITY_" .. source.level],
         location = location,
         key = source.key,
+        spots = spots,
         -- What a map pin of this source is called.
-        title = entity and (entity.dg or entity.n),
+        title = place and (place.dg or place.n),
     }
 end
 

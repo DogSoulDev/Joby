@@ -6,7 +6,7 @@ local Options = {}
 ns.Options = Options
 
 local function percent(value)
-    return math.floor(value * 100 + 0.5) .. " %"
+    return L.PERCENT:format(math.floor(value * 100 + 0.5))
 end
 
 local function checkbox(parent, text, onClick)

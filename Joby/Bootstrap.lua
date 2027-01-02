@@ -43,9 +43,16 @@ local function readChat(text, sender, ...)
     end
 end
 
+-- Only who the whisper was with, never what it said.
+local function readWhisper(_, name)
+    app:whispered(name)
+end
+
 frame:RegisterEvent("ADDON_LOADED")
 frame:SetScript("OnEvent", function(self, event, arg1, ...)
-    if event:find("^CHAT_MSG_") then
+    if event:find("^CHAT_MSG_WHISPER") then
+        pcall(readWhisper, arg1, ...)
+    elseif event:find("^CHAT_MSG_") then
         pcall(readChat, arg1, ...)
     elseif event == "ADDON_LOADED" then
         if arg1 ~= addonName then
@@ -57,8 +64,9 @@ frame:SetScript("OnEvent", function(self, event, arg1, ...)
         local discovered = ns.Config.sanitizeDiscovered(type(JobyDB) == "table" and JobyDB.discovered,
             ns.Game.build())
         local spots = ns.Config.sanitizeSpots(type(JobyDB) == "table" and JobyDB.spots)
+        local contacts = ns.Contacts.sanitize(type(JobyDB) == "table" and JobyDB.contacts)
         JobyDB = ns.Config.sanitize(JobyDB)
-        JobyDB.prices, JobyDB.discovered, JobyDB.spots = prices, discovered, spots
+        JobyDB.prices, JobyDB.discovered, JobyDB.spots, JobyDB.contacts = prices, discovered, spots, contacts
         ns.setLanguage(JobyDB.language or ns.Game.language())
         -- A change of language reloads the interface, so the other names are never needed.
         if ns.language ~= "en" then

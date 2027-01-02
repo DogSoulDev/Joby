@@ -4,9 +4,10 @@ local L, Widgets = ns.L, ns.Widgets
 
 -- Virtual list: only the visible rows exist, whatever the number of entries.
 -- Entry fields: text, sub, right, icon, header, selected, onClick, tooltip (lines), share,
--- picture (16:9 thumbnail), crop (texture coordinates), portrait (draws a face, false when it cannot),
--- highlight, highlightSelected, button ({ text, onClick, width }), item (id whose game tooltip is shown),
--- title (large gold name and brighter second line), note (third line, parchment coloured).
+-- portrait (draws a face, false when it cannot; face is its size),
+-- highlight, highlightSelected, button ({ text, onClick, width, tip }), item (id whose game tooltip is shown),
+-- title (large gold name and brighter second line), note (third line, parchment coloured),
+-- shareTip (what the share icon does, when it is not sharing), tint (card colour behind the row).
 local List = {}
 List.__index = List
 ns.List = List
@@ -37,7 +38,8 @@ local function iconSize(entry, listWidth)
         local width = math.max(64, math.min(144, math.floor((listWidth or 0) * 0.16)))
         return width, math.floor(width * 9 / 16 + 0.5)
     elseif entry.portrait then
-        return 36, 36
+        local side = entry.face or 36
+        return side, side
     elseif entry.icon then
         return 20, 20
     end
@@ -49,12 +51,12 @@ local function leftSpace(entry, listWidth)
     return width > 0 and width + 8 or 4
 end
 
-local function buttonWidth(button)
-    return (button.width or BUTTON_WIDTH) * Widgets.textScale()
+local function buttonWidth(frame, button)
+    return (button.width or BUTTON_WIDTH) * Widgets.scaleFor(frame)
 end
 
-local function rightSpace(entry)
-    return (entry.share and 28 or 4) + (entry.button and buttonWidth(entry.button) + 4 or 0)
+local function rightSpace(frame, entry)
+    return (entry.share and 28 or 4) + (entry.button and buttonWidth(frame, entry.button) + 4 or 0)
 end
 
 local function createRow(list)
@@ -83,10 +85,23 @@ local function createRow(list)
     row.share:SetPoint("RIGHT", -2, 0)
     row.share:SetNormalTexture(SHARE_ICON)
     row.share:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
-    Widgets.tooltip(row.share, L.SHARE)
+    Widgets.tooltip(row.share, function()
+        return row.entry and row.entry.shareTip or L.SHARE
+    end)
 
     row.button = Widgets.button(row, "", BUTTON_WIDTH, nil)
     row.button:SetPoint("RIGHT", -4, 0)
+    row.button:HookScript("OnEnter", function(self)
+        local button = row.entry and row.entry.button
+        if button and button.tip then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(button.tip, 1, 0.82, 0)
+            GameTooltip:Show()
+        end
+    end)
+    row.button:HookScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
 
     row.right = Widgets.text(row, "GameFontHighlightSmall")
     row.text = Widgets.text(row, "GameFontHighlight")
@@ -144,8 +159,10 @@ local function fill(row, entry, width, listWidth, rightWidth)
             row.icon:SetTexture(entry.picture or entry.icon)
         end
     end
-    row.selection:SetShown(entry.selected == true or entry.highlight == true)
-    if entry.selected and entry.highlight and entry.highlightSelected then
+    row.selection:SetShown(entry.selected == true or entry.highlight == true or entry.tint ~= nil)
+    if entry.tint then
+        row.selection:SetColorTexture(unpack(entry.tint))
+    elseif entry.selected and entry.highlight and entry.highlightSelected then
         row.selection:SetColorTexture(0.1, 1, 0.1, 0.22)
     elseif entry.selected then
         row.selection:SetColorTexture(1, 0.82, 0, 0.16)
@@ -160,13 +177,14 @@ local function fill(row, entry, width, listWidth, rightWidth)
     row.button:SetShown(entry.button ~= nil)
     if entry.button then
         row.button:SetText(entry.button.text)
-        row.button:SetWidth(buttonWidth(entry.button))
+        row.button:SetWidth(buttonWidth(row, entry.button))
+        row.button:SetPoint("RIGHT", entry.share and -28 or -4, 0)
         row.button:SetScript("OnClick", entry.button.onClick)
     end
 
     local left = leftSpace(entry, listWidth)
     row.right:ClearAllPoints()
-    row.right:SetPoint("RIGHT", -rightSpace(entry), 0)
+    row.right:SetPoint("RIGHT", -rightSpace(row, entry), 0)
     row.right:SetWidth(rightWidth)
     row.right:SetText(entry.right or "")
 
@@ -175,12 +193,12 @@ local function fill(row, entry, width, listWidth, rightWidth)
     row.text:ClearAllPoints()
     row.text:SetPoint(twoLines and "TOPLEFT" or "LEFT", left, twoLines and -PADDING / 2 or 0)
     row.text:SetWidth(width)
-    row.text:SetFontObject(Widgets.font(textFont(entry)))
+    row.text:SetFontObject(Widgets.fontFor(row, textFont(entry)))
     row.text:SetText(entry.text)
     row.sub:ClearAllPoints()
     row.sub:SetPoint("TOPLEFT", row.text, "BOTTOMLEFT", 0, -LINE_GAP)
     row.sub:SetWidth(width)
-    row.sub:SetFontObject(Widgets.font(subFont(entry)))
+    row.sub:SetFontObject(Widgets.fontFor(row, subFont(entry)))
     row.sub:SetText(entry.sub or "")
     row.sub:SetShown(hasSub)
     row.note:ClearAllPoints()
@@ -235,7 +253,7 @@ end
 
 -- Size of a text: its height when wrapped to a width, otherwise its width on one line.
 function List:textSize(font, text, width)
-    self.measure:SetFontObject(Widgets.font(font))
+    self.measure:SetFontObject(Widgets.fontFor(self.frame, font))
     self.measure:SetWidth(width or 0)
     self.measure:SetText(text)
     if width then
@@ -255,7 +273,8 @@ end
 
 function List:textWidth(entry)
     local right = self:rightWidth(entry)
-    local used = SCROLL_SPACE + leftSpace(entry, self.frame:GetWidth()) + rightSpace(entry) + right + 4
+    local used = SCROLL_SPACE + leftSpace(entry, self.frame:GetWidth()) + rightSpace(self.frame, entry)
+        + right + 4
     return math.max(40, (self.frame:GetWidth() or 0) - used)
 end
 
@@ -357,8 +376,8 @@ function List:draw()
 
     local limit = self.frame:GetHeight() or 0
     local first = math.floor(self.offset)
-    local entry = self.entries[first + 1]
-    local top = entry and -(self.offset - first) * self:rowHeight(entry) or 0
+    local leading = self.entries[first + 1]
+    local top = leading and -(self.offset - first) * self:rowHeight(leading) or 0
     local shown = 0
     for index = first + 1, #self.entries do
         local entry = self.entries[index]

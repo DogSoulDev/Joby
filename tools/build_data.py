@@ -342,7 +342,8 @@ class Builder:
             elif kind == "o":
                 entry = self.object(source)
             else:
-                self.item(source, with_sources=False)
+                # With its own sources: "it comes in a clam" is useless without where clams drop.
+                self.item(source)
                 entry = self.items.get(source)
             if entry is not None and (kind == "i" or entry.get("p") or entry.get("dg")):
                 if kind == "c":
@@ -1006,6 +1007,17 @@ class Builder:
             dungeons[instance_id] = entry
         return dungeons
 
+    def mark_portraits(self):
+        """Display ids of what can be hunted: the client draws the face, so no image is shipped."""
+        if self.classic is None:
+            return
+        for entry in self.items.values():
+            for source in entry.get("d", []) + [["c%d" % skin[0]] for skin in entry.get("sk", [])]:
+                if source[0].startswith("c"):
+                    npc_id = int(source[0][1:])
+                    if npc_id in self.classic.models:
+                        self.npcs[npc_id]["m"] = self.classic.models[npc_id]
+
     def build(self):
         self.index_nodes()
         self.index_fishing()
@@ -1023,6 +1035,7 @@ class Builder:
         self.boss_sources(dungeons)
         for entry in self.items.values():
             entry.pop("_done", None)
+        self.mark_portraits()
         camps = self.build_camps()
         for spell in self.official.cooldowns & set(self.recipes):
             self.recipes[spell]["cd"] = 1

@@ -37,7 +37,8 @@ def render(template, spell, values, durations, shared=None):
     the spell whose cooldown all features share: that sentence is said once, elsewhere.
     Returns None when something in the template is not understood.
     """
-    text = " ".join(template.split())
+    # Blizzard's Spanish text for the fishing hut has a stray English word.
+    text = " ".join(template.split()).replace("pesca Places que", "pesca que")
     if shared:
         text = re.sub(r"[^.]*\$%dd[^.]*\.?" % shared, "", text)
     levels = {1}

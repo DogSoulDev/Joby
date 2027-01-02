@@ -488,6 +488,15 @@ assert(icon:IsShown() and icon.parent == Minimap)
 icon:Fire("OnClick", "LeftButton")
 assert(window:IsShown() and window.selectedTab == 1, "Joby opens on the home tab")
 
+-- The question mark explains whatever tab is open.
+for _, tab in ipairs(window.Tabs) do
+    tab:Fire("OnClick")
+    assert(ns.L["HELP_" .. JobyDB.tab:upper()] ~= "HELP_" .. JobyDB.tab:upper(), "every tab has its help")
+end
+window.HelpButton:Fire("OnEnter")
+window.HelpButton:Fire("OnLeave")
+window.Tabs[1]:Fire("OnClick")
+
 -- The cover must point at a file that ships inside the addon folder.
 local coverFile = ns.Widgets.COVER:gsub("^Interface\\AddOns\\", ""):gsub("\\", "/")
 assert(io.open(coverFile, "rb"), "missing cover texture"):close()
@@ -495,7 +504,7 @@ assert(io.open(coverFile, "rb"), "missing cover texture"):close()
 for _, tab in ipairs(window.Tabs) do
     tab:Fire("OnClick")
 end
-assert(JobyDB.tab == "jobs" and #window.Tabs == 6)
+assert(JobyDB.tab == "prices" and #window.Tabs == 7)
 window.ThanksButton:Fire("OnClick")
 assert(JobyDB.tab == "thanks" and window.selectedTab == 0, "thanks has no tab")
 window.ThanksButton:Fire("OnClick")
@@ -619,6 +628,25 @@ search(catalog:item(material).n)
 row(catalog:item(material).n):Fire("OnClick")
 find(function(frame) return frame.text == L.BACK end, "back"):Fire("OnClick")
 search("")
+-- A chosen material and what was typed do not follow the player to another tab or profession.
+local function noText()
+    return find(function(frame) return frame.template == "SearchBoxTemplate" end, "search box").text == ""
+end
+local function picked()
+    search(catalog:item(material).n)
+    row(catalog:item(material).n):Fire("OnClick")
+end
+local function overviewBack()
+    assert(noText(), "the search starts empty")
+    assert(not findFrame(function(frame) return visible(frame) and frame.text == L.BACK end), "nothing is picked")
+end
+picked()
+openTab(1)
+openTab(3)
+overviewBack()
+picked()
+find(function(frame) return frame.profession and frame.profession.skillLine == 197 end, "tailoring"):Fire("OnClick")
+overviewBack()
 choose(L.MATERIALS, L.TRAINERS)
 row(catalog:entity("c" .. catalog:trainers(197)[1]).n):Fire("OnClick")
 find(function(frame) return frame.title end, "map pin"):Fire("OnEnter")
@@ -687,11 +715,25 @@ local compactProfessions = find(function(frame)
     return frame.text == L.TAB_PROFESSIONS and frame.scripts.OnClick
 end, "compact professions")
 local compactPage = compactJobs.parent
+local compactPrices = find(function(frame)
+    return frame.text == L.TAB_PRICES and frame.scripts.OnClick and frame.parent == compactPage
+end, "compact prices")
 local originalWidth = compactPage:GetWidth()
 compactPage:SetWidth(230)
 compactPage:Fire("OnSizeChanged")
-assert(compactJobs:GetWidth() + compactProfessions:GetWidth() + 32 <= 230,
-    "both compact selectors fit a narrow window")
+assert(compactJobs:GetWidth() + compactProfessions:GetWidth() + compactPrices:GetWidth() + 28 <= 230,
+    "the compact selectors fit a narrow window")
+-- Prices in the small window: a material opens it in the big one.
+compactPrices:Fire("OnClick")
+assert(JobyDB.compactTab == "prices")
+local compactMaterial = find(function(frame)
+    return visible(frame) and frame.entry and frame.entry.id and frame.entry.right
+end, "compact price").entry
+compactMaterial.onClick()
+assert(JobyDB.view == "expanded" and JobyDB.tab == "prices", "a material opens the prices tab")
+assert(row(catalog:item(compactMaterial.id).n).entry.selected)
+compactToggle:Fire("OnClick")
+compactProfessions:Fire("OnClick")
 local professionScroll = find(function(frame)
     return frame.template == "ScrollFrameTemplate" and frame.parent.parent == compactPage
 end, "compact professions scroll")
@@ -765,8 +807,88 @@ chip(186):Fire("OnClick")
 assert(not listed("Leo Mar"))
 chip(186):Fire("OnClick")
 assert(listed("Leo Mar"))
-press(L.JOBS_REPLY)
+-- Marking a sender colours their name; the same button takes the mark away.
+action(L.CONTACT_BAD):Fire("OnClick")
+assert(JobyDB.contacts["Ana Sol"] == "-" and row("Ana Sol").entry.text:find(L.CONTACT_BAD, 1, true))
+action(L.CONTACT_UNMARK:format(L.CONTACT_BAD)):Fire("OnClick")
+assert(not JobyDB.contacts["Ana Sol"] and row("Ana Sol").entry.text == "Ana Sol")
+-- A name added by hand, with a note, in the contacts window.
+say("CHAT_MSG_WHISPER", "hola", "leo mar", "Player-4")
+press(L.CONTACTS_OPEN)
+press(L.CONTACTS_LAST)
+local function box(index)
+    return find(function(frame)
+        if frame.template ~= "InputBoxTemplate" then
+            return false
+        end
+        index = index - 1
+        return index == 0
+    end, "contact box")
+end
+-- In the form the search box is hidden: the name comes first, then the note.
+assert(box(1):GetText() == "Leo Mar", "the last whisper fills in the name")
+box(2):SetText("pagó bien")
+press(L.CONTACTS_SAVE)
+assert(not JobyDB.contacts["Leo Mar"], "nothing is saved without a verdict")
+find(function(frame) return frame.choice == "+" end, "trusted choice"):Fire("OnClick")
+press(L.CONTACTS_SAVE)
+assert(JobyDB.contacts["Leo Mar"] == "+pagó bien")
+local function card()
+    return find(function(frame)
+        return frame.entry and frame.entry.tint and frame.entry.text == "Leo Mar"
+    end, "contact card")
+end
+assert(card().entry.sub == "pagó bien")
+-- The window is zoomed as a whole: with large text its card buttons must not grow a second time.
+ns.Widgets.accessibility({ textScale = 1.3 })
+card():Fire("OnClick")
+press(L.CANCEL)
+assert(card().button:GetWidth() == 24, "card button inside a zoomed popup")
+assert(card().button.points[2] == -28, "the remove button leaves the chat icon free")
+ns.Widgets.accessibility(JobyDB)
+local function section()
+    return find(function(frame)
+        return frame.entry and frame.entry.header and frame.entry.text:find(L.CONTACT_GOOD .. " (1)", 1, true)
+    end, "trusted section")
+end
+section():Fire("OnClick")
+assert(not pcall(card), "a folded section hides its contacts")
+section():Fire("OnClick")
+card().share:Fire("OnClick")
+assert(whispers[#whispers].name == "Leo Mar" and whispers[#whispers].text == "")
+table.remove(whispers)
+-- Removing asks first, both from the card and from the form.
+card().button:Fire("OnClick")
+press(L.CANCEL)
+assert(JobyDB.contacts["Leo Mar"])
+card():Fire("OnClick")
+press(L.CONTACTS_DELETE)
+press(L.CONTACTS_REMOVE)
+assert(not JobyDB.contacts["Leo Mar"] and not pcall(card))
+press(L.CLOSE)
+-- A known recipe opens the order sheet; its whisper follows the customer's language.
+press(L.ORDER_OPEN)
+local spanish = ns.Locales.es
+press(L.ORDER_LANGUAGE:format("ES"))
+press(L.ORDER_LANGUAGE:format("EN"))
+press(L.ORDER_ALL_THEIRS)
+find(function(frame)
+    return frame.entry and frame.entry.button and frame.entry.sub
+        and frame.entry.sub:find(L.HAVE:match("^[^%%]+"), 1, true)
+end, "owned material count")
+press(L.ORDER_MONEY_PRICE)
+press(L.ORDER_MONEY_ASKTIP)
+assert(#whispers == 0, "nothing is prepared until asked")
+local sends = find(function(frame)
+    return frame.text == L.ORDER_SEND or frame.text == L.ORDER_SEND_PART:format(1, 2)
+        or frame.text == L.ORDER_SEND_PART:format(1, 3)
+end, "prepare whisper")
+sends:Fire("OnClick")
 assert(whispers[#whispers].name == "Ana Sol" and #whispers == 1)
+assert(whispers[1].text:find("¡Hola!", 1, true) and #whispers[1].text <= ns.Orders.LIMIT)
+press(L.ORDER_THANK)
+assert(whispers[#whispers].text == spanish.ORDER_THANKS and #whispers == 2)
+press(L.CLOSE)
 press(L.JOBS_DISMISS)
 for _, frame in ipairs(frames) do
     assert(not (visible(frame) and frame.entry and frame.entry.text == "Ana Sol"), "dismissed")
@@ -823,12 +945,16 @@ JobyCharDB.read[recipe.s] = previouslyRead
 spellbook[recipeId] = nil
 
 -- The bar of a profession on the home page and its shortcuts lead inside it.
+-- A narrow tab reads like the shortcut, so the card is looked for inside the page.
+local function pressCardMap()
+    find(function(frame) return frame.text == L.CARD_MAP and frame.parent ~= window end, "card map"):Fire("OnClick")
+end
 openTab(1)
-press(L.CARD_MAP)
+pressCardMap()
 assert(JobyDB.tab == "map", "a card shortcut opens the map")
 choose(L.MATERIALS, L.TRAINERS)
 openTab(1)
-press(L.CARD_MAP)
+pressCardMap()
 -- The dropdown only reads «Materiales» again if the shortcut put it back.
 choose(L.MATERIALS, L.MATERIALS)
 GetMouseFoci = function() return { UIParent } end
@@ -880,6 +1006,44 @@ scanner:Fire("OnEvent", "REPLICATE_ITEM_LIST_UPDATE")
 runTimers()
 assert(JobyDB.prices["Reino-Alliance"].items[recipe.m] == 5000000, "the cheapest buyout wins")
 assert(not scanner.events.REPLICATE_ITEM_LIST_UPDATE)
+
+-- The prices tab lists every material with its price, and how it moved since the scan before.
+local material = catalog:item(recipe.re[1]).n
+local function pricedRow(text)
+    return find(function(frame)
+        return frame.entry and tostring(frame.entry.text):find(text, 1, true) and frame.entry.right
+    end, text).entry
+end
+openTab(7)
+find(function(frame) return frame.text == L.UPDATE_PRICES and frame.shown end, "price scan")
+search(material)
+assert(pricedRow(material).right ~= "" and not pricedRow(material).sub, "nothing to compare with yet")
+for _, auction in ipairs(auctionRows) do
+    if auction.item == recipe.re[1] then
+        auction.buyout = 30
+    end
+end
+find(function(frame) return frame.text == L.UPDATE_PRICES and frame.shown end, "price scan"):Fire("OnClick")
+scanner:Fire("OnEvent", "REPLICATE_ITEM_LIST_UPDATE")
+runTimers()
+assert(JobyDB.prices["Reino-Alliance"].previous[recipe.re[1]] == 10, "the last prices are kept")
+assert(pricedRow(material).sub:find(L.PRICE_UP:format(50), 1, true), "a price that rose says so")
+row(L.PRICE_USED_IN)
+-- The types group the list, and one of them can be shown alone.
+search("")
+local function listed(text)
+    return findFrame(function(frame) return visible(frame) and frame.entry and tostring(frame.entry.text):find(text, 1, true) end)
+end
+search(material)
+local kind = L["MATERIAL_" .. catalog:materialKind(recipe.re[1]):upper()]
+assert(row(kind).entry.header, "the list is grouped by type")
+choose(L.PRICES_ANY_TYPE, L.MATERIAL_HERB)
+assert(not listed(material), "another type is not listed")
+choose(L.MATERIAL_HERB, kind)
+assert(listed(material))
+choose(kind, L.PRICES_ANY_TYPE)
+search("")
+openView(L.VIEW_RECIPES)
 
 search(recipe.n)
 choose(L.SORT_LEVEL, L.SORT_PROFIT)
@@ -1193,6 +1357,9 @@ local water = ns.Format.source(catalog, catalog:itemSources(bass)[1])
 assert(water.location.map and not water.location.x and water.text:find(catalog:mapName(water.location.map), 1, true))
 -- Loot lines say that the enemy is not an ordinary one (6109 is Azuregos, a world boss).
 assert(ns.Format.source(catalog, { kind = "drop", key = "c6109" }).sub:find(ns.L.ENEMY_RANK_3, 1, true))
+assert(ns.Format.source(catalog, { kind = "drop", key = "c6109" }).portrait(CreateFrame("Frame")),
+    "a hunted creature shows its face")
+assert(not ns.Format.source(catalog, { kind = "vendor", key = "c6109" }).portrait)
 assert(not ns.Format.source(catalog, { kind = "vendor", key = "c6109" }).sub:find(ns.L.ENEMY_RANK_3, 1, true))
 openTab(3)
 menuButtons[L.MATERIALS]()
@@ -1209,6 +1376,7 @@ function GetProfessionInfo(index)
 end
 loader:Fire("OnEvent", "SKILL_LINES_CHANGED")
 runTimers()
+find(function(frame) return frame.profession and frame.profession.skillLine == 356 end, "fishing"):Fire("OnClick")
 search(catalog:item(bass).n)
 row(catalog:item(bass).n):Fire("OnClick")
 runTimers()
@@ -1303,7 +1471,8 @@ chat = nil
 loot.share:Fire("OnClick")
 menuButtons[L.SHARE_RECIPE]()
 assert(chat and #chat <= 255)
-choose(L.FILTER_RECIPES, L.FILTER_MINE)
+choose(L.FILTER_RECIPES, L.FILTER_TO_LEARN)
+choose(L.FILTER_TO_LEARN, L.FILTER_MINE)
 local boss = find(function(frame)
     return frame.entry and frame.entry.portrait and frame.entry.onClick
 end, "boss")
@@ -1322,6 +1491,32 @@ for _, section in ipairs({ "npcs", "objects" }) do
     end
 end
 openTab(4)
+assert(not findFrame(function(frame) return visible(frame) and frame.text == L.BACK end), "the tab starts on the list")
+-- The profession icons narrow a dungeon down to one profession, or show all of them again.
+search(deadmines)
+row(deadmines):Fire("OnClick")
+local function professionsListed()
+    local seen, original = {}, ns.List.set
+    ns.List.set = function(self, entries, ...)
+        for _, entry in ipairs(entries) do
+            for _, skill in ipairs({ 197, 186 }) do
+                if entry.sub and entry.sub:find(L["SKILL_" .. skill], 1, true) then
+                    seen[skill] = true
+                end
+            end
+        end
+        return original(self, entries, ...)
+    end
+    window:Fire("OnEvent", "UI_SCALE_CHANGED")
+    ns.List.set = original
+    return seen
+end
+assert(professionsListed()[197], "every profession counts to begin with")
+find(function(frame) return frame.profession and frame.profession.skillLine == 186 end, "mining"):Fire("OnClick")
+assert(not professionsListed()[197], "only the chosen profession is listed")
+find(function(frame) return frame.icon and frame.icon.texture == "Interface\\Icons\\INV_Misc_Book_09" end,
+    "all professions"):Fire("OnClick")
+assert(professionsListed()[197])
 press(L.BACK)
 search("")
 choose(L.FILTER_ANY_KIND, L.FILTER_RAIDS)

@@ -16,6 +16,8 @@ local GREEN, GREY, BLUE = "ff20ff20", "ff9d9d9d", "ff00ccff"
 local LEVEL_BANDS = Dungeons.LEVEL_BANDS
 -- Orgrimmar, Thunder Bluff and Undercity.
 local HORDE_CITIES = { [1454] = true, [1456] = true, [1458] = true }
+-- Herbalism, skinning and fishing have no recipes to read.
+local NO_RECIPES = { [182] = true, [393] = true, [356] = true }
 
 -- The part of a loading screen that shows the place at 16:9, without the logo and the bars.
 -- Classic ones are square images stretched to 4:3; the newer ones are letterboxed 16:9.
@@ -78,7 +80,31 @@ function DungeonPage.create(parent, app, catalog)
         return frame
     end
 
-    local overviewBox, detailBox = box(page), box(page)
+    -- nil shows what any of the character's professions can use.
+    local only
+    local bar = Controls.professionBar(page, app, {
+        get = function()
+            return only
+        end,
+        set = function(skill)
+            only = skill
+            if skill then
+                app:preferProfession(skill)
+            end
+            refresh()
+        end,
+    })
+
+    local function below()
+        local frame = CreateFrame("Frame", nil, page)
+        frame:SetPoint("BOTTOMRIGHT")
+        Widgets.responsive(function(scale)
+            frame:SetPoint("TOPLEFT", 0, -40 * scale)
+        end)
+        return frame
+    end
+
+    local overviewBox, detailBox = below(), below()
     local lootBox, mapBox = box(detailBox), box(detailBox)
 
     local function open(id, showMap)
@@ -143,6 +169,7 @@ function DungeonPage.create(parent, app, catalog)
     local filter = Controls.choice(detailBox, 170, {
         { key = "mine", text = L.FILTER_MINE },
         { key = "recipes", text = L.FILTER_RECIPES },
+        { key = "missing", text = L.FILTER_TO_LEARN },
     }, refresh)
     filter:SetPoint("TOPLEFT", 8, -7)
 
@@ -190,7 +217,23 @@ function DungeonPage.create(parent, app, catalog)
     end)
 
     local function query()
-        return { skills = Dungeons.skills(app.professions), known = app.character.known, mode = filter.value() }
+        local skills = Dungeons.skills(app.professions)
+        if only and skills[only] then
+            skills = { [only] = true }
+        end
+        return { skills = skills, known = app.character.known, mode = filter.value() }
+    end
+
+    -- Until a profession's window has been read, nothing says which of its recipes are learned.
+    local function unread(own)
+        local rows = {}
+        for _, profession in ipairs(app.professions) do
+            local skill = profession.skillLine
+            if skill and own.skills[skill] and not app.character.read[skill] and not NO_RECIPES[skill] then
+                rows[#rows + 1] = { text = Format.color("ffffd100", L.OPEN_PROFESSION:format(profession.name)) }
+            end
+        end
+        return rows
     end
 
     local function gather(own, drops, skins)
@@ -226,22 +269,14 @@ function DungeonPage.create(parent, app, catalog)
             detail[#detail + 1] = L.UNCONFIRMED_DROP
         end
         local sub = table.concat(detail, " · ")
-        local mark = ""
-        if found.known then
-            mark = Format.color(GREY, L.KNOWN)
-        elseif found.mine then
-            mark = Format.color(GREEN, recipe and L.NOT_LEARNED or L.YOURS)
-        elseif #found.professions > 0 then
-            mark = Format.color(GREY, L.FOR_PROFESSION:format(#found.professions > 2 and L.SEVERAL_PROFESSIONS
-                or skillNames(found.professions)))
-        end
+        local mark = found.known and Format.color(GREY, L.KNOWN_ALREADY)
+            or Format.color(GREEN, recipe and L.NOT_LEARNED or L.YOURS)
         local dungeonId = selected
         return {
-            text = Format.quality(item),
+            text = found.known and Format.color(GREY, item.n) or Format.quality(item),
             sub = sub,
             right = mark,
-            highlight = found.mine and not found.known,
-            dim = not found.mine,
+            highlight = not found.known,
             icon = ns.Game.itemIcon(found.id),
             tooltip = { Format.quality(item), sub, L.CLICK_FOR_MAP },
             onClick = function()
@@ -299,7 +334,7 @@ function DungeonPage.create(parent, app, catalog)
         end
         for _, objectId in ipairs(dungeon.g or {}) do
             local object = catalog:entity("o" .. objectId)
-            if object and (not next(own.skills) or kinds[object.k]) then
+            if object and kinds[object.k] then
                 rows[#rows + 1] = {
                     text = object.n,
                     sub = object.sk and object.sk > 0 and L.SKILL_NEEDED:format(object.sk) or nil,
@@ -319,7 +354,7 @@ function DungeonPage.create(parent, app, catalog)
         end
         for _, npcId in ipairs(dungeon.tr or {}) do
             local npc = catalog:entity("c" .. npcId)
-            if npc and (not next(own.skills) or teachers[npcId]) then
+            if npc and teachers[npcId] then
                 rows[#rows + 1] = { text = npc.n, sub = npc.s, icon = Format.SOURCE_ICONS.trainer }
             end
         end
@@ -336,8 +371,10 @@ function DungeonPage.create(parent, app, catalog)
         end
         add("trash", L.TRASH, Format.SOURCE_ICONS.container, itemRows(gather(own, dungeon.t)))
         add("skin", L.SOURCE_SKIN, Format.SOURCE_ICONS.skin, itemRows(gather(own, nil, dungeon.s)))
-        add("gather", L.GATHERING, Format.SOURCE_ICONS.node, gatheringRows(own, dungeon))
-        add("trainers", L.TRAINERS, Format.SOURCE_ICONS.trainer, trainerRows(own, dungeon))
+        if own.mode ~= "missing" then
+            add("gather", L.GATHERING, Format.SOURCE_ICONS.node, gatheringRows(own, dungeon))
+            add("trainers", L.TRAINERS, Format.SOURCE_ICONS.trainer, trainerRows(own, dungeon))
+        end
         add("quests", L.PROFESSION_REWARDS, Format.SOURCE_ICONS.quest, questRows(own, dungeon))
         return extras
     end
@@ -397,12 +434,12 @@ function DungeonPage.create(parent, app, catalog)
             end
         end
         -- A section emptied by the filter falls back to all the bosses.
-        local rows, list = {}, dungeon.b or {}
+        local rows, list = unread(own), dungeon.b or {}
         local single = list[pick] and pick
-            local tip = not single and tipOf(selected)
-            if tip then
-                rows[1] = { text = L.HOW_TO, note = tip, header = true }
-            end
+        local tip = not single and tipOf(selected)
+        if tip then
+            rows[#rows + 1] = { text = L.HOW_TO, note = tip, header = true }
+        end
         for index, boss in ipairs(list) do
             if not single or single == index then
                 rows[#rows + 1] = { text = boss.n, sub = bossLevel(boss), header = true,
@@ -438,17 +475,25 @@ function DungeonPage.create(parent, app, catalog)
     end
 
     local function overview(own)
-        local rows = {}
+        local rows = unread(own)
         local shown = { kind = kind.value(), band = levels.value(), matches = search.matches }
         for _, found in ipairs(catalog:dungeons()) do
             local id, dungeon = found.id, found.dungeon
             if Dungeons.matches(dungeon, shown) then
-                local count = Dungeons.totalForYou(catalog, own, dungeon)
+                local missing, known = Dungeons.recipes(catalog, own, dungeon)
+                local summary
+                if missing > 0 then
+                    summary = Format.color(GREEN, L.RECIPES_TO_LEARN:format(missing))
+                elseif known > 0 then
+                    summary = Format.color(GREY, L.RECIPES_ALL_LEARNED)
+                else
+                    summary = forYou(Dungeons.totalForYou(catalog, own, dungeon))
+                end
                 local art, crop = artOf(dungeon)
                 rows[#rows + 1] = {
                     text = dungeon.n,
                     title = true,
-                    sub = join(levelText(dungeon), zone(dungeon), kindText(dungeon), forYou(count)),
+                    sub = join(levelText(dungeon), zone(dungeon), kindText(dungeon), summary),
                     note = tipOf(id),
                     right = dungeon.new and Format.color(BLUE, L.NEW_DUNGEON) or "",
                     picture = art,
@@ -486,6 +531,7 @@ function DungeonPage.create(parent, app, catalog)
     end
 
     function render()
+        bar.update()
         local dungeon = selected and catalog:section("dungeons")[selected]
         local own = query()
         overviewBox:SetShown(dungeon == nil)
@@ -527,6 +573,11 @@ function DungeonPage.create(parent, app, catalog)
             return
         end
         refresh()
+    end
+
+    function page.reset()
+        selected, pick, mapView, only = nil, "all", false, nil
+        search:SetText("")
     end
 
     page.update = render

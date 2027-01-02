@@ -1,0 +1,6 @@
+# Pinned with hashes: the workflows install it next to a token that can write to the repository.
+# To update, take the new version and its SHA-256 sums from https://pypi.org/project/lupa/#files
+lupa==2.9 \
+    --hash=sha256:0c3881d11fb341a5f7ef3c5d3a353e0528bb879f2cca857f6e2b7674d9c27785 \
+    --hash=sha256:06db09fdb38e63cba17813d236a0810aa930230b2b4266349338366790c4e593 \
+    --hash=sha256:d3eb393bcdaf7de0c0713a53c1976093a964a78885293c06319d8a32e6341467

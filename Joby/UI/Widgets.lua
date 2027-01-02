@@ -28,6 +28,16 @@ function Widgets.tooltip(owner, title, ...)
     end)
 end
 
+-- The question mark that explains what is on screen when the pointer rests on it.
+function Widgets.help(parent, title, text)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetSize(22, 22)
+    button:SetNormalTexture("Interface\\RaidFrame\\ReadyCheck-Waiting")
+    button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    Widgets.tooltip(button, title, text)
+    return button
+end
+
 -- Joby's own copies of the game fonts, so that text can be enlarged without touching the game's.
 local fonts, textScale, highContrast = {}, 1, false
 local GREY = { GameFontDisableSmall = true, GameFontDisable = true }
@@ -95,6 +105,15 @@ function Widgets.textScale()
     return textScale
 end
 
+-- The font and the size factor for what is drawn in a given frame: none extra inside a zoomed popup.
+function Widgets.fontFor(frame, name)
+    return zoomed(frame) and name or Widgets.font(name)
+end
+
+function Widgets.scaleFor(frame)
+    return zoomed(frame) and 1 or textScale
+end
+
 function Widgets.highContrast()
     return highContrast
 end
@@ -154,6 +173,8 @@ function Widgets.popup(parent, width, height, title)
     popup:SetSize(width, height)
     popup:SetPoint("CENTER")
     popup:SetFrameStrata("DIALOG")
+    -- Enlarged, a popup can be as tall as the screen; it must not be cut off by its edge.
+    popup:SetClampedToScreen(true)
     popup:EnableMouse(true)
     local border = CreateFrame("Frame", nil, popup, "DialogBorderDarkTemplate")
     border:SetAllPoints()
@@ -170,6 +191,7 @@ local function dialog(parent, message, cancelText)
     local label = Widgets.text(popup, "GameFontHighlight", message)
     label:SetPoint("TOP", 0, -48)
     label:SetWidth(232)
+    popup.message = label
 
     local cancel = Widgets.button(popup, cancelText or ns.L.CANCEL, 110, function()
         popup:Hide()

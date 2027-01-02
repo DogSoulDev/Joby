@@ -59,22 +59,6 @@ function RecipesPage.create(parent, app, catalog)
         priceTime:SetPoint("TOPRIGHT", update, "TOPLEFT", -8, -5 * scale)
     end)
 
-    local function priceStatus()
-        local scan = app.scan
-        if scan.running then
-            if scan.total > 0 then
-                return L.SCAN_PROGRESS:format(math.floor(scan.done / scan.total * 100))
-            end
-            return L.SCAN_WAITING
-        elseif scan.error == "closed" then
-            return Format.color("ffff4040", L.SCAN_CLOSED)
-        elseif scan.error == "throttled" then
-            return Format.color("ffff4040", L.SCAN_THROTTLED)
-        end
-        local time = app:pricesTime()
-        return time and L.PRICES_FROM:format(ns.Game.formatTime(time)) or L.PRICES_NEVER
-    end
-
     local function detail(calculator)
         local recipe = selected and catalog:recipe(selected)
         if not recipe then
@@ -297,7 +281,7 @@ function RecipesPage.create(parent, app, catalog)
         order:SetShown(not open)
         search:SetShown(not open)
         update:SetText(app.scan.running and L.CANCEL or L.UPDATE_PRICES)
-        priceTime:SetText(priceStatus())
+        priceTime:SetText(Browser.priceStatus(app))
 
         if open then
             page.status:SetText(L.LIST_TITLE)
@@ -316,11 +300,15 @@ function RecipesPage.create(parent, app, catalog)
         elseif not app.character.read[skill] then
             page.status:SetText(Format.color("ffffd100", L.OPEN_PROFESSION:format(profession.name)))
         else
-            page.status:SetText(L.RECIPE_COUNT:format(#entries))
+            page.status:SetText(L.RECIPE_LIST_COUNT:format(#entries))
         end
         page.list:set(entries, empty, true)
         page.detail:set(detail(calculator), L.SELECT_RECIPE, selected == shownDetail)
         shownDetail = selected
+    end
+
+    function page.reset()
+        search:SetText("")
     end
 
     page.update = render

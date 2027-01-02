@@ -8,6 +8,7 @@ MapCanvas.__index = MapCanvas
 ns.MapCanvas = MapCanvas
 
 local PIN_SIZE, BIG_PIN_SIZE = 16, 26
+local FACE_SCALE = 1.4
 -- Quest givers are few and easy to miss: larger, with a pulsing gold halo.
 local QUEST_SCALE, HALO_SCALE = 1.6, 2.2
 -- Who a zone belongs to, drawn with the game's PvP emblems.
@@ -220,6 +221,12 @@ function MapCanvas:draw()
     for _, data in ipairs(self.pins) do
         local pin = self.markers.next()
         local size = (Widgets.bigPins and BIG_PIN_SIZE or PIN_SIZE) * (data.quest and QUEST_SCALE or 1)
+        -- A face needs more room than an icon to be told apart.
+        if data.portrait and data.portrait(pin.icon) then
+            size = size * FACE_SCALE
+        else
+            pin.icon:SetTexture(data.icon)
+        end
         pin:SetSize(size, size)
         pin:SetFrameLevel(self.sheet:GetFrameLevel() + (data.quest and 3 or 2))
         pin.halo:SetSize(size * HALO_SCALE, size * HALO_SCALE)
@@ -227,7 +234,6 @@ function MapCanvas:draw()
         if data.quest then
             pin.pulse:Play()
         end
-        pin.icon:SetTexture(data.icon)
         pin.title, pin.detail = data.title, data.detail
         pin.edge:SetShown(data.color ~= nil)
         if data.color then

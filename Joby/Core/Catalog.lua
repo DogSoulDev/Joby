@@ -118,7 +118,36 @@ function Catalog.learnable(entry, rank, known)
     return not known[entry.id] and recipe.t ~= nil and recipe.t[1] ~= nil and recipe.l <= rank
 end
 
--- Recipes of a profession that consume the item.
+-- Every material of every profession, by name.
+function Catalog:allMaterials()
+    if not self:derived().everyMaterial then
+        local skills = { [SKINNING] = true }
+        for skill in pairs(GATHER_KIND) do
+            skills[skill] = true
+        end
+        for _, recipe in pairs(self:section("recipes")) do
+            skills[recipe.s] = true
+        end
+        self.cache.everyMaterial = self:materialsOf(skills)
+    end
+    return self.cache.everyMaterial
+end
+
+-- The game's own item types, grouped the way players talk about materials.
+local TRADE_KINDS = { [1] = "parts", [2] = "parts", [3] = "parts", [5] = "cloth", [6] = "leather",
+    [7] = "metal", [8] = "meat", [9] = "herb", [10] = "elemental", [12] = "enchanting" }
+Catalog.MATERIAL_KINDS = { "cloth", "leather", "metal", "herb", "meat", "elemental", "enchanting",
+    "parts", "consumable", "other" }
+
+function Catalog:materialKind(itemId)
+    local item = self:item(itemId)
+    if item.c == 0 then
+        return "consumable"
+    end
+    return item.c == 7 and TRADE_KINDS[item.sc] or "other"
+end
+
+-- Recipes that consume the item: of one profession, or of all of them.
 function Catalog:recipesUsing(itemId, skill)
     local index = self:derived().consumers
     if not index then
@@ -137,7 +166,7 @@ function Catalog:recipesUsing(itemId, skill)
     end
     local found = {}
     for _, id in ipairs(index[itemId] or {}) do
-        if self:recipe(id).s == skill then
+        if not skill or self:recipe(id).s == skill then
             found[#found + 1] = id
         end
     end
@@ -456,6 +485,27 @@ function Catalog:rares(skill, known)
     return list
 end
 
+-- Where a container item itself comes from: what holds, drops or sells it in a known place.
+-- Boxes inside boxes are not followed, so two holding each other never loop.
+function Catalog:origins(itemId)
+    local item, found = self:item(itemId), {}
+    local function consider(key)
+        if key:sub(1, 1) ~= "i" and self:positions(self:entity(key))[1] then
+            found[#found + 1] = key
+        end
+    end
+    for _, objectId in ipairs(item and item.g or {}) do
+        consider("o" .. objectId)
+    end
+    for _, drop in ipairs(item and item.d or {}) do
+        consider(drop[1])
+    end
+    for _, npcId in ipairs(item and item.v or {}) do
+        consider("c" .. npcId)
+    end
+    return found
+end
+
 function Catalog:addDrops(list, item)
     local drops = item.d or {}
     if #drops == 0 then
@@ -465,6 +515,8 @@ function Catalog:addDrops(list, item)
     if world then
         add(list, "world", nil, { count = item.dn })
     end
+    -- Containers nobody knows where to find say the least, so they come last.
+    local nowhere = {}
     for index, drop in ipairs(drops) do
         if world and index > WORLD_DROP_EXAMPLES then
             break
@@ -472,8 +524,12 @@ function Catalog:addDrops(list, item)
         local entity = self:entity(drop[1])
         if entity then
             local kind = entity.dg and "dungeon" or (drop[1]:sub(1, 1) == "c" and "drop" or "container")
-            add(list, kind, drop[1], { chance = drop[2], level = drop[3] })
+            local lost = drop[1]:sub(1, 1) == "i" and not self:origins(tonumber(drop[1]:sub(2)))[1]
+            add(lost and nowhere or list, kind, drop[1], { chance = drop[2], level = drop[3] })
         end
+    end
+    for _, source in ipairs(nowhere) do
+        list[#list + 1] = source
     end
 end
 

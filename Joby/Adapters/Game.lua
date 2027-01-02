@@ -7,6 +7,7 @@ local EVENTS = {
     "SKILL_LINES_CHANGED", "TRADE_SKILL_LIST_UPDATE", "BAG_UPDATE_DELAYED",
     "SPELLS_CHANGED", "NEW_RECIPE_LEARNED", "LOOT_READY",
     "CHAT_MSG_CHANNEL", "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_GUILD",
+    "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM",
 }
 
 local eventFrame
@@ -324,7 +325,10 @@ local function learnModel(npcId, onLearned)
         if id and id > 0 then
             models[npcId] = id
             model:Hide()
-            onLearned()
+            -- Without a callback the face shows at the next redraw.
+            if onLearned then
+                onLearned()
+            end
         elseif tries < 5 then
             tries = tries + 1
             -- The first request may only make the client fetch the creature.
@@ -359,4 +363,8 @@ function Game.playSound(name)
     if sound then
         PlaySound(sound)
     end
+end
+
+function Game.hasTemplate(name)
+    return (C_XMLUtil and C_XMLUtil.GetTemplateInfo(name)) ~= nil
 end
