@@ -20,7 +20,7 @@ local ANCHORS = {
     LEFT = true, CENTER = true, RIGHT = true,
     BOTTOMLEFT = true, BOTTOM = true, BOTTOMRIGHT = true,
 }
-local POSITION_KEYS = { "compactPosition", "expandedPosition" }
+local POSITION_KEYS = { "compactPosition", "expandedPosition", "miniPosition" }
 local DEFAULT_ICON_ANGLE = 200
 local LANGUAGES = { es = true, en = true }
 
@@ -99,6 +99,8 @@ function Config.sanitize(raw)
         locked = boolean(raw.locked, false),
         iconShown = boolean(raw.iconShown, true),
         iconAngle = number(raw.iconAngle, 0, 360, DEFAULT_ICON_ANGLE),
+        -- Whether Joby stays on screen as a small button the size of a skill.
+        mini = boolean(raw.mini, false),
         expandedSize = size(raw.expandedSize),
         compactSize = size(raw.compactSize),
     }
@@ -217,14 +219,19 @@ function Config.sanitizeDiscovered(raw, build)
     return clean
 end
 
+-- A date in seconds; far larger than any id.
+local function isTime(value)
+    return isFiniteNumber(value) and value > 0
+end
+
 -- Auction prices in copper, kept per realm and faction.
 function Config.sanitizePrices(raw)
     local clean = {}
     if type(raw) == "table" then
         for realm, entry in pairs(raw) do
-            if type(realm) == "string" and #realm <= 100 and type(entry) == "table" and isId(entry.time) then
+            if type(realm) == "string" and #realm <= 100 and type(entry) == "table" and isTime(entry.time) then
                 clean[realm] = { time = entry.time, items = idNumbers(entry.items, 999999999) }
-                if isId(entry.previousTime) then
+                if isTime(entry.previousTime) then
                     clean[realm].previousTime = entry.previousTime
                     clean[realm].previous = idNumbers(entry.previous, 999999999)
                 end

@@ -6,8 +6,18 @@ local L, Widgets, Format, Controls, Browser = ns.L, ns.Widgets, ns.Format, ns.Co
 local PricesPage = {}
 ns.PricesPage = PricesPage
 
-local UP = "|TInterface\\Buttons\\Arrow-Up-Up:14:14|t "
-local DOWN = "|TInterface\\Buttons\\Arrow-Down-Up:14:14|t "
+-- Stock market arrows beside the price: green when it rose, red when it fell.
+local UP = "|TInterface\\AddOns\\Joby\\Art\\PriceUp.tga:12:12|t "
+local DOWN = "|TInterface\\AddOns\\Joby\\Art\\PriceDown.tga:12:12|t "
+
+-- The price with its arrow; none when there is nothing to compare with or it did not move.
+local function priced(price, now, before)
+    local text = Format.money(price)
+    if now and before and now ~= before then
+        return (now > before and UP or DOWN) .. text
+    end
+    return text
+end
 
 -- nil when there is nothing to compare with.
 local function trend(now, before)
@@ -19,9 +29,9 @@ local function trend(now, before)
     end
     local percent = math.max(1, math.floor(math.abs(now - before) / before * 100 + 0.5))
     if now > before then
-        return UP .. Format.color("ff20ff20", L.PRICE_UP:format(percent))
+        return Format.color("ff20ff20", L.PRICE_UP:format(percent))
     end
-    return DOWN .. Format.color("ffff4040", L.PRICE_DOWN:format(percent))
+    return Format.color("ffff4040", L.PRICE_DOWN:format(percent))
 end
 
 -- A price line. Thousands are listed, so its lettering is worked out only when it is looked at.
@@ -33,7 +43,7 @@ local function priceEntry(app, catalog, id)
         elseif key == "sub" then
             value = trend(app:priceHistory(id))
         elseif key == "right" then
-            value = Format.money(app:auctionPrice(id))
+            value = priced(app:auctionPrice(id), app:priceHistory(id))
         elseif key == "icon" then
             value = ns.Game.itemIcon(id)
         end
@@ -193,7 +203,7 @@ function PricesPage.create(parent, app, catalog)
             share = function()
                 Browser.shareItem(id, item.n)
             end })
-        add({ text = L.PRICE_NOW, right = Format.money(app:auctionPrice(id)), sub = trend(now, before) })
+        add({ text = L.PRICE_NOW, right = priced(app:auctionPrice(id), now, before), sub = trend(now, before) })
         if before then
             add({ text = L.PRICE_BEFORE:format(ns.Game.formatTime(beforeTime)), right = Format.money(before) })
         end

@@ -210,8 +210,9 @@ function Browser.reagentRows(app, catalog, recipe, calculator)
     return rows
 end
 
--- Recipe and reagents as clickable links, as many as fit in one chat message.
-local function recipeText(catalog, recipeId)
+-- Recipe and reagents as clickable links, as many as fit in one chat message. `template` takes
+-- the two, so that a reply can word it in the customer's language.
+function Browser.recipeText(catalog, recipeId, template)
     local recipe = catalog:recipe(recipeId)
     local reagents = recipe.re or {}
     local names, links = {}, {}
@@ -223,7 +224,7 @@ local function recipeText(catalog, recipeId)
     local title = recipe.m and ns.Game.itemLink(recipe.m) or ns.Game.spellLink(recipeId)
         or "[" .. recipe.n .. "]"
     local function compose()
-        return ns.L.SHARE_RECIPE_TEXT:format(title, table.concat(names, ", "))
+        return (template or ns.L.SHARE_RECIPE_TEXT):format(title, table.concat(names, ", "))
     end
     local text = compose()
     for index = 1, #names do
@@ -258,7 +259,7 @@ function Browser.shareMenu(owner, catalog, recipeId)
     MenuUtil.CreateContextMenu(owner, function(_, menu)
         menu:CreateTitle(Format.recipeName(catalog, recipe))
         menu:CreateButton(L.SHARE_RECIPE, function()
-            ns.Game.writeChat(recipeText(catalog, recipeId))
+            ns.Game.writeChat(Browser.recipeText(catalog, recipeId))
         end)
         menu:CreateButton(L.SHARE_SOURCE, function()
             local source = catalog:recipeSources(recipeId)[1]

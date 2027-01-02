@@ -10,6 +10,7 @@ Widgets.STANDARD = "Interface\\AddOns\\Joby\\Art\\Standard.tga"
 Widgets.STORMWIND = "Interface\\AddOns\\Joby\\Art\\Stormwind.tga"
 Widgets.TAVERN = "Interface\\AddOns\\Joby\\Art\\Tavern.tga"
 Widgets.KEEP = "Interface\\AddOns\\Joby\\Art\\Keep.tga"
+Widgets.SKILL = "Interface\\AddOns\\Joby\\Art\\Skill.tga"
 
 function Widgets.tooltip(owner, title, ...)
     local lines = { ... }
@@ -123,6 +124,20 @@ function Widgets.text(parent, font, text)
     local label = parent:CreateFontString(nil, "OVERLAY", zoomed(parent) and font or Widgets.font(font))
     label:SetText(text or "")
     return label
+end
+
+-- The red number of waiting requests on a corner of a button, hidden when there are none.
+function Widgets.countBadge(parent)
+    local back = parent:CreateTexture(nil, "OVERLAY")
+    back:SetColorTexture(0.75, 0.1, 0.05, 0.95)
+    local count = Widgets.text(parent, "GameFontHighlightSmall")
+    count:SetPoint("TOPRIGHT", 3, 3)
+    back:SetPoint("TOPLEFT", count, "TOPLEFT", -4, 2)
+    back:SetPoint("BOTTOMRIGHT", count, "BOTTOMRIGHT", 4, -2)
+    return function(number)
+        count:SetText(number > 0 and tostring(number) or "")
+        back:SetShown(number > 0)
+    end
 end
 
 -- A card that says what a screen is waiting for, with a light that pulses while it listens.

@@ -52,7 +52,33 @@ local function createRow(parent)
     return row
 end
 
--- List of the player's professions; returns a function that redraws it.
+local function createQuestRow(parent)
+    local row = CreateFrame("Button", nil, parent)
+    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetPoint("TOPLEFT", 0, -3)
+    row.name = Widgets.text(row, "GameFontNormal")
+    row.sub = Widgets.text(row, "GameFontHighlightSmall")
+    for _, label in ipairs({ row.name, row.sub }) do
+        label:SetJustifyH("LEFT")
+        label:SetWordWrap(true)
+    end
+    row:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(self.quest.name, 1, 0.82, 0)
+        GameTooltip:AddLine(L.CLICK_FOR_MAP, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    row:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    row:SetScript("OnClick", function(self)
+        self.quest.onClick()
+    end)
+    return row
+end
+
+-- List of the player's professions and their pending quests; returns a function that redraws it.
 local function createProfessionList(parent, top)
     local scroll = CreateFrame("ScrollFrame", nil, parent, "ScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", 20, top)
@@ -70,6 +96,52 @@ local function createProfessionList(parent, top)
     empty:SetJustifyH("LEFT")
 
     local rows, count = {}, 0
+    local questTitle = Widgets.text(container, "GameFontNormalLarge", L.QUESTS_PENDING)
+    questTitle:SetJustifyH("LEFT")
+    local questRows, quests = {}, {}
+
+    -- Quests follow the professions; their names wrap, so each row is as tall as its words.
+    local function layoutQuests(y, width, scale)
+        questTitle:SetShown(#quests > 0)
+        if #quests > 0 then
+            y = y + 10
+            questTitle:ClearAllPoints()
+            questTitle:SetPoint("TOPLEFT", 0, -y)
+            questTitle:SetWidth(width)
+            y = y + (questTitle:GetStringHeight() or 16) + 6
+        end
+        local side = 16 * scale
+        for index, quest in ipairs(quests) do
+            local row = questRows[index]
+            if not row then
+                row = createQuestRow(container)
+                questRows[index] = row
+            end
+            row.quest = quest
+            row.icon:SetSize(side, side)
+            row.icon:SetTexture(quest.icon)
+            row.name:ClearAllPoints()
+            row.name:SetPoint("TOPLEFT", side + 8, -2)
+            row.name:SetWidth(width - side - 8)
+            row.name:SetText(quest.name)
+            row.sub:ClearAllPoints()
+            row.sub:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -2)
+            row.sub:SetWidth(width - side - 8)
+            row.sub:SetText(quest.sub)
+            local height = math.max(side, (row.name:GetStringHeight() or 12) + 2
+                + (row.sub:GetStringHeight() or 10)) + 6
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 0, -y)
+            row:SetSize(width, height)
+            row:Show()
+            y = y + height
+        end
+        for index = #quests + 1, #questRows do
+            questRows[index]:Hide()
+        end
+        return y
+    end
+
     local function fit()
         local width, height = scroll:GetWidth() or 0, scroll:GetHeight() or 0
         if width <= 0 or height <= 0 then
@@ -79,6 +151,7 @@ local function createProfessionList(parent, top)
         local scale = Widgets.textScale()
         local contentHeight = count > 0 and (28 + count * (ROW_HEIGHT + 4)) * scale
             or 28 * scale + (empty:GetStringHeight() or 0) + 8
+        contentHeight = layoutQuests(contentHeight, width, scale)
         container:SetHeight(math.max(1, contentHeight))
         if scroll.ScrollBar then
             scroll.ScrollBar:SetShown(contentHeight > height)
@@ -101,8 +174,8 @@ local function createProfessionList(parent, top)
         end
         fit()
     end)
-    return function(professions)
-        count = #professions
+    return function(professions, pending)
+        count, quests = #professions, pending or {}
         empty:SetShown(#professions == 0)
         for index, profession in ipairs(professions) do
             local row = rows[index]
@@ -487,6 +560,38 @@ local function createCompact(parent, app, catalog)
         return entries
     end
 
+    -- The profession quests still to do, as lines for the small window.
+    local function pendingQuests(professions)
+        if ns.Game.isHorde() then
+            return {}
+        end
+        local ranks, names = {}, {}
+        for _, profession in ipairs(professions) do
+            if profession.skillLine then
+                ranks[profession.skillLine] = profession.rank
+                names[profession.skillLine] = profession.name
+            end
+        end
+        local lines = {}
+        for index, found in ipairs(catalog:pendingQuests(ranks, ns.Game.playerLevel(), ns.Game.questDone,
+            ns.Game.questActive)) do
+            local quest, giver = found.quest, found.quest.g and found.quest.g[1]
+            local location = giver and catalog:location(catalog:entity(giver))
+            local where = found.active and ns.Format.color("ffffd100", L.QUEST_ACTIVE)
+                or location and location.zone
+            lines[index] = {
+                name = quest.n,
+                sub = names[quest.s] .. (where and " · " .. where or ""),
+                icon = found.active and "Interface\\GossipFrame\\ActiveQuestIcon"
+                    or "Interface\\GossipFrame\\AvailableQuestIcon",
+                onClick = function()
+                    app:openQuest(found.id, giver)
+                end,
+            }
+        end
+        return lines
+    end
+
     function page.update(currentProfessions)
         sizeButtons()
         local shown = app.settings.compactTab
@@ -501,7 +606,7 @@ local function createCompact(parent, app, catalog)
         prices:SetShown(shown == "prices")
         scan:SetText(app.scan.running and L.CANCEL or L.UPDATE_PRICES)
         if shown == "professions" then
-            updateProfessions(currentProfessions)
+            updateProfessions(currentProfessions, pendingQuests(currentProfessions))
         elseif shown == "prices" then
             updatePrices()
         elseif not accepted then

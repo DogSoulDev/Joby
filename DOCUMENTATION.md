@@ -154,6 +154,10 @@ The first three statuses are highlighted in green, as is an available material. 
 
 ### Compact view and replies
 
+The compact window's **-** button (`App:shrink`) closes it and keeps `UI/MiniButton.lua` on screen: a draggable 36px button with the request count. Its menu creates a `Joby` macro (`/click JobyMiniButton`) and puts it on the cursor, since addons cannot place frames in action slots. `UI/ActionBarIcon.lua` draws `Art/Skill.tga` over that macro on the game's own bars, because macros can only use game icons. It also draws the request count there and refreshes it every second, since nothing else redraws while Joby is closed without the small button.
+
+Under the compact professions, `Catalog:pendingQuests` lists the quests in the log and those the character can take now. It uses the skill and level requirements, the ForeverDB chains (`pa` any of, `pn` all of) and exclusive branches (`x`), skips repeatable ones (`r`), and asks `C_QuestLog` what is done.
+
 The compact window switches between **Professions**, the same in-memory **Jobs** list, and **Prices** (which filters materials, starts auction scans, and opens any selected material in the expanded **Prices** tab). After consent, the app continues collecting matching requests when the window is hidden. Selecting a request opens the expanded Jobs board; when a recipe was identified, its **Recipe** button opens Joby's recipe details. It does not open Blizzard's crafting window: direct profession and recipe APIs are restricted and their behavior on Forever needs in-game verification.
 
 `UI/RequestCard.lua` draws the selected request: sender and contact toggles, **New → Replied → Done** steps, the message, status, reagents as icons, and a fixed footer with quick replies, the main action and **Dismiss**. **Done** is a flag on the in-memory request, so it expires with it.
@@ -198,12 +202,12 @@ The compact window switches between **Professions**, the same in-memory **Jobs**
 - Map (`UI/MapPage.lua`): profession icons run across the top (`Controls.professionBar`), above a responsive side panel (`Layout.sidePanel`) on the left and the map canvas on the right. Containers (clams, chests, bags) resolve and map what drops, holds, or sells them (`Catalog:origins`).
 - Creature portraits (`Adapters/Game.lua`, `UI/Format.lua`, `UI/List.lua`, `UI/MapCanvas.lua`, `UI/DungeonPage.lua`): hunted enemies, skinning targets, and dungeon bosses draw creature face portraits via `SetPortraitTextureFromCreatureDisplayID` in lists and on map pins, with no image files shipped and a skull icon fallback. `UI/Preview.lua` shows the whole creature in a `PlayerModel` while the pointer rests on a creature row, map pin or dungeon boss.
 - Dungeons (`UI/DungeonPage.lua`, `Core/Dungeons.lua`): filtered by **All my professions** or a single profession at the top, by type, level band, and search, and inside each dungeon by **My professions**, **Recipes only**, or **Missing recipes** (marking learned ones as **Already known**). WoW: Forever's 9 new five-player dungeons (*The Hall of Thanes*, *Ruins of Lordaeron*, *Excavation Site: Wetlands*, *City of Dalaran*, *The Drowned City*, *Krol'dok Stronghold*, *Alcaz Prison*, *Blackmaw Hold*, *The Shaper's Terrace*) and 2 new raids (*The Barrow Deeps*, *Hyjal Summit*) are marked `NEW`.
-- Prices (`UI/PricesPage.lua`): the only place that starts auction scans (also from its compact view); one scan records every catalog item. Lists materials, craftable items and recipe items by profession scope (`All professions`, `My professions`, `With a price only`), type, and search, showing percentage arrows against the previous scan, sources, the recipe an item teaches and the recipes using it. Rows compute their text only when read.
+- Prices (`UI/PricesPage.lua`): the only place that starts auction scans (also from its compact view); one scan records every catalog item. Lists materials, craftable items and recipe items by profession scope (`All professions`, `My professions`, `With a price only`), type, and search, showing an up or down arrow beside the price (percentage in the detail) against the previous scan, sources, the recipe an item teaches and the recipes using it. Rows compute their text only when read.
 - Accessibility: text up to 130%, high contrast, and larger map markers.
 - Every action works with the mouse; no slash commands are required. The compact-view button changes the layout; the X hides the window.
 - Languages: Spanish and English. The base data is Spanish, and `en_*` sections override names.
 - A test requires the same keys and format placeholders in every locale.
-- The [screenshot gallery](README.md#imagenes-screenshots) shows the main pages, settings, and compact views. Screenshots may depict development features not yet released.
+- The [README](README.md) shows screenshots of the tabs, the compact views and the action-bar icon. Screenshots may depict development features not yet released.
 
 ## 8. Data pipeline
 

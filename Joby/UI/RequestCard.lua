@@ -169,7 +169,8 @@ end
 function RequestCard:layoutFooter(width, scale)
     local footer, room = self.footer, width - 2 * PAD
     local height = 24 * scale
-    local share = (room - 2 * 4) / 3
+    local count = #self.model.quick
+    local share = (room - (count - 1) * 4) / count
     local stacked = false
     for index, quick in ipairs(self.model.quick) do
         local button = self.quick[index]
@@ -183,10 +184,13 @@ function RequestCard:layoutFooter(width, scale)
     place(self.quickTitle, PAD, y)
     y = y + (self.quickTitle:GetStringHeight() or 12) + 4
     for index, button in ipairs(self.quick) do
-        button:SetSize(stacked and room or share, height)
-        place(button, stacked and PAD or PAD + (index - 1) * (share + 4), y)
-        if stacked then
-            y = y + height + 2
+        button:SetShown(index <= count)
+        if index <= count then
+            button:SetSize(stacked and room or share, height)
+            place(button, stacked and PAD or PAD + (index - 1) * (share + 4), y)
+            if stacked then
+                y = y + height + 2
+            end
         end
     end
     if not stacked then
@@ -234,7 +238,7 @@ function RequestCard:material(index)
 end
 
 -- model: name, subject, icon, item, info, mark, note, message, status, color, step,
--- materials (reagent rows), total, quick (three of { text, tip, onClick }),
+-- materials (reagent rows), total, quick (up to three { text, tip, onClick }),
 -- primary ({ text, tip, onClick }), onMark, onDone, onDismiss.
 function RequestCard:show(model, width, height)
     local scale = Widgets.textScale()

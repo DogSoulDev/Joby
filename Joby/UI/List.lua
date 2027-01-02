@@ -329,7 +329,8 @@ function List:rightWidth(entry)
         return 0
     end
     local width = math.ceil(self:textSize("GameFontHighlightSmall", entry.right)) + 1
-    return math.min(width, math.max(60, math.floor((self.frame:GetWidth() or 0) * 0.4)))
+    -- Half at most: a price with its arrow must stay on one line in the small window.
+    return math.min(width, math.max(60, math.floor((self.frame:GetWidth() or 0) * 0.5)))
 end
 
 function List:textWidth(entry)

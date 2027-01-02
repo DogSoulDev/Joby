@@ -38,6 +38,10 @@ function App.new(settings, game, view, character, priceBook)
 end
 
 -- Listens even while the window is closed, so the list is there when it is opened.
+function App:requestCount()
+    return self.settings.jobsTerms and #self.requests:list(self.game.now()) or 0
+end
+
 function App:onChat(catalog, text, sender)
     -- Nothing is read until the player accepts the terms.
     if not self.settings.jobsTerms then
@@ -49,7 +53,7 @@ function App:onChat(catalog, text, sender)
     end
     local found = ns.Requests.parse(catalog, text, skills, self.character.known)
     if found and self.requests:add(sender, text, found, self.game.now())
-        and (self.settings.tab == "jobs" or self.settings.view == "compact") then
+        and (self.settings.tab == "jobs" or self.settings.view == "compact" or self.settings.mini) then
         self:redrawSoon()
     end
 end
@@ -81,6 +85,12 @@ function App:takeRequestedPrice()
     local itemId = self.requestedPrice
     self.requestedPrice = nil
     return itemId
+end
+
+function App:openQuest(questId, giver)
+    self:open()
+    self.settings.view = "expanded"
+    self:showOnMap({ quest = questId, kind = "quest", key = giver })
 end
 
 function App:openRequestedRecipe(skill, recipeId)
@@ -417,7 +427,8 @@ end
 
 -- Chat lines also come in bursts.
 function App:redrawSoon()
-    if self.status ~= "open" or self.redrawPending then
+    -- The small button counts requests while the window is closed.
+    if self.redrawPending or self.status ~= "open" and not self.settings.mini then
         return
     end
     self.redrawPending = true
@@ -509,9 +520,27 @@ end
 function App:minimize()
     self.status = "minimized"
     -- Never leave the player without a way back, even if the icon is turned off.
-    self.forceIcon = true
+    self.forceIcon = not self.settings.mini
     self.optionsShown = false
     self:render()
+end
+
+-- Closes the window and leaves the small button to open it again.
+function App:shrink()
+    self.settings.mini = true
+    self:minimize()
+end
+
+function App:removeMini()
+    self.settings.mini = false
+    self.forceIcon = self.status ~= "open"
+    self:render()
+end
+
+-- A macro is the only way onto an action bar: it is left on the cursor, to be dropped in a slot.
+function App:putOnActionBar()
+    local failure = self.game.pickupMacro("Joby", "/click JobyMiniButton")
+    self.game.announce(failure or "MACRO_READY")
 end
 
 function App:toggle()

@@ -763,10 +763,21 @@ class Builder:
         for quest_id, row in self.db.core.qx.items():
             required = row[14]
             if required is not None and required[1] in SKILLS and self.quest(quest_id):
-                self.quests[quest_id]["s"] = required[1]
-                self.quests[quest_id]["sv"] = required[2]
+                entry = self.quests[quest_id]
+                entry["s"] = required[1]
+                entry["sv"] = required[2]
+                self.chain(entry, quest_id, row)
                 result.append(quest_id)
         return result
+
+    def chain(self, entry, quest_id, row):
+        """What a profession quest needs first, what rules it out, and whether it is a one-off."""
+        for key, column in (("pa", 3), ("pn", 4), ("x", 5)):
+            if array(row[column]):
+                entry[key] = array(row[column])
+        # Repeatable, seasonal, optional pointers and quests nobody can start are never pending.
+        if set(self.db.row("qflag", quest_id) or "") & set("pebn"):
+            entry["r"] = True
 
     def build_disenchant(self):
         rules, loot = [], {}

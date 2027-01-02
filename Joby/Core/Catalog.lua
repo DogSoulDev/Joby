@@ -289,6 +289,59 @@ function Catalog:quests(skill)
     return list
 end
 
+-- Profession quests the character has yet to do: those in the log first, then those it can take
+-- now. `skills` is {[skill] = rank}; `done` and `active` say how the game sees a quest.
+function Catalog:pendingQuests(skills, level, done, active)
+    local quests, found = self:section("quests"), {}
+    local function any(ids, test)
+        for _, id in ipairs(ids or {}) do
+            if test(id) then
+                return true
+            end
+        end
+        return false
+    end
+    local function available(quest, rank)
+        return quest.g and quest.l <= level and quest.sv <= rank
+            and (not quest.pa or any(quest.pa, done))
+            and not any(quest.pn, function(id)
+                return not done(id)
+            end)
+            -- A branch already chosen closes the others.
+            and not any(quest.x, function(id)
+                return done(id) or active(id)
+            end)
+    end
+    for id, quest in pairs(quests) do
+        local rank = quest.s and skills[quest.s]
+        if rank and not done(id) then
+            local taken = active(id)
+            if taken or not quest.r and available(quest, rank) then
+                found[#found + 1] = { id = id, quest = quest, active = taken }
+            end
+        end
+    end
+    table.sort(found, function(a, b)
+        if a.active ~= b.active then
+            return a.active
+        end
+        if a.quest.sv ~= b.quest.sv then
+            return a.quest.sv < b.quest.sv
+        end
+        return a.id < b.id
+    end)
+    -- The same errand given by several people is listed once.
+    local listed, once = {}, {}
+    for _, entry in ipairs(found) do
+        local key = entry.quest.s .. entry.quest.n
+        if not listed[key] then
+            listed[key] = true
+            once[#once + 1] = entry
+        end
+    end
+    return once
+end
+
 function Catalog:disenchant(itemId)
     local item = self:item(itemId)
     if not item or (item.c ~= WEAPON and item.c ~= ARMOR) then

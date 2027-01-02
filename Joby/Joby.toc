@@ -81,6 +81,8 @@ UI\HomePage.lua
 UI\Tooltips.lua
 UI\Pages.lua
 UI\Icon.lua
+UI\MiniButton.lua
+UI\ActionBarIcon.lua
 UI\Window.lua
 UI\Options.lua
 UI\View.lua

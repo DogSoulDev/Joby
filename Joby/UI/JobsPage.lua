@@ -161,14 +161,28 @@ function JobsPage.create(parent, app, catalog)
         return minutes < 1 and L.JOBS_NOW or L.JOBS_AGO:format(minutes)
     end
 
-    -- A quick answer, in the language the customer wrote in.
-    local function replyText(request, key)
+    -- The usual first answers to a request, worded in the language the customer wrote in:
+    -- { button label, whisper }.
+    local function quickReplies(request, key)
         local words = ns.Locales[ns.Orders.language(request.text, ns.language)]
-        if request.itemId and key == "ready" then
-            return words.JOBS_REPLY_MATERIAL:format(ns.Game.itemLink(request.itemId)
-                or catalog:item(request.itemId).n)
+        local crafter = words["CRAFTER_" .. request.skill]
+        local ask = { L.JOBS_QUICK_ASK, words.JOBS_REPLY_ASK:format(crafter) }
+        local where = { L.JOBS_QUICK_WHERE, words.JOBS_REPLY_WHERE }
+        if request.itemId then
+            local item = ns.Game.itemLink(request.itemId) or catalog:item(request.itemId).n
+            local first = key == "ready" and { L.JOBS_QUICK_HAVE, words.JOBS_REPLY_MATERIAL:format(item) } or ask
+            return { first, { L.JOBS_QUICK_COUNT, words.JOBS_REPLY_COUNT:format(item) }, where }
         end
-        return words.JOBS_REPLY_ASK:format(words["SKILL_" .. request.skill])
+        if ns.Professions.GATHER_KIND[request.skill] or request.skill == ns.Professions.SKINNING then
+            return { ask, where }
+        end
+        local mats = { L.JOBS_QUICK_MATS, words.JOBS_REPLY_MATS:format(crafter) }
+        if request.recipeId and key ~= "unknown" then
+            local recipe = { L.JOBS_QUICK_RECIPE,
+                Browser.recipeText(catalog, request.recipeId, words.JOBS_REPLY_RECIPE) }
+            return { mats, recipe, where }
+        end
+        return { mats, ask, where }
     end
 
     local function minutesLeft(request)
@@ -179,12 +193,15 @@ function JobsPage.create(parent, app, catalog)
     local function detailOf(request)
         local key, label = status(request)
         local recipe = request.recipeId and catalog:recipe(request.recipeId)
-        local words = ns.Locales[ns.Orders.language(request.text, ns.language)]
         local mark, note = app:contact(request.sender)
-        local function quick(text, reply)
-            return { text = text, tip = reply, onClick = function()
+        local function quick(text, reply, tip)
+            return { text = text, tip = tip or reply, onClick = function()
                 app:replyRequest(request, reply)
             end }
+        end
+        local replies = {}
+        for index, reply in ipairs(quickReplies(request, key)) do
+            replies[index] = quick(reply[1], reply[2])
         end
         -- A recipe the character knows gets the full order sheet.
         local craft = recipe and (key == "ready" or key == "known" or key == "unchecked")
@@ -195,7 +212,8 @@ function JobsPage.create(parent, app, catalog)
                 sheet.open(request)
             end }
         else
-            primary = quick(L.JOBS_REPLY, replyText(request, key))
+            -- An empty whisper, for the player's own words.
+            primary = quick(L.JOBS_REPLY, "", L.JOBS_REPLY_HELP)
         end
 
         local materials, total
@@ -221,11 +239,7 @@ function JobsPage.create(parent, app, catalog)
             step = request.done and 3 or request.replied and 2 or 1,
             materials = materials,
             total = total,
-            quick = {
-                quick(L.JOBS_QUICK_WHERE, words.JOBS_REPLY_WHERE),
-                quick(L.JOBS_QUICK_LATER, words.JOBS_REPLY_LATER),
-                quick(L.JOBS_QUICK_NO, words.JOBS_REPLY_NO),
-            },
+            quick = replies,
             primary = primary,
             onMark = function(wanted)
                 app:toggleContact(request.sender, wanted)

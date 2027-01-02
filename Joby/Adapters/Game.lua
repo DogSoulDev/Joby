@@ -6,6 +6,7 @@ ns.Game = Game
 local EVENTS = {
     "SKILL_LINES_CHANGED", "TRADE_SKILL_LIST_UPDATE", "BAG_UPDATE_DELAYED",
     "SPELLS_CHANGED", "NEW_RECIPE_LEARNED", "LOOT_READY",
+    "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "PLAYER_LEVEL_UP",
     "CHAT_MSG_CHANNEL", "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_GUILD",
     "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM",
 }
@@ -137,6 +138,19 @@ function Game.playerLevel()
     return UnitLevel("player")
 end
 
+-- The shipped quests are the ones an Alliance character can take.
+function Game.isHorde()
+    return UnitFactionGroup("player") == "Horde"
+end
+
+function Game.questDone(questId)
+    return C_QuestLog ~= nil and C_QuestLog.IsQuestFlaggedCompleted(questId) == true
+end
+
+function Game.questActive(questId)
+    return C_QuestLog ~= nil and C_QuestLog.IsOnQuest(questId) == true
+end
+
 function Game.playerMap()
     return C_Map.GetBestMapForUnit("player")
 end
@@ -259,6 +273,28 @@ function Game.spellLink(spellId)
         local ok, link = pcall(api.GetSpellLink, spellId)
         return ok and link or nil
     end
+end
+
+-- Finds or creates the macro and leaves it on the cursor. Returns why not, as a locale key.
+function Game.pickupMacro(name, body)
+    if InCombatLockdown() then
+        return "MACRO_COMBAT"
+    end
+    local index = GetMacroIndexByName(name)
+    if not index or index == 0 then
+        -- Addons cannot give a macro their own art; this game icon matches the murloc of Joby's.
+        local made, created = pcall(CreateMacro, name, "INV_Misc_Head_Murloc_01", body)
+        if not made or not created then
+            return "MACRO_FULL"
+        end
+        index = created
+    end
+    PickupMacro(index)
+end
+
+-- Whether an action bar slot holds the macro of that name.
+function Game.isMacroSlot(slot, name)
+    return GetActionText(slot) == name and GetActionInfo(slot) == "macro"
 end
 
 -- A notice only the player sees; nothing is sent to anyone.

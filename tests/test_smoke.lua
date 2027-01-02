@@ -465,6 +465,11 @@ end
 function UnitLevel()
     return 30
 end
+local questsDone = true
+C_QuestLog = {
+    IsQuestFlaggedCompleted = function() return questsDone end,
+    IsOnQuest = function() return false end,
+}
 function UnitFactionGroup()
     return "Alliance"
 end
@@ -548,6 +553,64 @@ window.ThanksButton:Fire("OnClick")
 assert(JobyDB.tab == "thanks" and window.selectedTab == 0, "thanks has no tab")
 window.ThanksButton:Fire("OnClick")
 assert(JobyDB.tab == "home", "a second click goes back")
+
+-- The small window shrinks Joby to a button, which opens it again and can go on an action bar.
+local macros, picked = {}, nil
+function GetMacroIndexByName(name)
+    return macros[name] and 1 or 0
+end
+function CreateMacro(name, _, body)
+    macros[name] = body
+    return 1
+end
+function PickupMacro(index)
+    picked = index
+end
+icon:Fire("OnClick", "RightButton")
+menuButtons[ns.L.VIEW_COMPACT]()
+window.ShrinkButton:Fire("OnClick")
+local mini = JobyMiniButton
+assert(not window:IsShown() and mini:IsShown() and JobyDB.mini, "Joby shrinks to a button")
+mini:Fire("OnClick", "LeftButton")
+assert(window:IsShown() and JobyDB.view == "compact", "the button opens the small window again")
+mini:Fire("OnClick", "LeftButton")
+assert(not window:IsShown() and mini:IsShown())
+local quiet = print
+print = function() end
+mini:Fire("OnClick", "RightButton")
+menuButtons[ns.L.MINI_MACRO]()
+print = quiet
+assert(macros.Joby == "/click JobyMiniButton" and picked == 1, "a macro for the bar is on the cursor")
+-- Dropped on one of the game's bars, the macro wears Joby's art.
+local art
+ActionButton1 = CreateFrame("Button")
+ActionButton1.action = 5
+ActionButton1.CreateTexture = function()
+    art = CreateFrame("Frame")
+    return art
+end
+function GetActionText(slot)
+    return slot == 5 and "Joby" or nil
+end
+function GetActionInfo()
+    return "macro"
+end
+local bars = findFrame(function(frame) return frame.events.ACTIONBAR_SLOT_CHANGED end)
+bars:Fire("OnEvent", "ACTIONBAR_SLOT_CHANGED")
+runTimers()
+assert(art and art.texture == ns.Widgets.SKILL and art:IsShown())
+ActionButton1.action = 6
+bars:Fire("OnEvent", "ACTIONBAR_PAGE_CHANGED")
+runTimers()
+assert(not art:IsShown(), "another action keeps its own icon")
+mini:Fire("OnDragStart")
+mini:Fire("OnDragStop")
+assert(JobyDB.miniPosition.x == 12, "the button remembers where it was put")
+mini:Fire("OnClick", "RightButton")
+menuButtons[ns.L.MINI_REMOVE]()
+assert(not mini:IsShown() and not JobyDB.mini)
+icon:Fire("OnClick", "LeftButton")
+menuButtons[ns.L.VIEW_EXPANDED]()
 
 icon:Fire("OnClick", "RightButton")
 menuButtons[ns.L.VIEW_COMPACT]()
@@ -804,6 +867,20 @@ runTimers()
 professionScroll:SetSize(200, 300)
 professionScroll:Fire("OnSizeChanged", 200, 300)
 assert(not professionScroll.ScrollBar:IsShown(), "the professions scrollbar hides when everything fits")
+-- Quests still to do are listed under the professions, and one opens on the map.
+questsDone = false
+loader:Fire("OnEvent", "QUEST_TURNED_IN")
+runTimers()
+local quest = find(function(frame) return frame.quest and frame.quest.name end, "pending quest")
+assert(quest.quest.sub:find(L.SKILL_197, 1, true) or quest.quest.sub:find(L.SKILL_186, 1, true),
+    "with the profession it belongs to: " .. quest.quest.sub)
+quest:Fire("OnEnter")
+quest:Fire("OnLeave")
+quest:Fire("OnClick")
+assert(JobyDB.view == "expanded" and JobyDB.tab == "map", "a quest opens on the map")
+questsDone = true
+compactToggle:Fire("OnClick")
+assert(not findFrame(function(frame) return frame.quest and visible(frame) end), "done quests are gone")
 compactPage:SetWidth(originalWidth)
 compactPage:Fire("OnSizeChanged")
 compactJobs:Fire("OnClick")
@@ -866,8 +943,13 @@ markIcon("-"):Fire("OnClick")
 assert(not JobyDB.contacts["Ana Sol"] and row("Ana Sol").entry.text == "Ana Sol")
 -- A quick reply only prepares the whisper, and the card moves on to "replied".
 assert(row("Ana Sol").entry.badge.text == L.JOBS_TAG_READY or row("Ana Sol").entry.badge.text == L.JOBS_TAG_MISSING)
-press(L.JOBS_QUICK_LATER)
-assert(whispers[#whispers].name == "Ana Sol" and whispers[#whispers].text == ns.Locales.es.JOBS_REPLY_LATER)
+press(L.JOBS_QUICK_MATS)
+assert(whispers[#whispers].name == "Ana Sol"
+    and whispers[#whispers].text == ns.Locales.es.JOBS_REPLY_MATS:format(ns.Locales.es.CRAFTER_197))
+table.remove(whispers)
+-- The recipe goes with its materials, as links the customer can open.
+press(L.JOBS_QUICK_RECIPE)
+assert(whispers[#whispers].text:find("|Hitem:" .. recipe.m, 1, true) and whispers[#whispers].text:find("x ", 1, true))
 table.remove(whispers)
 assert(row("Ana Sol").entry.badge.text == L.JOBS_STEP_REPLIED)
 local function doneStep()
@@ -1011,6 +1093,31 @@ compactToggle:Fire("OnClick")
 JobyCharDB.known[recipeId] = nil
 JobyCharDB.read[recipe.s] = previouslyRead
 spellbook[recipeId] = nil
+-- The macro on a bar counts the waiting requests, even with Joby closed and no small button.
+do
+    window.CloseButton:Fire("OnClick")
+    assert(not window:IsShown() and not JobyDB.mini)
+    ActionButton1.action = 5
+    local bars = findFrame(function(frame) return frame.events.ACTIONBAR_SLOT_CHANGED end)
+    bars:Fire("OnEvent", "ACTIONBAR_SLOT_CHANGED")
+    runTimers()
+    local function barCount()
+        for _, label in ipairs(labels) do
+            if label.parent and label.parent.parent == ActionButton1 then
+                return tonumber(label.text) or 0
+            end
+        end
+    end
+    local before = barCount()
+    say("CHAT_MSG_CHANNEL", "busco sastre", "Barra Sol", "Player-9")
+    assert(barCount() == before, "nothing is redrawn while Joby is closed")
+    bars:Fire("OnUpdate", 1)
+    assert(barCount() == before + 1, "the bar counts the new request on its own")
+    ActionButton1.action = 6
+    bars:Fire("OnEvent", "ACTIONBAR_SLOT_CHANGED")
+    runTimers()
+    icon:Fire("OnClick", "LeftButton")
+end
 
 -- The bar of a profession on the home page and its shortcuts lead inside it.
 -- A narrow tab reads like the shortcut, so the card is looked for inside the page.
@@ -1109,6 +1216,7 @@ scanner:Fire("OnEvent", "REPLICATE_ITEM_LIST_UPDATE")
 runTimers()
 assert(JobyDB.prices["Reino-Alliance"].previous[recipe.re[1]] == 10, "the last prices are kept")
 assert(pricedRow(material).sub:find(L.PRICE_UP:format(50), 1, true), "a price that rose says so")
+assert(pricedRow(material).right:find("PriceUp", 1, true), "with a green arrow by the price")
 row(L.PRICE_USED_IN)
 -- The types group the list, and one of them can be shown alone.
 search("")
@@ -1531,6 +1639,12 @@ shownModel.parent.parent:Fire("OnUpdate")
 assert(model(), "it stays while the pointer is on the pin")
 creaturePin:Fire("OnLeave")
 assert(not model())
+-- Near the right edge of the screen it opens to the left, not over what is being looked at.
+creaturePin.GetCenter = function() return 1900, 500 end
+creaturePin:Fire("OnEnter")
+assert(model().parent.parent.points[1] == "TOPRIGHT")
+creaturePin:Fire("OnLeave")
+creaturePin.GetCenter = nil
 row(ns.Format.recipeName(catalog, hunted.recipes[1].recipe)):Fire("OnClick")
 find(function(frame) return frame.text == L.BACK end, "back"):Fire("OnClick")
 choose(L.MAP_RARES, L.MATERIALS)

@@ -67,7 +67,13 @@ function Preview.show(owner, current, lines)
     frame.text:SetPoint("TOP", 0, -top)
     frame:SetSize(width, top + (frame.text:GetStringHeight() or 12) + PAD)
     frame:ClearAllPoints()
-    frame:SetPoint("TOPLEFT", owner, "TOPRIGHT", 8, 0)
+    -- Towards the side of the screen with more room, so that it does not cover its owner.
+    local x = owner.GetCenter and owner:GetCenter()
+    if x and x * owner:GetEffectiveScale() > UIParent:GetWidth() * UIParent:GetEffectiveScale() / 2 then
+        frame:SetPoint("TOPRIGHT", owner, "TOPLEFT", -8, 0)
+    else
+        frame:SetPoint("TOPLEFT", owner, "TOPRIGHT", 8, 0)
+    end
     frame:Show()
 
     -- Set once shown: a hidden model does not load.

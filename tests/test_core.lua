@@ -197,6 +197,11 @@ local history = ns.Config.sanitizePrices({
     ["Reino-Alliance"] = { time = 20, items = { [1] = 50 }, previousTime = 10, previous = { [1] = 40, [2] = "x" } },
 })["Reino-Alliance"]
 assert(history.previousTime == 10 and history.previous[1] == 40 and not history.previous[2])
+-- Real scan dates are far above the id range.
+local dated = ns.Config.sanitizePrices({
+    ["Reino-Alliance"] = { time = 1800000900, items = { [1] = 50 }, previousTime = 1800000000, previous = { [1] = 40 } },
+})["Reino-Alliance"]
+assert(dated and dated.time == 1800000900 and dated.previous[1] == 40, "prices survive a reload")
 
 -- Crafting economics on a tiny fake database. Items 3 and 4 are crafted from each other.
 local data = {
@@ -740,6 +745,30 @@ assert(advise(1, {}, sells) == "auction:11:1-11 cheap:10:1-11", advise(1, {}, se
 assert(advise(70, { [11] = true }, function() end) == "cheap:10:70-75 known:11:70-75",
     "advice stops at the rank cap and needs prices to speak of gold")
 assert(advise(300, {}, sells) == "")
+
+-- Pending profession quests: chains, exclusive branches, repeatables and what is in the log.
+local errands = { quests = {
+    [1] = { n = "a", s = 202, sv = 200, l = 40, g = { "c1" }, x = { 2 } },
+    [2] = { n = "b", s = 202, sv = 200, l = 40, g = { "c1" }, x = { 1 } },
+    [3] = { n = "c", s = 202, sv = 210, l = 40, g = { "c1" }, pa = { 1, 2 } },
+    [4] = { n = "d", s = 202, sv = 1, l = 1, g = { "c1" }, r = true },
+    [5] = { n = "e", s = 202, sv = 300, l = 60, g = { "c1" } },
+    [6] = { n = "f", s = 202, sv = 1, l = 1, g = { "c1" }, pn = { 8, 9 } },
+    [7] = { n = "a", s = 202, sv = 200, l = 40, g = { "c1" }, x = { 1, 2 } },
+} }
+local errand = ns.Catalog.new({ get = function(section) return errands[section] or {} end })
+local function pending(done, active)
+    local ids = {}
+    for index, found in ipairs(errand:pendingQuests({ [202] = 225 }, 45, function(id) return done[id] end,
+        function(id) return active and active[id] end)) do
+        ids[index] = found.id
+    end
+    return table.concat(ids, " ")
+end
+assert(pending({}) == "1 2", pending({}))
+assert(pending({ [1] = true }) == "3", "the other branch is closed and the next step opens")
+assert(pending({ [8] = true }, { [2] = true }) == "2", pending({ [8] = true }, { [2] = true }))
+assert(pending({ [2] = true, [8] = true, [9] = true }) == "6 3")
 
 -- Gathering: what trains, what sells and what comes next, reachable zones first.
 local wilds = {

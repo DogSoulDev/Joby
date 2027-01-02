@@ -16,6 +16,8 @@ function View.new()
                 window,
                 ns.Options.createPopup(app, window.frame),
                 ns.Icon.create(app),
+                ns.MiniButton.create(app),
+                ns.ActionBarIcon.create(app),
             }
             ns.Options.createGamePanel(app)
             ns.Tooltips.install(app, ns.Catalog.new(ns.Data))

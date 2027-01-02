@@ -91,6 +91,9 @@ frame:SetScript("OnEvent", function(self, event, arg1, ...)
         app:onProfessionsChanged()
     elseif event == "SPELLS_CHANGED" or event == "NEW_RECIPE_LEARNED" then
         app:onSpellsChanged()
+    elseif event:find("^QUEST_") then
+        -- The client may flag a quest as done a moment after the event.
+        app:redrawSoon()
     elseif event == "LOOT_READY" then
         app:onLoot(ns.Data.get("objects"))
     elseif event == "TRADE_SKILL_LIST_UPDATE" then

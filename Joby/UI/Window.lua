@@ -204,6 +204,21 @@ function Window.create(app)
     help:SetFrameLevel(frame.CloseButton:GetFrameLevel())
     frame.HelpButton = help
 
+    -- In the small window only: shrinks Joby to a button for the action bars.
+    local shrink = CreateFrame("Button", nil, frame)
+    shrink:SetSize(20, 20)
+    shrink:SetPoint("RIGHT", help, "LEFT", -6, 0)
+    shrink:SetFrameLevel(frame.CloseButton:GetFrameLevel())
+    shrink:SetNormalTexture("Interface\\Buttons\\UI-MinusButton-Up")
+    shrink:SetPushedTexture("Interface\\Buttons\\UI-MinusButton-Down")
+    shrink:SetHighlightTexture("Interface\\Buttons\\UI-PlusButton-Hilight", "ADD")
+    shrink:SetScript("OnClick", function()
+        ns.Game.playSound("IG_MAINMENU_CLOSE")
+        app:shrink()
+    end)
+    Widgets.tooltip(shrink, L.MINI_SHRINK, L.MINI_SHRINK_HELP)
+    frame.ShrinkButton = shrink
+
     local function back()
         if app.optionsShown then
             app:showOptions(false)
@@ -373,6 +388,7 @@ function Window.create(app)
             layoutTabs(frame:GetWidth())
         end
         thanks:SetShown(not compact)
+        shrink:SetShown(compact)
         local fresh = app:takeFresh() and pages[compact and "compact" or settings.tab]
         if fresh and fresh.reset then
             fresh.reset()
