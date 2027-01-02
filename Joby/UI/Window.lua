@@ -312,11 +312,12 @@ function Window.create(app)
         return UIParent:GetWidth(), UIParent:GetHeight()
     end
 
-    local screenWidth, screenHeight = screenSize()
-    resize:Init(frame, Layout.bounds(screenWidth, screenHeight, app.settings.scale))
+    -- Before Init, which wraps this script to hold the size limits while dragging.
     frame:SetScript("OnSizeChanged", function(_, newWidth)
         layoutTabs(newWidth)
     end)
+    local screenWidth, screenHeight = screenSize()
+    resize:Init(frame, Layout.bounds(screenWidth, screenHeight, app.settings.scale))
     resize:SetOnResizeStoppedCallback(function()
         savePosition()
         app:saveSize(frame:GetWidth(), frame:GetHeight())

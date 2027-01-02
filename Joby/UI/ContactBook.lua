@@ -213,7 +213,7 @@ function ContactBook.create(parent, app)
         return {
             text = contact.name,
             title = true,
-            sub = contact.note or L.CONTACTS_NO_NOTE,
+            sub = contact.note ~= "" and contact.note or L.CONTACTS_NO_NOTE,
             icon = STYLES[contact.mark].dot,
             tint = STYLES[contact.mark].tint,
             onClick = function()

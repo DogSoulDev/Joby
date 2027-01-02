@@ -33,18 +33,20 @@ Tu ayudante de profesiones. Te dice **qué fabricar, dónde conseguir los materi
 2. **Descomprímelo** en `World of Warcraft\_forever_\Interface\AddOns\`. Debe quedar `AddOns\Joby\Joby.toc`.
 3. **Entra al juego**, pulsa el icono de Joby junto al minimapa y abre una vez la ventana de tus profesiones.
 
-> ❓ **¿Dudas?** Pasa el ratón por la **?** de la ventana: te explica lo que estás viendo.
+> ❓ **¿Dudas?** Pasa el ratón por la **?** de la ventana (también en **Ficha de encargo** y **Mis contactos**): te explica lo que estás viendo.
 >
 > Las capturas son de la versión de desarrollo; puede haber funciones que aún no estén publicadas.
 
 ## 🗺️ Las pestañas
 
+Las pestañas principales están en la parte superior de la ventana; el corazón junto a las opciones abre **Gracias**.
+
 | | Pestaña | Para qué sirve |
 |:-:|---|---|
 | 🏠 | **Inicio** | Ver qué puedes hacer ahora |
 | ⚒️ | **Profesiones** | Subir de nivel, ver recetas, costes y tu lista de la compra |
-| 📍 | **Mapa** | Saber dónde están materiales, instructores y misiones |
-| 🐉 | **Mazmorras** | Ver qué botín sirve para tus profesiones |
+| 📍 | **Mapa** | Ver dónde están materiales, recipientes, instructores, misiones y élites |
+| 🐉 | **Mazmorras** | Ver qué botín y recetas sirven para tus profesiones |
 | 🔥 | **Acampada** | Ver los objetos de campamento y qué materiales piden |
 | 💬 | **Trabajo** | Ver quién pide en el chat algo que sabes hacer |
 | 🪙 | **Precios** | Ver cuánto cuesta cada material y si ha subido o bajado |
@@ -98,13 +100,13 @@ Joby puede equivocarse o saltarse mensajes. Las peticiones duran 10 minutos (má
 
 1. Marca quién pone los materiales.
 2. Elige el pago: sin mencionarlo, gratis, pedir propina, propina opcional o un precio en oro.
-3. Revisa el mensaje (español o inglés) y pulsa **Preparar susurro**. Al acabar, **Dar las gracias**.
+3. Revisa el mensaje (español o inglés) y pulsa **Preparar susurro** (si es largo, lo prepara por partes). Al acabar, **Dar las gracias**.
 
 ### 👥 Mis contactos
 
-Marca a cada jugador como **De fiar** (verde) o **Problemas** (rojo). La próxima vez que pida algo, lo verás junto a su nombre.
+Marca a cada jugador como **De fiar** (verde) o **Problemas** (rojo), desde la lista o bajo su petición. La próxima vez que pida algo, verás su marca y tu nota junto a su nombre.
 
-- La lista tiene buscador, las dos secciones se pliegan y cada contacto tiene botones para susurrarle y quitarlo.
+- La lista tiene buscador, las dos secciones se pliegan, puedes pulsar un contacto para editarlo y cada uno tiene botones para susurrarle y quitarlo.
 - **Añadir contacto:** nombre y apellido, nota opcional y De fiar o Problemas.
 - **Último susurro:** escribe por ti el nombre de la última persona con la que susurraste.
 
@@ -116,10 +118,12 @@ El botón junto a la X deja Joby en pequeño, con **Profesiones**, **Trabajo** o
 
 ## 💡 Consejos
 
-- 💰 **Precios:** abre la subasta y pulsa **Actualizar precios**. Son orientativos y cambian.
+- 📍 **Mapa:** elige profesión arriba y busca materiales, instructores, misiones, élites o **Mis puntos**. Los recipientes (almejas, cofres, bolsas) muestran qué los suelta, y las criaturas muestran su retrato en listas y chinchetas (o calavera si no está disponible).
+- 🐉 **Mazmorras:** filtra arriba por **Todas mis profesiones** o una sola, y dentro por **Mis profesiones**, **Solo recetas** o **Recetas que faltan** (las aprendidas aparecen como **Ya conocida**). WoW: Forever añade 9 mazmorras nuevas de 5 jugadores (*El Salón de los Feudales*, *Ruinas de Lordaeron*, *Excavación: Los Humedales*, *Ciudad de Dalaran*, *La Ciudad Sumergida*, *Bastión Krol'dok*, *Prisión de Alcaz*, *Bastión Faucenegra* y *El Bancal del Creador*) y 2 bandas nuevas (*Cavernas del Túmulo* y *Cima Hyjal*), marcadas como **NUEVO**.
+- 💰 **Precios:** abre la subasta y pulsa **Actualizar precios**. Filtra por profesión o tipo de material, mira si han subido o bajado y pulsa uno para ver dónde conseguirlo y en qué recetas se usa. Son orientativos y cambian.
 - 🛒 **Lista de la compra:** pulsa **Añadir a la lista** en una receta.
 - ↩️ **Volver:** clic derecho en la ventana.
-- ⚙️ **Opciones:** el engranaje cambia tamaño, letra, contraste y mapa.
+- ⚙️ **Opciones:** el engranaje cambia tamaño, opacidad, letra, contraste y mapa.
 
 ## ⚖️ Bueno es saberlo
 
@@ -148,18 +152,20 @@ Your professions helper. It tells you **what to craft, where to get the material
 2. **Extract it** into `World of Warcraft\_forever_\Interface\AddOns\`. You should end up with `AddOns\Joby\Joby.toc`.
 3. **Log in**, click the Joby icon by the minimap and open your profession window once.
 
-> ❓ **Not sure?** Rest the mouse on the **?** in the window: it explains what you are looking at.
+> ❓ **Not sure?** Rest the mouse on the **?** in the window (also in **Order sheet** and **My contacts**): it explains what you are looking at.
 >
 > Screenshots show the development version; some features may not be released yet. [View screenshots](#imagenes-screenshots).
 
 ## 🗺️ The tabs
 
+The main tabs sit at the top of the window; the heart next to options opens **Thanks**.
+
 | | Tab | What it is for |
 |:-:|---|---|
 | 🏠 | **Home** | See what you can do right now |
 | ⚒️ | **Professions** | Level up, see recipes, costs and your shopping list |
-| 📍 | **Map** | Find materials, trainers and quests |
-| 🐉 | **Dungeons** | See which loot helps your professions |
+| 📍 | **Map** | Find materials, containers, trainers, quests and elites |
+| 🐉 | **Dungeons** | See which loot and recipes help your professions |
 | 🔥 | **Camping** | See camp items and the materials they need |
 | 💬 | **Jobs** | See who asks in chat for something you can do |
 | 🪙 | **Prices** | See what each material costs and whether it went up or down |
@@ -177,13 +183,13 @@ Joby can be wrong or miss messages. Requests last 10 minutes (50 at most) and ar
 
 1. Mark who brings the materials.
 2. Choose the payment: not mentioned, free, ask for a tip, optional tip or a gold price.
-3. Check the message (English or Spanish) and click **Prepare whisper**. When done, **Say thanks**.
+3. Check the message (English or Spanish) and click **Prepare whisper** (long messages are split into parts). When done, **Say thanks**.
 
 ### 👥 My contacts
 
-Mark each player as **Trusted** (green) or **Trouble** (red). Next time they ask, you see it by their name.
+Mark each player as **Trusted** (green) or **Trouble** (red), from the list or under their request. Next time they ask, you see their mark and your note by their name.
 
-- The list has a search box, both sections fold, and each contact has buttons to whisper and remove.
+- The list has a search box, both sections fold, you can click a contact to edit them, and each contact has buttons to whisper or remove them.
 - **Add contact:** first and last name, optional note and Trusted or Trouble.
 - **Last whisper:** types for you the name of the last person you whispered with.
 
@@ -195,10 +201,12 @@ The button next to the X makes Joby small, showing **Professions**, **Jobs** or 
 
 ## 💡 Tips
 
-- 💰 **Prices:** open the auction house and click **Update prices**. They are estimates and change.
+- 📍 **Map:** pick a profession at the top and look up materials, trainers, quests, elites or **My spots**. Containers (clams, chests, bags) show what drops them, and creatures show their portrait in lists and map pins (with a skull fallback).
+- 🐉 **Dungeons:** filter at the top by **All my professions** or a single one, and inside by **My professions**, **Recipes only** or **Missing recipes** (learned ones are marked **Already known**). WoW: Forever adds 9 new five-player dungeons (*The Hall of Thanes*, *Ruins of Lordaeron*, *Excavation Site: Wetlands*, *City of Dalaran*, *The Drowned City*, *Krol'dok Stronghold*, *Alcaz Prison*, *Blackmaw Hold*, *The Shaper's Terrace*) and 2 new raids (*The Barrow Deeps*, *Hyjal Summit*), marked **NEW**.
+- 💰 **Prices:** open the auction house and click **Update prices**. Filter by profession or material type, see whether prices went up or down, and click an item to see where to get it and which recipes use it. Prices are estimates and change.
 - 🛒 **Shopping list:** click **Add to the list** on a recipe.
 - ↩️ **Go back:** right-click the window.
-- ⚙️ **Options:** the gear changes size, text, contrast and map.
+- ⚙️ **Options:** the gear changes size, opacity, text, contrast and map.
 
 ## ⚖️ Good to know
 

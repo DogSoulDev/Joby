@@ -206,7 +206,16 @@ function CreateFrame(_, name, parent, template)
     if template == "PortraitFrameTemplate" then
         frame.CloseButton = widget()
     elseif template == "PanelResizeButtonTemplate" then
-        frame.Init = function() end
+        -- Like the game's mixin: it wraps the target's script to hold the size limits.
+        frame.Init = function(_, target)
+            local previous = target:GetScript("OnSizeChanged")
+            target:SetScript("OnSizeChanged", function(...)
+                if previous then
+                    previous(...)
+                end
+                target.limited = true
+            end)
+        end
     elseif template == "UICheckButtonTemplate" then
         frame.Text = widget()
     elseif template == "ScrollFrameTemplate" then
@@ -481,6 +490,8 @@ end
 
 local window = JobyWindow
 assert(not window:IsShown(), "Joby starts minimized")
+window:Fire("OnSizeChanged", 900, 600)
+assert(window.limited == true, "the size limits survive the tab layout")
 
 local icon = JobyMinimapButton
 assert(icon:IsShown() and icon.parent == Minimap)
@@ -853,7 +864,9 @@ local function section()
 end
 section():Fire("OnClick")
 assert(not pcall(card), "a folded section hides its contacts")
+JobyDB.contacts["Leo Mar"] = "+"
 section():Fire("OnClick")
+assert(card().entry.sub == L.CONTACTS_NO_NOTE)
 card().share:Fire("OnClick")
 assert(whispers[#whispers].name == "Leo Mar" and whispers[#whispers].text == "")
 table.remove(whispers)
