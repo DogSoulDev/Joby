@@ -344,6 +344,8 @@ local L = {
 
     RESET_CONFIRM = "¿Restablecer los ajustes de Joby? Se recargará la interfaz. Tu lista de la compra y tus datos se conservan.",
     RESET_COMBAT = "No se puede restablecer en combate.",
+    GOT_IT = "Entendido",
+    WELCOME = "¡Bienvenido! Abre una vez la ventana de tus profesiones para que Joby sepa qué recetas conoces.",
     ACCEPT = "Aceptar",
     CANCEL = "Cancelar",
 

@@ -338,11 +338,17 @@ function Window.create(app)
         app:saveSize(frame:GetWidth(), frame:GetHeight())
     end)
 
+    -- Once per character: recipes are only known after its profession windows were opened.
+    local welcome = Widgets.notify(frame, L.WELCOME, L.GOT_IT, function()
+        app:dismissWelcome()
+    end)
+
     local function render()
         if app.status ~= "open" then
             frame:Hide()
             return
         end
+        welcome:SetShown(not app.character.welcomed)
         local settings = app.settings
         local compact = settings.view == "compact"
         local width, height = screenSize()

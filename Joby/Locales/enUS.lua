@@ -344,6 +344,8 @@ ns.Locales.en = {
 
     RESET_CONFIRM = "Reset Joby to its default settings? The interface will reload. Your list and data are kept.",
     RESET_COMBAT = "You cannot reset while in combat.",
+    GOT_IT = "Got it",
+    WELCOME = "Welcome! Open your profession windows once so Joby knows your recipes.",
     ACCEPT = "Accept",
     CANCEL = "Cancel",
 

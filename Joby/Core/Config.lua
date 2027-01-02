@@ -176,6 +176,7 @@ function Config.sanitizeCharacter(raw)
         yields = idNumbers(raw.yields, 1000),
         list = idNumbers(raw.list, 999),
         sources = idTexts(raw.sources),
+        welcomed = raw.welcomed == true,
     }
 end
 

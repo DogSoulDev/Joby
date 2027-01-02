@@ -499,6 +499,10 @@ function App:repair()
     end
 end
 
+function App:dismissWelcome()
+    self.character.welcomed = true
+end
+
 function App:onSpellsChanged()
     if self.status == "open" and self:detectKnown() then
         self:render()

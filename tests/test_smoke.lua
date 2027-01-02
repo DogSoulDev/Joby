@@ -528,6 +528,15 @@ assert(icon:IsShown() and icon.parent == Minimap)
 icon:Fire("OnClick", "LeftButton")
 assert(window:IsShown() and window.selectedTab == 1, "Joby opens on the home tab")
 
+-- The first opening says to open the profession windows, until it is acknowledged.
+local gotIt = findFrame(function(frame) return frame.text == ns.L.GOT_IT end)
+assert(gotIt.parent:IsShown() and gotIt.parent.message.text == ns.L.WELCOME, "the welcome is shown")
+gotIt:Fire("OnClick")
+assert(JobyCharDB.welcomed and not gotIt.parent:IsShown())
+icon:Fire("OnClick", "LeftButton")
+icon:Fire("OnClick", "LeftButton")
+assert(window:IsShown() and not gotIt.parent:IsShown(), "the welcome is shown only once")
+
 -- The question mark explains whatever tab is open.
 for _, tab in ipairs(window.Tabs) do
     tab:Fire("OnClick")

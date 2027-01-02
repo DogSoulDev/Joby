@@ -264,6 +264,19 @@ local function dialog(parent, message, cancelText)
         popup:Hide()
     end)
     cancel:SetPoint("BOTTOMLEFT", popup, "BOTTOM", 6, 20)
+    popup.cancel = cancel
+    return popup
+end
+
+-- A short message with a single button to close it.
+function Widgets.notify(parent, message, buttonText, onClose)
+    local popup = dialog(parent, message, buttonText)
+    popup.cancel:SetScript("OnClick", function()
+        popup:Hide()
+        onClose()
+    end)
+    popup.cancel:ClearAllPoints()
+    popup.cancel:SetPoint("BOTTOM", 0, 20)
     return popup
 end
 
